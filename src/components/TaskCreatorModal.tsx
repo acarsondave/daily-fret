@@ -1,4 +1,5 @@
 import { useId, useState } from 'react';
+import { defaultLesson } from '../lib/lessons';
 import { Modal } from './Modal';
 import { useStore } from '../store';
 import { PlusIcon, TrashIcon } from './icons';
@@ -96,6 +97,10 @@ export function TaskCreatorModal({ isOpen, onClose, routineId }: TaskCreatorModa
       // not yet cleared, which is what a player the app has never seen should be
       // given and what a player five grades in should be given too.
       drill = { kind: 'note-finder', durationSec: 60 };
+    } else if (drillKind === 'note-circle') {
+      drill = { kind: 'note-circle', durationSec: 60 };
+    } else if (drillKind === 'interval-ear') {
+      drill = { kind: 'interval-ear', durationSec: 60, mode: 'name' };
     } else if (drillKind === 'song') {
       drill = { kind: 'song', songId };
     }
@@ -115,6 +120,7 @@ export function TaskCreatorModal({ isOpen, onClose, routineId }: TaskCreatorModa
       description: description.trim(),
       duration: duration.trim() || '5',
       drill,
+      lesson: drill && (drill.kind === 'note-circle' || drill.kind === 'interval-ear') ? defaultLesson(drill.kind) : undefined,
       blocks: cleanBlocks.length ? cleanBlocks : undefined,
     });
 
@@ -186,6 +192,8 @@ export function TaskCreatorModal({ isOpen, onClose, routineId }: TaskCreatorModa
                 ['strum-pattern', 'Patterns'],
                 ['alternate-picking', 'Picking'],
                 ['note-finder', 'Notes'],
+                ['note-circle', 'Circle'],
+                ['interval-ear', 'Ear'],
                 ['song', 'Song'],
               ] as const).map(([value, label]) => (
                 <button
@@ -280,6 +288,16 @@ export function TaskCreatorModal({ isOpen, onClose, routineId }: TaskCreatorModa
               <span className="drill-hint">
                 The app names a note and a string, you play it, the pitch is
                 heard back. It picks its own level from your last runs.
+              </span>
+            )}
+            {drillKind === 'note-circle' && (
+              <span className="drill-hint">
+                Quick questions on notes, sharps and flats, tones and strings. What is due comes first.
+              </span>
+            )}
+            {drillKind === 'interval-ear' && (
+              <span className="drill-hint">
+                Hear two notes and name the interval, or sing it back. Fifths, fourths and octaves.
               </span>
             )}
             {drillKind === 'song' && (

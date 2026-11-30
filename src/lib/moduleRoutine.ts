@@ -211,7 +211,7 @@ function slotOf(task: Task): Slot {
   if (kind === 'chord-trainer') return 'chords';
   if (kind === 'one-minute-changes' || kind === 'chord-rotation') return 'changes';
   if (kind === 'strum-pattern' || kind === 'strum-timing') return 'rhythm';
-  if (kind === 'note-finder') return 'theory';
+  if (kind === 'note-finder' || kind === 'note-circle' || kind === 'interval-ear') return 'theory';
   if (kind === 'song' || SONG_TITLE.test(task.title)) return 'songs';
   if (RIFF.test(task.title)) return 'riffs';
   if (FINGER.test(task.title)) return 'hands';

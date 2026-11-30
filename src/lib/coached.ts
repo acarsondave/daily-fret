@@ -47,6 +47,24 @@ export type CoachSegment = SegmentMeta & (
       /** A rung pinned by the routine. Absent lets the drill read its own history. */
       rungId?: string;
     }
+  | {
+      kind: 'circle';
+      taskId: string;
+      title: string;
+      seconds: number;
+      families?: string[];
+      lesson?: { title: string; url: string };
+    }
+  | {
+      kind: 'ear';
+      taskId: string;
+      title: string;
+      seconds: number;
+      mode?: 'name' | 'sing';
+      intervals?: string[];
+      directions?: string[];
+      lesson?: { title: string; url: string };
+    }
   | { kind: 'timed'; taskId: string; title: string; description?: string; seconds: number; pattern?: string; bpm?: number });
 
 // Parse a free-form duration label ("5 mins", "2-3 mins", "90s") into seconds.
@@ -276,6 +294,32 @@ export function buildSegments(
         seconds: drillSeconds,
         rungId: task.drill?.rungId,
       });
+    } else if (kind === 'note-circle') {
+      // A question drill answered by tapping: nothing to count in and nothing
+      // for a microphone to hear, so it is its own segment like the finder.
+      segments.push({
+        kind: 'circle',
+        taskId: task.id,
+        title: task.title,
+        announce: task.title,
+        group,
+        seconds: drillSeconds,
+        families: task.drill?.families,
+        lesson: task.lesson,
+      });
+    } else if (kind === 'interval-ear') {
+      segments.push({
+        kind: 'ear',
+        taskId: task.id,
+        title: task.title,
+        announce: task.title,
+        group,
+        seconds: drillSeconds,
+        mode: task.drill?.mode,
+        intervals: task.drill?.intervals,
+        directions: task.drill?.directions,
+        lesson: task.lesson,
+      });
     } else if (kind === 'song' && task.drill?.songId) {
       // The song's own strumming, drilled immediately before the song.
       //
@@ -397,6 +441,7 @@ export function isResumable(
  *                           concentration rather than the hands.
  *   finder              20  One note at a time with a think in between. The
  *                           hands barely move; what tires is the recall.
+ *   circle, ear         20  Recall and listening, no strain in the hands.
  *   song                15  Played to the record, at the record's own pace.
  *   timed                8  A stretch or a block of muted strumming. Long enough
  *                           to reach the neck again and no longer.
@@ -409,6 +454,8 @@ const REST_AFTER: Record<CoachSegment['kind'], number> = {
   picking: 20,
   patterns: 20,
   finder: 20,
+  circle: 20,
+  ear: 20,
   song: 15,
   timed: 8,
 };

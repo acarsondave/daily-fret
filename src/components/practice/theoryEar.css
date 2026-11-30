@@ -1,0 +1,207 @@
+/* The two question drills: note circle and interval ear.
+
+   One question fills the stage and the answers are the biggest thing under it,
+   because they are what the thumb is on. The prompt is the largest text, as the
+   letter is in the note finder. The accent is the live thing: a right answer
+   lands in the success colour, a miss lights the right answer rather than
+   scolding the wrong one. */
+
+.te-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-5);
+  width: min(460px, 94vw);
+}
+
+.te-clock {
+  align-self: flex-end;
+}
+
+.te-prompt {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 3.4rem;
+  text-align: center;
+  font-family: var(--font-primary);
+  font-weight: 600;
+  font-size: clamp(1.6rem, 7vw, 2.2rem);
+  letter-spacing: var(--tracking-tight);
+  color: var(--text-primary);
+  transition: color var(--dur-base) ease;
+}
+.te-prompt.is-right { color: var(--success-color); }
+.te-prompt.is-wrong { color: var(--danger-color); }
+
+.te-from {
+  font-size: var(--text-base);
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.te-tray {
+  display: grid;
+  gap: var(--space-2);
+  width: 100%;
+}
+.te-tray.is-sharp,
+.te-tray.is-flat { grid-template-columns: repeat(4, 1fr); }
+.te-tray.is-strings { grid-template-columns: repeat(3, 1fr); }
+.te-tray.is-letters { grid-template-columns: repeat(5, 1fr); }
+.te-tray.is-yesno { grid-template-columns: repeat(2, 1fr); }
+.te-tray.is-intervals { grid-template-columns: 1fr; }
+
+.te-key {
+  min-height: 56px;
+  border-radius: var(--radius-md);
+  background: var(--surface-color);
+  border: 1px solid var(--border-default);
+  color: var(--text-primary);
+  font-family: var(--font-primary);
+  font-weight: 600;
+  font-size: var(--text-md);
+  touch-action: manipulation;
+  transition: transform var(--dur-fast) var(--ease-out), background var(--dur-base) ease,
+    border-color var(--dur-base) ease;
+}
+.te-key:hover { background: var(--surface-hover); }
+.te-key:active { transform: scale(0.96); }
+.te-key.is-right { border-color: var(--success-color); background: var(--success-glow); }
+.te-key.is-wrong { border-color: var(--danger-color); background: var(--danger-glow); }
+.te-key.is-answer { border-color: var(--accent-primary); background: var(--accent-glow); }
+.te-tray.is-yesno .te-key,
+.te-tray.is-intervals .te-key { min-height: 64px; }
+
+/* Progress through a recital: one dot per note still to say. */
+.te-sequence {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-1);
+}
+.te-seq-dot {
+  min-width: 2.1rem;
+  height: 2.1rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-sm);
+  border: 1px dashed var(--border-strong);
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+}
+.te-seq-dot.is-done {
+  border-style: solid;
+  border-color: var(--success-color);
+  color: var(--text-primary);
+}
+
+.te-listen {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  min-height: 120px;
+}
+.te-heard {
+  font-size: var(--text-xl);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.te-actions {
+  display: flex;
+  gap: var(--space-3);
+}
+.te-aux {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-5);
+  min-height: 44px;
+  border-radius: var(--radius-full);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text-primary);
+  font-family: var(--font-primary);
+  font-weight: 600;
+  font-size: var(--text-sm);
+}
+.te-aux:hover { background: rgba(255, 255, 255, 0.09); }
+
+/* --- Setup and results ---------------------------------------------------- */
+
+.te-setup { gap: var(--space-5); }
+.te-intro {
+  font-family: var(--font-primary);
+  font-weight: 600;
+  font-size: var(--text-xl);
+  letter-spacing: var(--tracking-tight);
+}
+.te-modes {
+  display: flex;
+  gap: var(--space-2);
+  width: 100%;
+}
+.te-mode {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 52px;
+  border-radius: var(--radius-md);
+  background: var(--surface-color);
+  border: 1px solid var(--border-default);
+  color: var(--text-secondary);
+  font-family: var(--font-primary);
+  font-weight: 600;
+  font-size: var(--text-base);
+}
+.te-mode.is-on {
+  color: var(--text-primary);
+  border-color: var(--accent-primary);
+  background: var(--accent-glow);
+}
+
+.te-lesson {
+  font-size: var(--text-sm);
+  color: var(--accent-primary);
+  text-align: center;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.te-results { gap: var(--space-4); }
+.te-score {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-1);
+  font-family: var(--font-primary);
+  font-weight: 700;
+  color: var(--text-primary);
+}
+.te-score.is-perfect { color: var(--success-color); }
+.te-score-value { font-size: 4.5rem; line-height: 1; letter-spacing: var(--tracking-display); }
+.te-score-unit { font-size: var(--text-lg); color: var(--text-secondary); }
+.te-tally { color: var(--text-secondary); font-size: var(--text-base); text-align: center; }
+.te-missed {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  max-height: 9rem;
+  overflow-y: auto;
+  width: 100%;
+  text-align: center;
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .te-key, .te-prompt { transition: none; }
+  .te-key:active { transform: none; }
+}

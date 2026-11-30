@@ -11,6 +11,8 @@ export const DRILL_UNIT: Record<DrillKind, string> = {
   'strum-timing': '% in time',
   'strum-pattern': '% in time',
   'note-finder': 'finds',
+  'note-circle': '% right',
+  'interval-ear': '% right',
   'alternate-picking': '% in time',
   song: '',
 };
@@ -22,6 +24,8 @@ export const DRILL_LABEL: Record<DrillKind, string> = {
   'strum-timing': 'Strum timing',
   'strum-pattern': 'Strum patterns',
   'note-finder': 'Note finder',
+  'note-circle': 'Note circle quiz',
+  'interval-ear': 'Interval ear training',
   'alternate-picking': 'Alternate picking',
   song: 'Song play-along',
 };
