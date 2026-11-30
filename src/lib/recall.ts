@@ -60,9 +60,34 @@ export const freshItem = (): RecallItem => ({
 
 const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
 
+const finite = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n);
+
+/**
+ * An item read from somewhere that cannot be trusted (the cloud copy, an
+ * imported file). Every field has to be a finite number, or the item is dropped
+ * rather than letting a NaN into the schedule, where it would poison every
+ * comparison and never come due. Out-of-range numbers are clamped.
+ */
+export function sanitizeItem(raw: unknown): RecallItem | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const r = raw as Record<string, unknown>;
+  const { streak, ease, interval, due, last, seen, lapses } = r;
+  if (![streak, ease, interval, due, last, seen, lapses].every(finite)) return null;
+  const nums = { streak, ease, interval, due, last, seen, lapses } as Record<string, number>;
+  return {
+    streak: Math.max(0, Math.floor(nums.streak)),
+    ease: clamp(nums.ease, EASE_MIN, EASE_MAX),
+    interval: clamp(nums.interval, 0, MAX_INTERVAL),
+    due: Math.max(0, nums.due),
+    last: Math.max(0, nums.last),
+    seen: Math.max(0, Math.floor(nums.seen)),
+    lapses: Math.max(0, Math.floor(nums.lapses)),
+  };
+}
+
 /** The record after one answer. Never mutates its input. */
 export function applyAnswer(prev: RecallItem | undefined, answer: Answer, now: number): RecallItem {
-  const item = prev ?? freshItem();
+  const item = sanitizeItem(prev) ?? freshItem();
   if (!answer.correct) {
     return {
       streak: 0,
@@ -72,6 +97,19 @@ export function applyAnswer(prev: RecallItem | undefined, answer: Answer, now: n
       last: now,
       seen: item.seen + 1,
       lapses: item.lapses + 1,
+    };
+  }
+  // A right answer before the item was due (the picker tops a batch up with
+  // learned items) shows it is remembered now, not that the longer gap would
+  // also have held. It earns no streak and no growth: the interval is never
+  // pushed past what has actually elapsed, and the due date is not moved.
+  if (item.seen > 0 && item.last > 0 && now < item.due) {
+    const elapsed = Math.max(0, now - item.last);
+    return {
+      ...item,
+      interval: Math.min(MAX_INTERVAL, Math.max(item.interval, elapsed)),
+      last: now,
+      seen: item.seen + 1,
     };
   }
   const streak = item.streak + 1;
@@ -107,19 +145,41 @@ export function applyAnswers(
   return next;
 }
 
+const ITEM_KEYS = ['streak', 'ease', 'interval', 'due', 'last', 'seen', 'lapses'] as const;
+
+/** The state with any malformed item dropped; the same object when all are sound. */
+export function cleanState(state: RecallState | undefined): RecallState {
+  if (!state || typeof state !== 'object' || Array.isArray(state)) return {};
+  let out: RecallState | null = null;
+  for (const [id, raw] of Object.entries(state)) {
+    const ok = sanitizeItem(raw);
+    if (ok && ITEM_KEYS.every((k) => ok[k] === (raw as RecallItem)[k])) continue;
+    out ??= { ...state };
+    if (ok) out[id] = ok;
+    else delete out[id];
+  }
+  return out ?? state;
+}
+
 /**
  * Two devices each answer their own questions, so neither copy is a superset.
  * Per item, the one answered last wins; nothing is ever dropped.
  */
-export function mergeRecall(local: RecallState | undefined, remote: RecallState | undefined): RecallState {
-  if (!remote) return local ?? {};
-  if (!local) return remote;
-  const merged: RecallState = { ...local };
-  for (const [id, item] of Object.entries(remote)) {
-    const mine = merged[id];
-    if (!mine || item.last > mine.last) merged[id] = item;
+export function mergeRecall(rawLocal: RecallState | undefined, remote: RecallState | undefined): RecallState {
+  const local = cleanState(rawLocal);
+  if (!remote || typeof remote !== 'object' || Array.isArray(remote)) return local;
+  let merged: RecallState | null = null;
+  for (const [id, raw] of Object.entries(remote)) {
+    const item = sanitizeItem(raw);
+    if (!item) continue;
+    const mine = (merged ?? local)?.[id];
+    if (!mine || item.last > mine.last) {
+      merged ??= { ...local };
+      merged[id] = item;
+    }
   }
-  return merged;
+  // The same object when the remote added nothing, so callers can tell.
+  return merged ?? local;
 }
 
 export const isDue = (item: RecallItem | undefined, now: number): boolean =>

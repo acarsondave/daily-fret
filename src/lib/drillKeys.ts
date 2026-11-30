@@ -44,7 +44,7 @@ import { RETIRED_SONGS, SONGS } from '../data/songs';
 import { songPatternName } from './songStrum';
 import { getRung } from './noteFinder';
 import { DEFAULT_THEORY_FAMILIES, THEORY_FAMILIES, THEORY_FAMILY_IDS } from './theoryQuestions';
-import { GRADE_1_INTERVALS, INTERVALS } from './intervalEar';
+import { INTERVALS, playedEar } from './intervalEar';
 
 export const CHORD_PREFIX = 'chord:';
 export const POOL_PREFIX = 'pool:';
@@ -296,17 +296,25 @@ export function parseCircleKey(key: string): string[] | null {
   return list.length ? list : null;
 }
 
-export function earKey(mode: 'name' | 'sing', intervals: readonly string[] | undefined): string {
-  const use = (intervals?.length ? intervals : GRADE_1_INTERVALS).filter((i) => i in INTERVALS);
-  return `${EAR_PREFIX}${mode}:${[...new Set(use)].join('+')}`;
+export function earKey(
+  mode: 'name' | 'sing',
+  intervals: readonly string[] | undefined,
+  directions?: readonly string[] | undefined,
+): string {
+  // The played configuration, not the configured one (see playedEar).
+  const played = playedEar(mode, intervals, directions);
+  return `${EAR_PREFIX}${played.mode}:${[...new Set(played.intervals)].join('+')}:${played.directions.join('+')}`;
 }
 
-export function parseEarKey(key: string): { mode: 'name' | 'sing'; intervals: string[] } | null {
+export function parseEarKey(
+  key: string,
+): { mode: 'name' | 'sing'; intervals: string[]; directions: string[] } | null {
   if (!key.startsWith(EAR_PREFIX)) return null;
-  const [mode, list] = baseKey(key).slice(EAR_PREFIX.length).split(':');
+  const [mode, list, dirs] = baseKey(key).slice(EAR_PREFIX.length).split(':');
   if ((mode !== 'name' && mode !== 'sing') || !list) return null;
   const intervals = list.split('+').filter(Boolean);
-  return intervals.length ? { mode, intervals } : null;
+  const directions = (dirs ?? 'up').split('+').filter(Boolean);
+  return intervals.length ? { mode, intervals, directions } : null;
 }
 
 /** The shapes a Chord Perfect block will drill, config first. */
@@ -431,7 +439,9 @@ export function describeDrillKey(key: string): DrillKeyDescription {
   if (ear) {
     return {
       kind: 'ear',
-      label: `${ear.mode === 'name' ? 'Hear' : 'Sing'} \u00b7 ${ear.intervals.map((i) => INTERVALS[i]?.short ?? i).join(' ')}`,
+      label: `${ear.mode === 'name' ? 'Hear' : 'Sing'} \u00b7 ${ear.intervals.map((i) => INTERVALS[i]?.short ?? i).join(' ')}${
+        ear.directions.join('+') === 'up' ? '' : ` \u00b7 ${ear.directions.join('/')}`
+      }`,
       unit: DRILL_UNIT['interval-ear'],
     };
   }

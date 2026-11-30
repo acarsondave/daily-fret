@@ -18,11 +18,11 @@ check('third: grows by ease', third.interval > SECOND_INTERVAL && third.interval
 const lapse = applyAnswer(third, { correct: false }, T + 9 * DAY);
 check('a miss resets the streak and is back in minutes', lapse.streak === 0 && lapse.interval === LAPSE_INTERVAL && lapse.lapses === 1);
 check('a miss lowers ease', lapse.ease < third.ease);
-const slow = applyAnswer(it, { correct: true, slow: true }, T);
-const quick = applyAnswer(it, { correct: true }, T);
+const slow = applyAnswer(it, { correct: true, slow: true }, it.due);
+const quick = applyAnswer(it, { correct: true }, it.due);
 check('a slow right answer comes back sooner than a quick one', slow.interval < quick.interval);
 let e = undefined;
-for (let i = 0; i < 40; i++) e = applyAnswer(e, { correct: true }, T);
+for (let i = 0; i < 40; i++) e = applyAnswer(e, { correct: true }, e ? e.due : T);
 check('ease and interval are capped', e.ease <= EASE_MAX && e.interval <= MAX_INTERVAL);
 let w = undefined;
 for (let i = 0; i < 40; i++) w = applyAnswer(w, { correct: false }, T);
@@ -74,8 +74,40 @@ const B = { a: { ...it, last: 20, streak: 9 }, onlyB: { ...it, last: 1 } };
 const m = mergeRecall(A, B);
 check('union of items', 'onlyA' in m && 'onlyB' in m);
 check('later answer wins per item', m.a.streak === 9);
-check('either side may be absent', mergeRecall(undefined, B) === B && mergeRecall(A, undefined) === A);
+check('either side may be absent', JSON.stringify(mergeRecall(undefined, B)) === JSON.stringify(B) && mergeRecall(A, undefined) === A);
 check('commutative', JSON.stringify(mergeRecall(A, B).a) === JSON.stringify(mergeRecall(B, A).a));
 
+
+console.log('\nEarly answers do not inflate the interval\n');
+{
+  const MIN = 60_000;
+  let e = applyAnswer(undefined, { correct: true }, T);
+  for (let i = 1; i <= 5; i++) e = applyAnswer(e, { correct: true }, T + i * 8 * MIN);
+  check('five right answers in 40 minutes stay at the first interval', e.interval === FIRST_INTERVAL && e.streak === 1, `${e.interval / DAY} days, streak ${e.streak}`);
+  check('and the due date does not move out', e.due === T + FIRST_INTERVAL);
+  check('but each is counted as seen', e.seen === 6);
+  const late = applyAnswer(e, { correct: true }, T + FIRST_INTERVAL + 1);
+  check('answered on time it advances as usual', late.streak === 2 && late.interval === SECOND_INTERVAL);
+  const wrongEarly = applyAnswer(e, { correct: false }, T + 10 * MIN);
+  check('a miss before due still lapses', wrongEarly.streak === 0 && wrongEarly.interval === LAPSE_INTERVAL);
+}
+
+console.log('\nMalformed remote items\n');
+{
+  const good = { ...it, last: 5 };
+  const bad1 = { ...it, last: 99, interval: NaN };
+  const bad2 = { streak: 'x' };
+  const m2 = mergeRecall({ a: good }, { a: bad1, b: bad2, c: null, d: { ...it, last: 7, ease: 99, streak: -3 } });
+  check('an invalid remote item never replaces a good local one', m2.a === good);
+  check('junk items are dropped', !('b' in m2) && !('c' in m2));
+  check('out-of-range numbers are clamped', m2.d.ease === EASE_MAX && m2.d.streak === 0);
+  check('every field of the result is finite', Object.values(m2).every((x) => Object.values(x).every(Number.isFinite)));
+  check('a non-object remote is ignored', mergeRecall({ a: good }, 'junk').a === good && mergeRecall({ a: good }, [1]).a === good);
+  const poisoned = applyAnswer({ ...it, interval: NaN, ease: undefined }, { correct: true }, T);
+  check('applyAnswer on a malformed item yields finite numbers', Object.values(poisoned).every(Number.isFinite));
+  const clean = { a: good };
+  check('nothing to merge returns the same object', mergeRecall(clean, { a: { ...good, last: 1 } }) === clean);
+  check('a malformed local item is dropped by a merge', !('z' in mergeRecall({ z: { streak: NaN } }, {})));
+}
 console.log(bad ? `\n${bad} FAILED\n` : '\nall passed\n');
 process.exit(bad ? 1 : 0);

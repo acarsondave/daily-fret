@@ -71,5 +71,18 @@ check('deviation is signed', checkSung(hzAt(A3, 30), A3).deviation > 29 && check
 check('silence and junk fail', !checkSung(0, A3).ok && !checkSung(-5, A3).ok && !checkSung(NaN, A3).ok);
 check('tolerance is 50 cents', SING_CENTS === 50);
 
+console.log('\nSing-back pool and played key\n');
+{
+  const { singIntervals, playedEar, INTERVALS } = await import('../src/lib/intervalEar.ts');
+  const { earKey } = await import('../src/lib/drillKeys.ts');
+  check('P8 is not singable', INTERVALS.P8.singable === false && !singIntervals(['P5', 'P4', 'P8']).includes('P8'));
+  check('sing mode drops P8 and harmonic', JSON.stringify(playedEar('sing', ['P5', 'P8'], ['up', 'harmonic'])) === JSON.stringify({ mode: 'sing', intervals: ['P5'], directions: ['up'] }));
+  check('sing with only P8 falls back to naming', playedEar('sing', ['P8'], ['down']).mode === 'name');
+  check('name mode keeps every interval and direction', playedEar('name', ['P5', 'P8'], ['harmonic', 'up']).directions.join() === 'up,harmonic');
+  check('key includes directions', earKey('name', ['P5'], ['up', 'down']) !== earKey('name', ['P5'], ['up']));
+  check('key is the played config, not the configured one', earKey('sing', ['P5', 'P8'], ['up', 'harmonic']) === earKey('sing', ['P5'], ['up']));
+  check('a sing task of only P8 files under the name key', earKey('sing', ['P8']) === earKey('name', ['P8']));
+}
+
 console.log(bad ? `\n${bad} FAILED\n` : '\nall passed\n');
 process.exit(bad ? 1 : 0);

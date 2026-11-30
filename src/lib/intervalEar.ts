@@ -12,12 +12,18 @@ export interface IntervalDef {
   semitones: number;
   /** The shortest button label that still says which it is. */
   short: string;
+  /**
+   * False where sing-back cannot test it: sing-back checks the note name only,
+   * so a perfect octave (same name as the root) would pass by repeating the
+   * first note. Such an interval is hear-and-name only.
+   */
+  singable?: boolean;
 }
 
 export const INTERVALS: Readonly<Record<string, IntervalDef>> = {
   P5: { id: 'P5', label: 'Perfect 5th', semitones: 7, short: 'P5' },
   P4: { id: 'P4', label: 'Perfect 4th', semitones: 5, short: 'P4' },
-  P8: { id: 'P8', label: 'Perfect octave', semitones: 12, short: 'P8' },
+  P8: { id: 'P8', label: 'Perfect octave', semitones: 12, short: 'P8', singable: false },
 };
 
 /** Grade 1, in the order the course teaches them. */
@@ -102,8 +108,10 @@ export const SING_CENTS = 50;
  * Whether a detected pitch is the target note, sung or played.
  *
  * A voice rarely lands in the octave of a guitar note, so the octave is ignored:
- * the pitch is folded onto the target's own octave before it is measured. The
- * deviation is in cents, signed from the nearest octave of the target.
+ * the pitch is folded onto the target's own octave before it is measured. This
+ * checks the note NAME only, not the octave and not the direction (a note a 5th
+ * below sounds as a 4th above), which is why the octave interval is not sung.
+ * The deviation is in cents, signed from the nearest octave of the target.
  */
 export function checkSung(hz: number, targetMidi: number, cents = SING_CENTS): { ok: boolean; deviation: number } {
   if (!(hz > 0)) return { ok: false, deviation: Infinity };
@@ -115,3 +123,37 @@ export function checkSung(hz: number, targetMidi: number, cents = SING_CENTS): {
 
 /** Milliseconds a fluent answer takes, by mode. */
 export const EAR_SLOW_MS = { name: 6000, sing: 9000 } as const;
+
+/** The intervals sing-back can actually test, in the order given. */
+export function singIntervals(intervals: readonly string[] | undefined): string[] {
+  return intervalChoices(intervals).filter((d) => d.singable !== false).map((d) => d.id);
+}
+
+export interface PlayedEar {
+  mode: EarMode;
+  intervals: string[];
+  directions: Direction[];
+}
+
+/**
+ * What a configuration really plays, which is not always what it says: sing-back
+ * drops the octave (name only) and the harmonic direction (there is no second
+ * note to sing after), and a sing task left with no interval falls back to
+ * hear-and-name. The one definition, so the run files its score under the same
+ * key the task row reads it from.
+ */
+export function playedEar(
+  mode: EarMode,
+  intervals: readonly string[] | undefined,
+  directions: readonly string[] | undefined,
+): PlayedEar {
+  const all = intervalChoices(intervals).map((d) => d.id);
+  const wanted = (directions ?? []).filter((d): d is Direction => (DIRECTIONS as readonly string[]).includes(d));
+  const dirs = DIRECTIONS.filter((d) => wanted.includes(d));
+  if (mode === 'sing') {
+    const sing = singIntervals(intervals);
+    const melodic = dirs.filter((d) => d !== 'harmonic');
+    if (sing.length) return { mode: 'sing', intervals: sing, directions: melodic.length ? melodic : ['up'] };
+  }
+  return { mode: 'name', intervals: all, directions: dirs.length ? dirs : ['up'] };
+}

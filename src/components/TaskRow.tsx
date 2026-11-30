@@ -175,7 +175,15 @@ export const TaskRow = memo(function TaskRow({ routineId, taskId, title, descrip
       return [findKey(drill.rungId ?? currentRung(finderHistory(allLogs)).id)];
     }
     if (drill.kind === 'note-circle') return [circleKey(drill.families)];
-    if (drill.kind === 'interval-ear') return [earKey(drill.mode === 'sing' ? 'sing' : 'name', drill.intervals)];
+    if (drill.kind === 'interval-ear') {
+      // The player can switch mode on the intro, so both modes' scores belong
+      // to this task. Each key is built from what that mode would really play
+      // (directions included), the same way a run files its score.
+      return [...new Set([
+        earKey(drill.mode === 'sing' ? 'sing' : 'name', drill.intervals, drill.directions),
+        earKey(drill.mode === 'sing' ? 'name' : 'sing', drill.intervals, drill.directions),
+      ])];
+    }
     if (drill.kind === 'song') return [] as string[];
     const chords = drill.chords?.length
       ? drill.chords

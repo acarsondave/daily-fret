@@ -46,7 +46,7 @@ interface Props {
 export function PracticeOverlay({ task, onClose }: Props) {
   const recordMeasurements = useStore((s) => s.recordMeasurements);
   const recordNoteFinds = useStore((s) => s.recordNoteFinds);
-  const recordRecall = useStore((s) => s.recordRecall);
+  const recordRecallRun = useStore((s) => s.recordRecallRun);
   const recordTime = useStore((s) => s.recordTime);
   const settleTask = useStore((s) => s.settleTask);
   const setLastPair = useStore((s) => s.setLastPair);
@@ -588,9 +588,14 @@ export function PracticeOverlay({ task, onClose }: Props) {
               lesson={task.lesson ?? defaultLesson('note-circle')}
               onSessionStart={beginDrill}
               onResult={(run: RecallRun) => {
-                measured([{ key: run.key, value: run.percent, durationSec: duration }]);
-                recordRecall(run.updates);
-                settleTask(today, task.id);
+                // One write for the whole run. An answered quiz is a real run
+                // even at 0%; one nothing was answered in is not.
+                recordRecallRun(
+                  today, task.id,
+                  [{ key: run.key, value: run.percent, durationSec: duration, scored: run.asked > 0 }],
+                  run.updates, run.asked > 0,
+                );
+                setDrillLive(false);
               }}
               onClose={leave}
             />
@@ -598,12 +603,17 @@ export function PracticeOverlay({ task, onClose }: Props) {
             <IntervalEar
               config={drill}
               recall={recallSnapshot}
-              lesson={task.lesson ?? defaultLesson('interval-ear')}
+              lesson={task.lesson}
               onSessionStart={beginDrill}
               onResult={(run: RecallRun) => {
-                measured([{ key: run.key, value: run.percent, durationSec: duration }]);
-                recordRecall(run.updates);
-                settleTask(today, task.id);
+                // One write for the whole run. An answered quiz is a real run
+                // even at 0%; one nothing was answered in is not.
+                recordRecallRun(
+                  today, task.id,
+                  [{ key: run.key, value: run.percent, durationSec: duration, scored: run.asked > 0 }],
+                  run.updates, run.asked > 0,
+                );
+                setDrillLive(false);
               }}
               onClose={leave}
             />

@@ -121,7 +121,9 @@ export const startAuthListener = () => {
         // cloud catches up to what the user actually has.
         const reconciled = useStore.getState().accounts[user.uid];
         if (reconciled && reconciled.updatedAt > (cloudData.updatedAt ?? 0)) {
-          await setDoc(userRef, reconciled);
+          // merge:true, and `reconciled` already carries the unioned recall, so
+          // nothing another device wrote can be deleted by this upload.
+          await setDoc(userRef, reconciled, { merge: true });
         }
       } else {
         // No cloud doc yet. Seed it from whichever local copy is freshest —

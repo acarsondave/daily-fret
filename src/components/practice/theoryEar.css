@@ -12,10 +12,29 @@
   align-items: center;
   gap: var(--space-5);
   width: min(460px, 94vw);
+  /* Fills the body so the question sits high and the answers sit at the thumb,
+     instead of the whole block floating mid-screen over an empty lower third. */
+  flex: 1;
+  min-height: 0;
 }
+
+/* Setup and results fill the body too: the content sits in the upper part and
+   the buttons are pinned to the thumb, so nothing floats mid-screen above an
+   empty lower half. */
+.practice-body:has(.te-setup, .te-results, .te-stage) {
+  justify-content: flex-start;
+  padding-bottom: var(--space-8);
+}
+.te-setup, .te-results {
+  flex: 1;
+  min-height: 0;
+}
+.te-setup > :first-child, .te-results > :first-child { margin-top: auto; }
+.te-setup > :last-child, .te-results > :last-child { margin-top: auto; }
 
 .te-clock {
   align-self: flex-end;
+  color: var(--text-primary);
 }
 
 .te-prompt {
@@ -24,6 +43,8 @@
   align-items: center;
   gap: var(--space-1);
   min-height: 3.4rem;
+  flex: 1;
+  justify-content: center;
   text-align: center;
   font-family: var(--font-primary);
   font-weight: 600;
@@ -38,7 +59,7 @@
 .te-from {
   font-size: var(--text-base);
   font-weight: 500;
-  color: var(--text-secondary);
+  color: var(--text-primary);
 }
 
 .te-tray {
@@ -100,10 +121,24 @@
 
 .te-listen {
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: var(--space-3);
   min-height: 120px;
+}
+.te-listen-state {
+  font-size: var(--text-base);
+  color: var(--text-primary);
+}
+.te-listen[data-state='playing'] .te-listen-state { color: var(--accent-primary); }
+.te-note {
+  margin: 0;
+  max-width: 34ch;
+  text-align: center;
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  color: var(--text-primary);
 }
 .te-heard {
   font-size: var(--text-xl);
@@ -185,8 +220,8 @@
 }
 .te-score.is-perfect { color: var(--success-color); }
 .te-score-value { font-size: 4.5rem; line-height: 1; letter-spacing: var(--tracking-display); }
-.te-score-unit { font-size: var(--text-lg); color: var(--text-secondary); }
-.te-tally { color: var(--text-secondary); font-size: var(--text-base); text-align: center; }
+.te-score-unit { font-size: var(--text-lg); color: var(--text-primary); }
+.te-tally { color: var(--text-primary); font-size: var(--text-base); text-align: center; }
 .te-missed {
   list-style: none;
   padding: 0;
@@ -199,7 +234,7 @@
   width: 100%;
   text-align: center;
   font-size: var(--text-sm);
-  color: var(--text-secondary);
+  color: var(--text-primary);
 }
 
 @media (prefers-reduced-motion: reduce) {

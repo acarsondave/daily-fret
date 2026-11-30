@@ -195,14 +195,13 @@ const CIRCLE_TASK = {
 const EAR_TASK = {
   id: 't2', title: 'Interval ear', duration: '1',
   drill: { kind: 'interval-ear', durationSec: 14, mode: 'name', intervals: ['P5', 'P4', 'P8'] },
-  lesson: { title: 'The Perfect 5th Interval', url: 'https://www.justinguitar.com/guitar-lessons/the-perfect-5th-interval-et-101' },
 };
 
 {
   console.log('\ninterval ear: hear and name\n');
   const { browser, page, errors } = await open(EAR_TASK);
   await page.waitForSelector('.te-setup', { timeout: 10000 });
-  check('the intro links the lesson', (await page.locator('.te-lesson').count()) === 1);
+  check('the intro links the Ear Training Grade 1 module', (await page.locator('.te-lesson').getAttribute('href')) === 'https://www.justinguitar.com/modules/ear-training-grade-1');
   await page.screenshot({ path: join(OUT, 'interval-ear-intro.png') });
   await startBtn(page).click();
   await page.waitForSelector('[data-testid=te-prompt]', { timeout: 10000 });
@@ -233,6 +232,7 @@ const EAR_TASK = {
   const score = Number(await page.locator('.te-score-value').innerText());
   check('a run with a miss scores under 100', score < 100, `${score} / ${right}`);
   const acc = await stored(page);
+  check('the results lesson link matches the missed interval', (await page.locator('.te-lesson').getAttribute('href')) === (iv === 'P5' ? 'https://www.justinguitar.com/guitar-lessons/the-perfect-5th-interval-et-101' : 'https://www.justinguitar.com/modules/ear-training-grade-1'), iv);
   check('the result is filed under the ear key', results(acc, earKey('name', ['P5', 'P4', 'P8'])).length >= 1);
   check('the missed item is a lapse in the schedule', acc.recall[first]?.lapses === 1, JSON.stringify(acc.recall?.[first]));
   check('no sideways scroll', (await sideways(page)) <= 1);
@@ -247,8 +247,10 @@ const EAR_TASK = {
   const task = { ...EAR_TASK, id: 't3', title: 'Sing intervals', drill: { kind: 'interval-ear', durationSec: 40, mode: 'sing', intervals: ['P5'] } };
   const { browser, page, errors } = await open(task, { wav: 'sing.wav' });
   await page.waitForSelector('.te-setup', { timeout: 10000 });
+  check('the intro says sing mode checks the note name only', /note name only/.test(await page.locator('[data-testid=sing-note]').innerText()));
   await startBtn(page).click();
   await page.waitForSelector('[data-testid=te-prompt]', { timeout: 15000 });
+  check('a listening indicator with a level meter is shown', (await page.locator('[data-testid=te-listen] .signal-meter').count()) === 1);
   await page.screenshot({ path: join(OUT, 'interval-ear-sing.png') });
   const first = await itemOf(page);
   const q = earQuestion(first);
