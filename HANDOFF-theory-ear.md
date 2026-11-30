@@ -9,11 +9,11 @@
 - Wired: types, drills.ts, drillKeys, coached segments (`circle`,`ear`), PracticeOverlay, CoachedSession, TaskCreatorModal/TaskRow, moduleRoutine slot, drill-names.json.
 
 ## Checks
-npm test 66 suites pass; tsc -b --force, lint, build clean; browser theoryEar 30 ok, smoke 78 ok, onboarding 26 ok (preview :4173, killed).
+npm test 66 suites pass; tsc -b --force, lint, build clean; browser theoryEar 30 ok, smoke 78 ok, onboarding 26 ok.
 Shots: docs/shots/theory-ear/ (390px).
 
 ## Limits
 - Lesson links: PMT notes lessons are not in curriculum data; note-circle links Understanding Music Notes (b1-504), interval-ear links P5 (et-101). justinguitar.com 403s bots, URLs unverified live.
 - Coach voice clips for "Note Circle Quiz" / "Interval Ear Training" not generated (needs ElevenLabs key: `npm run voice`); until then the coach says "Up next".
-- Not added to auto-built module routines; add via the editor (Circle / Ear).
+- Not in auto-built routines; add via the editor.
 - Sing-back not tried with a real voice; Safari audio untested. Coached path covered by unit test only, not browser.
