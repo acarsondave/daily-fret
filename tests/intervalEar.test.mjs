@@ -71,17 +71,48 @@ check('deviation is signed', checkSung(hzAt(A3, 30), A3).deviation > 29 && check
 check('silence and junk fail', !checkSung(0, A3).ok && !checkSung(-5, A3).ok && !checkSung(NaN, A3).ok);
 check('tolerance is 50 cents', SING_CENTS === 50);
 
-console.log('\nSing-back pool and played key\n');
+console.log('\nSing-back pool and played key (in-house path: ear-engine off)\n');
 {
   const { singIntervals, playedEar, INTERVALS } = await import('../src/lib/intervalEar.ts');
   const { earKey } = await import('../src/lib/drillKeys.ts');
-  check('P8 is not singable', INTERVALS.P8.singable === false && !singIntervals(['P5', 'P4', 'P8']).includes('P8'));
-  check('sing mode drops P8 and harmonic', JSON.stringify(playedEar('sing', ['P5', 'P8'], ['up', 'harmonic'])) === JSON.stringify({ mode: 'sing', intervals: ['P5'], directions: ['up'] }));
-  check('sing with only P8 falls back to naming', playedEar('sing', ['P8'], ['down']).mode === 'name');
-  check('name mode keeps every interval and direction', playedEar('name', ['P5', 'P8'], ['harmonic', 'up']).directions.join() === 'up,harmonic');
-  check('key includes directions', earKey('name', ['P5'], ['up', 'down']) !== earKey('name', ['P5'], ['up']));
-  check('key is the played config, not the configured one', earKey('sing', ['P5', 'P8'], ['up', 'harmonic']) === earKey('sing', ['P5'], ['up']));
-  check('a sing task of only P8 files under the name key', earKey('sing', ['P8']) === earKey('name', ['P8']));
+  check('P8 is not singable', INTERVALS.P8.singable === false && !singIntervals(['P5', 'P4', 'P8'], false).includes('P8'));
+  check('sing mode drops P8 and harmonic', JSON.stringify(playedEar('sing', ['P5', 'P8'], ['up', 'harmonic'], false)) === JSON.stringify({ mode: 'sing', intervals: ['P5'], directions: ['up'] }));
+  check('sing with only P8 falls back to naming', playedEar('sing', ['P8'], ['down'], false).mode === 'name');
+  check('name mode keeps every interval and direction', playedEar('name', ['P5', 'P8'], ['harmonic', 'up'], false).directions.join() === 'up,harmonic');
+  check('key includes directions', earKey('name', ['P5'], ['up', 'down'], false) !== earKey('name', ['P5'], ['up'], false));
+  check('key is the played config, not the configured one', earKey('sing', ['P5', 'P8'], ['up', 'harmonic'], false) === earKey('sing', ['P5'], ['up'], false));
+  check('a sing task of only P8 files under the name key', earKey('sing', ['P8'], undefined, false) === earKey('name', ['P8'], undefined, false));
+}
+
+console.log('\nSing-back with the ear-engine: octave and direction are checked\n');
+{
+  const { singIntervals, playedEar, checkSungQuestion, earQuestion, earItemId } = await import('../src/lib/intervalEar.ts');
+  const { earKey } = await import('../src/lib/drillKeys.ts');
+  const { EAR_ENGINE_DEFAULT } = await import('../src/lib/earEngine.ts');
+  check('the engine path is the default', EAR_ENGINE_DEFAULT === true);
+  check('P8 is singable', singIntervals(['P5', 'P4', 'P8'], true).includes('P8'));
+  check('sing keeps P8, still drops harmonic', JSON.stringify(playedEar('sing', ['P5', 'P8'], ['up', 'harmonic'], true)) === JSON.stringify({ mode: 'sing', intervals: ['P5', 'P8'], directions: ['up'] }));
+  check('sing with only P8 is sung', playedEar('sing', ['P8'], ['down'], true).mode === 'sing');
+  check('engine and in-house keys differ only where P8 is sung', earKey('sing', ['P5'], ['up'], true) === earKey('sing', ['P5'], ['up'], false) && earKey('sing', ['P8'], ['up'], true) !== earKey('sing', ['P8'], ['up'], false));
+  const q = (interval, direction, root) => ({ ...earQuestion(earItemId(interval, direction, 'mid'), () => (root - 50) / 8) });
+  const up5 = q('P5', 'up', 52);   // root E3 (52), target B3 (59)
+  const down5 = q('P5', 'down', 52); // root B3 (59), target E3 (52)
+  const p8up = q('P8', 'up', 52);  // root 52, target 64
+  const p8down = q('P8', 'down', 52); // root 64, target 52
+  const at = (midi, c = 0) => hzAt(midi, c);
+  check('question geometry is what the test assumes', up5.rootMidi === 52 && up5.targetMidi === 59 && down5.rootMidi === 59 && down5.targetMidi === 52 && p8up.targetMidi === 64 && p8down.targetMidi === 52);
+  check('5th up: the target passes', checkSungQuestion(at(59, 20), up5).ok);
+  check('5th up: the target an octave higher passes (voices)', checkSungQuestion(at(71), up5).ok);
+  check('5th up: the same note BELOW the root fails as wrong direction', !checkSungQuestion(at(47), up5).ok && checkSungQuestion(at(47), up5).reason === 'wrong-direction');
+  check('5th up: repeating the root fails', !checkSungQuestion(at(52), up5).ok);
+  check('5th down: the target and the target an octave lower pass', checkSungQuestion(at(52), down5).ok && checkSungQuestion(at(40), down5).ok);
+  check('5th down: the same note ABOVE the root fails', !checkSungQuestion(at(64), down5).ok);
+  check('P8 up: the exact octave passes', checkSungQuestion(at(64, -30), p8up).ok);
+  check('P8 up: repeating the root fails (the old limit)', !checkSungQuestion(at(52), p8up).ok);
+  check('P8 up: two octaves up fails', !checkSungQuestion(at(76), p8up).ok);
+  check('P8 down: the exact octave passes, the root fails', checkSungQuestion(at(52), p8down).ok && !checkSungQuestion(at(64), p8down).ok);
+  check('tolerance is wider for voices: 55 cents passes, 70 fails', checkSungQuestion(at(59, 55), up5).ok && !checkSungQuestion(at(59, 70), up5).ok);
+  check('junk fails', !checkSungQuestion(0, up5).ok && !checkSungQuestion(NaN, up5).ok);
 }
 
 console.log(bad ? `\n${bad} FAILED\n` : '\nall passed\n');

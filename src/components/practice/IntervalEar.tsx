@@ -13,6 +13,7 @@ import { HourglassIcon, MicIcon, PlayIcon, SpeakerIcon, TapFretIcon } from '../i
 import { SignalMeter } from './SignalMeter';
 import type { SignalQuality } from './signalQuality';
 import { MicGate } from './MicGate';
+import { earEngineOn } from '../../lib/earEngine';
 import { usePitchDetector } from '../../hooks/usePitchDetector';
 import { playPlucks } from '../../audio/pluck';
 import { midiToHz, midiToName } from '../../audio/tuning';
@@ -21,7 +22,7 @@ import { RecallSession, type RecallState } from '../../lib/recall';
 import { defaultLesson, earLesson } from '../../lib/lessons';
 import { earKey } from '../../lib/drillKeys';
 import {
-  EAR_SLOW_MS, INTERVALS, checkSung, earPool, earQuestion, intervalChoices, playedEar, singIntervals,
+  EAR_SLOW_MS, INTERVALS, checkSung, checkSungQuestion, earPool, earQuestion, intervalChoices, playedEar, singIntervals,
   type Direction, type EarMode, type IntervalQuestion,
 } from '../../lib/intervalEar';
 import { LessonLink, RecallResults, StartButton, type RecallRun } from './recallParts';
@@ -115,6 +116,7 @@ export function IntervalEar({
   const askNextRef = useRef<() => void>(() => {});
 
   const choices = useMemo(() => intervalChoices(config?.intervals), [config?.intervals]);
+  const engineOn = earEngineOn();
   const singable = useMemo(() => singIntervals(config?.intervals).length > 0, [config?.intervals]);
 
   const stopClock = () => {
@@ -184,7 +186,7 @@ export function IntervalEar({
       }
       if (nowMs() - begin > SING_TIMEOUT_MS) return settle(false);
       const p = pitchRef.current;
-      if (!p || p.provisional || p.fading || !checkSung(p.hz, q.targetMidi).ok) {
+      if (!p || p.provisional || p.fading || !(earEngineOn() ? checkSungQuestion(p.hz, q) : checkSung(p.hz, q.targetMidi)).ok) {
         since = null;
         return;
       }
@@ -290,7 +292,9 @@ export function IntervalEar({
         {mode === 'sing' && (
           <p className="te-note" data-testid="sing-note">
             {singable
-              ? 'Sing mode checks the note name only, not the octave and not whether you went up or down. The perfect octave is hear-and-name only.'
+              ? engineOn
+                ? 'Sing mode checks that you went the right way (up or down) to the right note. The perfect octave has to be the exact octave; for the 5th and 4th any octave of the note counts.'
+                : 'Sing mode checks the note name only, not the octave and not whether you went up or down. The perfect octave is hear-and-name only.'
               : 'None of these intervals can be sung back (the octave repeats the first note\u2019s name), so this plays as hear and name.'}
           </p>
         )}

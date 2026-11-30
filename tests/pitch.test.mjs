@@ -1,9 +1,14 @@
 import { PitchDetector } from '../src/audio/pitch.ts';
+import { EnginePitchDetector } from '../src/audio/enginePitch.ts';
 import {
   TUNINGS, midiToHz, centsBetween, readPitch, nearestString, getTuning, midiToName,
 } from '../src/audio/tuning.ts';
 
 const FRAME = 1024;
+// tests/pitchEngine.test.mjs sets this and re-runs the whole file against the ear-engine detector.
+const ENGINE = process.env.EAR_DETECTOR === 'engine';
+const makeDetector = (sr) => (ENGINE ? new EnginePitchDetector(sr) : new PitchDetector(sr));
+const pushAll = (det, chunk) => { const r = det.push(chunk); return Array.isArray(r) ? r : r ? [r] : []; };
 let failures = 0;
 function check(label, ok, detail) {
   if (!ok) { failures++; console.log(`  FAIL  ${label}${detail ? ' — ' + detail : ''}`); }
@@ -38,12 +43,9 @@ function pluck(hz, sr, seconds, opts = {}) {
 }
 
 function run(signal, sr) {
-  const det = new PitchDetector(sr);
+  const det = makeDetector(sr);
   const readings = [];
-  for (let i = 0; i + FRAME <= signal.length; i += FRAME) {
-    const r = det.push(signal.subarray(i, i + FRAME));
-    if (r) readings.push(r);
-  }
+  for (let i = 0; i + FRAME <= signal.length; i += FRAME) readings.push(...pushAll(det, signal.subarray(i, i + FRAME)));
   return readings;
 }
 
@@ -324,10 +326,10 @@ console.log('\n6. Cost');
 {
   const sr = 44100;
   const sig = pluck(midiToHz(40), sr, 10);
-  const det = new PitchDetector(sr);
+  const det = makeDetector(sr);
   const t0 = process.hrtime.bigint();
   let analyses = 0;
-  for (let i = 0; i + FRAME <= sig.length; i += FRAME) if (det.push(sig.subarray(i, i + FRAME))) analyses++;
+  for (let i = 0; i + FRAME <= sig.length; i += FRAME) analyses += pushAll(det, sig.subarray(i, i + FRAME)).length;
   const ms = Number(process.hrtime.bigint() - t0) / 1e6;
   const perAnalysis = ms / analyses;
   console.log(`        ${analyses} analyses over 10s of audio, ${ms.toFixed(1)}ms total, ${perAnalysis.toFixed(2)}ms each`);
