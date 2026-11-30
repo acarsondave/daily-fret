@@ -305,11 +305,11 @@ export function IntervalEar({
         <HourglassIcon size={22} /> {timeLeft}
       </div>
       {mode === 'name' ? (
-        <div className={clsx('te-prompt', verdict && `is-${verdict}`)} data-testid="te-prompt">
+        <div className={clsx('te-prompt', verdict && `is-${verdict}`)} data-testid="te-prompt" data-item={question.id}>
           {DIRECTION_WORD[question.direction]}
         </div>
       ) : (
-        <div className={clsx('te-prompt', verdict && `is-${verdict}`)} data-testid="te-prompt">
+        <div className={clsx('te-prompt', verdict && `is-${verdict}`)} data-testid="te-prompt" data-item={question.id}>
           {def.label} {question.direction}
           <span className="te-from">from {noteLabel(question.rootMidi)}</span>
         </div>
