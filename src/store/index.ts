@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
+import { createStarterRoutine } from '../data/starterRoutine';
 import { guardedStorage } from './persistence';
 import { mergeLessonJournals, withArrival, type LessonStand } from './lessonJournal';
 import type { Routine, DailyLog, Task } from '../types';
@@ -36,9 +37,9 @@ import {
   type ChordProfile,
 } from '../lib/chordProfiles';
 
-// No seeded routines — a fresh user starts from a clean, Notion-style empty
-// state and builds their own routines/tasks from scratch.
-const defaultRoutines: Routine[] = [];
+// New visitors start with an editable practice list, not a setup wizard.
+// Persisted accounts are never reseeded, even when intentionally empty.
+const defaultRoutines: Routine[] = [createStarterRoutine()];
 
 const getTodayString = () => {
   const date = new Date();
@@ -258,7 +259,7 @@ export interface UserData {
 const defaultUserData: UserData = {
   routines: defaultRoutines,
   dailyLogs: {},
-  activeRoutineId: '',
+  activeRoutineId: defaultRoutines[0].id,
   strumPatterns: [],
   songLinks: {},
   userSongs: [],
@@ -447,17 +448,21 @@ export const useStore = create<AppState>()(
 
       return {
         accounts: {
-          anonymous: defaultUserData,
+          anonymous: structuredClone(defaultUserData),
         },
         currentAccountId: 'anonymous',
 
         switchAccount: (uid) => set((state) => {
           if (!state.accounts[uid]) {
+            // A uid this device has never held is unresolved until its cloud
+            // read lands: start it empty (the list shows its loading shape) so
+            // nothing editable can outrank the saved cloud copy. A genuinely
+            // new account is seeded from the guest starter by firebaseSync.
             return {
               currentAccountId: uid,
               accounts: {
                 ...state.accounts,
-                [uid]: defaultUserData,
+                [uid]: { ...structuredClone(defaultUserData), routines: [], activeRoutineId: '' },
               },
             };
           }
@@ -488,15 +493,15 @@ export const useStore = create<AppState>()(
             return state;
           }
 
-          const routines = data.routines?.length
-            ? data.routines
-            : local?.routines ?? defaultUserData.routines;
+          // An explicit empty list is a saved choice, not missing data.
+          const routines = data.routines ?? local?.routines ?? structuredClone(defaultUserData.routines);
 
           const merged: UserData = {
             routines,
             dailyLogs: data.dailyLogs ?? local?.dailyLogs ?? {},
             activeRoutineId:
               data.activeRoutineId ??
+              (data.routines ? data.routines[0]?.id ?? '' : undefined) ??
               local?.activeRoutineId ??
               defaultUserData.activeRoutineId,
             lastPair: data.lastPair ?? local?.lastPair,
