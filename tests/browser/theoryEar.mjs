@@ -247,7 +247,7 @@ const EAR_TASK = {
   const task = { ...EAR_TASK, id: 't3', title: 'Sing intervals', drill: { kind: 'interval-ear', durationSec: 40, mode: 'sing', intervals: ['P5'] } };
   const { browser, page, errors } = await open(task, { wav: 'sing.wav' });
   await page.waitForSelector('.te-setup', { timeout: 10000 });
-  check('the intro says sing mode checks the note name only', /note name only/.test(await page.locator('[data-testid=sing-note]').innerText()));
+  check('the intro says sing mode checks direction and octave', /went the right way/.test(await page.locator('[data-testid=sing-note]').innerText()));
   await startBtn(page).click();
   await page.waitForSelector('[data-testid=te-prompt]', { timeout: 15000 });
   check('a listening indicator with a level meter is shown', (await page.locator('[data-testid=te-listen] .signal-meter').count()) === 1);
