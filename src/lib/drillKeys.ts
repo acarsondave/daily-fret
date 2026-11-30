@@ -300,10 +300,12 @@ export function earKey(
   mode: 'name' | 'sing',
   intervals: readonly string[] | undefined,
   directions?: readonly string[] | undefined,
-  octaveAware?: boolean,
 ): string {
-  // The played configuration, not the configured one (see playedEar).
-  const played = playedEar(mode, intervals, directions, octaveAware);
+  // The played configuration, not the configured one (see playedEar). Deliberately NOT read from the engine flag:
+  // the same task would otherwise file its history under two keys depending on which detector ran, and flipping the
+  // flag back and forth would split it. It uses the in-house rule (no sung octave), which is also the rule every key
+  // written before the engine existed was built with, so existing history stays attached.
+  const played = playedEar(mode, intervals, directions, false);
   return `${EAR_PREFIX}${played.mode}:${[...new Set(played.intervals)].join('+')}:${played.directions.join('+')}`;
 }
 

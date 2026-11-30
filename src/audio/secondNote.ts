@@ -105,3 +105,38 @@ export function findSecondNote(power: Float32Array, sampleRate: number, fftSize:
   return null;
 }
 
+
+/**
+ * The multiple most of a window of readings agrees on, or null if it does not agree.
+ *
+ * `needed` is a share of the readings the window holds *now*, capped by the window size: a note that has only
+ * produced 6 readings cannot be asked for the 8 that a full 13-reading window would need, or the check is blind for
+ * the whole start of every note, which is exactly when a second string is plucked.
+ */
+export function agreedSecondNote(
+  window: readonly (number | null)[],
+  share: number,
+  windowSize: number,
+  /** Fewer readings than this is too little evidence to judge (the detector's firm-reading count). */
+  minReadings = 2,
+): number | null {
+  if (window.length < Math.max(2, minReadings)) return null;
+  const needed = Math.ceil(share * Math.min(windowSize, window.length));
+  const counts = new Map<number, number>();
+  let flagged = 0;
+  for (const multiple of window) {
+    if (multiple === null) continue;
+    flagged++;
+    counts.set(multiple, (counts.get(multiple) ?? 0) + 1);
+  }
+  if (flagged < needed) return null;
+  let best: number | null = null;
+  let bestCount = 0;
+  for (const [multiple, count] of counts) {
+    if (count > bestCount) {
+      best = multiple;
+      bestCount = count;
+    }
+  }
+  return bestCount >= needed ? best : null;
+}

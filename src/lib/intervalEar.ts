@@ -5,7 +5,7 @@
 // become available to any task that names them in `DrillConfig.intervals`.
 
 import { hzToMidiFloat, midiToHz } from '../audio/tuning';
-import { checkSungInterval, CHECK_PROFILES } from '../vendor/ear-engine';
+import { checkSungInterval } from '../vendor/ear-engine/checks';
 import { earEngineOn } from './earEngine';
 
 export interface IntervalDef {
@@ -57,32 +57,65 @@ export interface IntervalQuestion {
   targetMidi: number;
 }
 
-export const earItemId = (interval: string, direction: Direction, region: RootRegion): string =>
-  `ear:${interval}:${direction}:${region}`;
+/**
+ * The comfortable range for sing-back, inclusive MIDI: BOTH notes of the pair stay inside it (the singer matches the
+ * second note, and the first has to be one they can find their place from). A2-E4 is a middle-of-the-road male voice;
+ * a higher voice sings an octave up and is accepted by the 5th/4th "any octave" rule, so it is the sensible default.
+ * Pass another range to earPool/earQuestion to move it.
+ */
+export interface SingRange { lo: number; hi: number }
+export const DEFAULT_SING_RANGE: Readonly<SingRange> = { lo: 45, hi: 64 }; // A2-E4
 
-/** The pool of item ids a configuration asks from. Unknown ids are ignored. */
+/**
+ * Sing-back items carry a `:sing` suffix, so the recall schedule of a sung item is its own: a pair the singer's range
+ * rules out, or one that is simply hard to sing, must not push the same pair back in hear-and-name practice.
+ * Name-mode ids are unchanged, so existing history stays where it is.
+ */
+export const earItemId = (interval: string, direction: Direction, region: RootRegion, mode: EarMode = 'name'): string =>
+  `ear:${interval}:${direction}:${region}${mode === 'sing' ? ':sing' : ''}`;
+
+/** The lowest and highest lower-note the item can use in the mode, or null if there is none (the item is skipped). */
+function lowerRange(interval: string, region: RootRegion, mode: EarMode, range: SingRange): [number, number] | null {
+  let [lo, hi] = REGION_RANGE[region];
+  if (mode === 'sing') {
+    lo = Math.max(lo, range.lo);
+    hi = Math.min(hi, range.hi - INTERVALS[interval].semitones);
+  }
+  return lo <= hi ? [lo, hi] : null;
+}
+
+/** The pool of item ids a configuration asks from. Unknown ids are ignored; sing items the range rules out are left out. */
 export function earPool(
   intervals: readonly string[] | undefined,
   directions: readonly string[] | undefined,
+  mode: EarMode = 'name',
+  range: SingRange = DEFAULT_SING_RANGE,
 ): string[] {
   const ivs = (intervals?.length ? intervals : GRADE_1_INTERVALS).filter((i) => i in INTERVALS);
   const dirs = (directions?.length ? directions : ['up']).filter((d): d is Direction =>
     (DIRECTIONS as readonly string[]).includes(d),
   );
-  return ivs.flatMap((i) => dirs.flatMap((d) => REGIONS.map((r) => earItemId(i, d, r))));
+  return ivs.flatMap((i) =>
+    dirs.flatMap((d) => REGIONS.filter((r) => lowerRange(i, r, mode, range)).map((r) => earItemId(i, d, r, mode))),
+  );
 }
 
 /**
  * The notes behind an item. `pick` chooses the lower note inside the region, so
  * the same item is heard from different starting notes across sessions.
  */
-export function earQuestion(id: string, pick: () => number = Math.random): IntervalQuestion {
-  const [prefix, interval, direction, region] = id.split(':');
+export function earQuestion(id: string, pick: () => number = Math.random, range: SingRange = DEFAULT_SING_RANGE): IntervalQuestion {
+  const [prefix, interval, direction, region, suffix] = id.split(':');
   const def = INTERVALS[interval];
-  if (prefix !== 'ear' || !def || !(DIRECTIONS as readonly string[]).includes(direction) || !(region in REGION_RANGE)) {
+  if (
+    prefix !== 'ear' || !def || !(DIRECTIONS as readonly string[]).includes(direction) || !(region in REGION_RANGE) ||
+    (suffix !== undefined && suffix !== 'sing')
+  ) {
     throw new Error(`unknown interval item: ${id}`);
   }
-  const [lo, hi] = REGION_RANGE[region as RootRegion];
+  const bounds = lowerRange(interval, region as RootRegion, suffix === 'sing' ? 'sing' : 'name', range);
+  if (!bounds) throw new Error(`interval item outside the singing range: ${id}`);
+  const [lo, hi] = bounds;
   const lower = lo + Math.floor(pick() * (hi - lo + 1));
   const upper = lower + def.semitones;
   // Ascending starts on the lower note, descending on the upper one, harmonic
@@ -130,17 +163,18 @@ export function checkSung(hz: number, targetMidi: number, cents = SING_CENTS): {
  * The singer is judged on the note the interval asks for, on the right side of the root ("up" means above it).
  * A voice often cannot or will not sing in the guitar's octave, so for the 5th and 4th any octave of the right
  * note is accepted provided the direction is right; for the octave the answer IS the octave, so there it must be
- * the exact note. The tolerance is the singing profile's, wider than SING_CENTS.
+ * the exact note. The tolerance is SING_CENTS (50 c), the same as the in-house check.
  */
 export function checkSungQuestion(
   hz: number,
   q: Pick<IntervalQuestion, 'interval' | 'rootMidi' | 'targetMidi'>,
+  cents = SING_CENTS,
 ): { ok: boolean; deviation: number; reason: string | null } {
   if (!(hz > 0)) return { ok: false, deviation: Infinity, reason: 'no-pitch' };
   const exact = INTERVALS[q.interval]?.semitones === 12;
   const r = checkSungInterval(
     { rootMidi: q.rootMidi, semitones: q.targetMidi - q.rootMidi, sungMidiFloat: hzToMidiFloat(hz) },
-    { toleranceCents: CHECK_PROFILES.voice.toleranceCents, octave: exact ? 'exact' : 'direction' },
+    { toleranceCents: cents, octave: exact ? 'exact' : 'direction' },
   );
   return { ok: r.verdict === 'match', deviation: r.centsOff ?? Infinity, reason: r.reason };
 }

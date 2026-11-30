@@ -229,7 +229,14 @@ export class MicStream {
     }
     if (this.disposed) return this.teardown();
 
-    handlers.onReady?.({ sampleRate: ctx.sampleRate });
+    // The consumer builds its detector here, and that can throw (a sample rate it cannot size for): inside the
+    // same teardown as the graph above, or the live mic and this context outlive the failed start.
+    try {
+      handlers.onReady?.({ sampleRate: ctx.sampleRate });
+    } catch (err) {
+      await this.teardown();
+      throw describeFailure(err);
+    }
 
     this.source = ctx.createMediaStreamSource(this.stream);
     this.node = new AudioWorkletNode(ctx, 'pcm-frame-processor');
