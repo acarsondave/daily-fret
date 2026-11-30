@@ -200,7 +200,7 @@ export function NoteCircleDrill({
       <div className="om-timer te-clock">
         <HourglassIcon size={22} /> {timeLeft}
       </div>
-      <div className={clsx('te-prompt', verdict && `is-${verdict}`)} data-testid="te-prompt">
+      <div className={clsx('te-prompt', verdict && `is-${verdict}`)} data-testid="te-prompt" data-item={question.id}>
         {question.prompt}
       </div>
       {question.sequence && (

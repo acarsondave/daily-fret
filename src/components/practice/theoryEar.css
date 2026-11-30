@@ -166,6 +166,7 @@
 }
 
 .te-lesson {
+  padding: var(--space-3) var(--space-2);
   font-size: var(--text-sm);
   color: var(--accent-primary);
   text-align: center;
