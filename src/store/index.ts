@@ -366,6 +366,16 @@ interface AppState {
   recordNoteFinds: (finds: readonly NoteFindReport[]) => void;
   // One run of a question drill: each first-try answer moves its item's schedule.
   recordRecall: (answers: ReadonlyArray<{ id: string } & Answer>) => void;
+  // One finished question-drill run as a single write: the score, the schedule
+  // and (when `complete`) the task's tick, so one run is one updatedAt bump and
+  // one sync rather than three.
+  recordRecallRun: (
+    date: string,
+    taskId: string,
+    results: readonly DrillMeasurement[],
+    answers: ReadonlyArray<{ id: string } & Answer>,
+    complete: boolean,
+  ) => void;
   // Records that today's nudge has been shown, so a missed day is mentioned
   // once rather than on every visit.
   markNudged: (date: string) => void;
@@ -493,10 +503,18 @@ export const useStore = create<AppState>()(
             // preserve archive entries from the older cloud copy first.
             const incoming = Object.keys(data.moduleRoutineArchive ?? {})
               .some((id) => !local.moduleRoutineArchive?.[id]);
-            if (incoming) return {
+            // Recall is per item, not per account: the other device may have
+            // answered items this one never saw, or answered shared ones later.
+            const recall = mergeRecall(local.recall, data.recall);
+            const recallChanged = recall !== (local.recall ?? recall) || (!local.recall && Object.keys(recall).length > 0);
+            if (incoming || recallChanged) return {
               accounts: {
                 ...state.accounts,
-                [uid]: { ...local, moduleRoutineArchive: { ...data.moduleRoutineArchive, ...local.moduleRoutineArchive } },
+                [uid]: {
+                  ...local,
+                  ...(incoming ? { moduleRoutineArchive: { ...data.moduleRoutineArchive, ...local.moduleRoutineArchive } } : {}),
+                  ...(recallChanged ? { recall } : {}),
+                },
               },
             };
             return state;
@@ -976,6 +994,15 @@ export const useStore = create<AppState>()(
           if (!answers.length) return state;
           return mutate(state, (a) => ({ ...a, recall: applyAnswers(a.recall, answers, now()) }));
         }),
+
+        recordRecallRun: (date, taskId, results, answers, complete) =>
+          set((state) => mutate(state, (a) => {
+            const logged = writeLog(a, date, (log) => {
+              const measured = applyMeasurements(log, taskId, results, now());
+              return complete ? settle(measured, taskId) : measured;
+            });
+            return answers.length ? { ...logged, recall: applyAnswers(logged.recall, answers, now()) } : logged;
+          })),
 
         recordNoteFinds: (finds) => set((state) => {
           if (!finds.length) return state;

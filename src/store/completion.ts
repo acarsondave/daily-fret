@@ -111,6 +111,13 @@ export interface DrillMeasurement {
    * heard" would be the app reporting a fault it does not have.
    */
   uncounted?: number;
+  /**
+   * The value is a real score even at zero: a quiz the player answered, all
+   * wrong, is a run that happened and scored 0%. Without this a zero is read as
+   * a microphone that heard nothing (see below), which is the wrong story for a
+   * drill with no microphone in it.
+   */
+  scored?: boolean;
 }
 
 /**
@@ -139,7 +146,7 @@ export function applyMeasurement(
   at: number,
 ): DailyLog {
   const previous = recordFor(log, taskId);
-  const heard = Number.isFinite(result.value) && result.value > 0;
+  const heard = Number.isFinite(result.value) && (result.value > 0 || (result.scored === true && result.value === 0));
   if (!heard) {
     // A run that heard playing it could not put a comparable number to is not a
     // silent one. It files no number, because there is none, and the day still

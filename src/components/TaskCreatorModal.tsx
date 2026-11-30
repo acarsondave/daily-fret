@@ -120,7 +120,7 @@ export function TaskCreatorModal({ isOpen, onClose, routineId }: TaskCreatorModa
       description: description.trim(),
       duration: duration.trim() || '5',
       drill,
-      lesson: drill && (drill.kind === 'note-circle' || drill.kind === 'interval-ear') ? defaultLesson(drill.kind) : undefined,
+      lesson: drill?.kind === 'note-circle' ? defaultLesson('note-circle') : undefined,
       blocks: cleanBlocks.length ? cleanBlocks : undefined,
     });
 

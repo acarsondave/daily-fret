@@ -138,7 +138,7 @@ export function CoachedSession({ routine: fullRoutine, taskIds, onClose }: Props
   const saveCoachProgress = useStore((s) => s.saveCoachProgress);
   const clearCoachProgress = useStore((s) => s.clearCoachProgress);
   const recordNoteFinds = useStore((s) => s.recordNoteFinds);
-  const recordRecall = useStore((s) => s.recordRecall);
+  const recordRecallRun = useStore((s) => s.recordRecallRun);
 
   const songs = useSongs();
   // The real catalogue, not the built-in one: a song the player wrote carries
@@ -510,8 +510,12 @@ export function CoachedSession({ routine: fullRoutine, taskIds, onClose }: Props
     const { taskId, title, seconds } = seg;
     propose({
       commit: () => {
-        recordMeasurements(today, taskId, [{ key: run.key, value: run.percent, durationSec: seconds }]);
-        recordRecall(run.updates);
+        // Settling happens when the segment advances, as for every drill.
+        recordRecallRun(
+          today, taskId,
+          [{ key: run.key, value: run.percent, durationSec: seconds, scored: run.asked > 0 }],
+          run.updates, false,
+        );
       },
       row: { title, value: run.percent, unit: '% right', done: run.asked > 0 },
       value: run.percent,
@@ -1224,7 +1228,7 @@ export function CoachedSession({ routine: fullRoutine, taskIds, onClose }: Props
               directions: seg.directions,
             }}
             recall={recallSnapshot}
-            lesson={seg.lesson ?? defaultLesson('interval-ear')}
+            lesson={seg.lesson}
             autoStart
             autoAdvance
             nextLabel={isLastSegment ? 'Finishing' : 'Rest'}

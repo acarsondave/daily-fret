@@ -10,15 +10,18 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import clsx from 'clsx';
 import { HourglassIcon, MicIcon, PlayIcon, SpeakerIcon, TapFretIcon } from '../icons';
+import { SignalMeter } from './SignalMeter';
+import type { SignalQuality } from './signalQuality';
 import { MicGate } from './MicGate';
 import { usePitchDetector } from '../../hooks/usePitchDetector';
 import { playPlucks } from '../../audio/pluck';
 import { midiToHz, midiToName } from '../../audio/tuning';
 import { sfx } from '../../audio/sfx';
 import { RecallSession, type RecallState } from '../../lib/recall';
+import { defaultLesson, earLesson } from '../../lib/lessons';
 import { earKey } from '../../lib/drillKeys';
 import {
-  EAR_SLOW_MS, INTERVALS, checkSung, earPool, earQuestion, intervalChoices,
+  EAR_SLOW_MS, INTERVALS, checkSung, earPool, earQuestion, intervalChoices, playedEar, singIntervals,
   type Direction, type EarMode, type IntervalQuestion,
 } from '../../lib/intervalEar';
 import { LessonLink, RecallResults, StartButton, type RecallRun } from './recallParts';
@@ -79,7 +82,7 @@ export function IntervalEar({
   const duration = config?.durationSec ?? 60;
   const [mode, setMode] = useState<EarMode>(config?.mode === 'sing' ? 'sing' : 'name');
   const modeRef = useRef<EarMode>(mode);
-  const { status, error, pitch, start: openMic, stop: closeMic } = usePitchDetector();
+  const { status, error, pitch, levelRef, start: openMic, stop: closeMic } = usePitchDetector();
   const [view, setView] = useState<View>(autoStart ? 'playing' : 'setup');
   const [timeLeft, setTimeLeft] = useState(duration);
   const [question, setQuestion] = useState<IntervalQuestion | null>(null);
@@ -97,6 +100,13 @@ export function IntervalEar({
   const busy = useRef(true);
   const answerFrom = useRef(0);
   const missedRef = useRef<string[]>([]);
+  const missedIntervalRef = useRef<string | undefined>(undefined);
+  const [missedInterval, setMissedInterval] = useState<string | undefined>(undefined);
+  // The microphone is not believed until this time: the first note, or a replay
+  // of it, is coming out of the speaker and would be heard as the answer.
+  const mutedUntil = useRef(0);
+  const [muted, setMuted] = useState(false);
+  const [quality, setQuality] = useState<SignalQuality>('silent');
   const pitchRef = useRef(pitch);
   useEffect(() => {
     pitchRef.current = pitch;
@@ -105,6 +115,7 @@ export function IntervalEar({
   const askNextRef = useRef<() => void>(() => {});
 
   const choices = useMemo(() => intervalChoices(config?.intervals), [config?.intervals]);
+  const singable = useMemo(() => singIntervals(config?.intervals).length > 0, [config?.intervals]);
 
   const stopClock = () => {
     if (clock.current) clearInterval(clock.current);
@@ -125,7 +136,7 @@ export function IntervalEar({
     const s = sessionRef.current;
     const acc = s?.accuracy ?? { right: 0, asked: 0, percent: 0 };
     const result: RecallRun = {
-      key: earKey(modeRef.current, config?.intervals),
+      key: earKey(modeRef.current, config?.intervals, config?.directions),
       percent: acc.percent,
       right: acc.right,
       asked: acc.asked,
@@ -135,10 +146,11 @@ export function IntervalEar({
     if (result.percent === 100 && result.asked > 0) sfx.best();
     else sfx.complete();
     setMissed(missedRef.current);
+    setMissedInterval(missedIntervalRef.current);
     setRun(result);
     setView('results');
     onResult?.(result);
-  }, [closeMic, config?.intervals, onResult]);
+  }, [closeMic, config?.directions, config?.intervals, onResult]);
 
   /** File the answer, reveal if it was wrong, and go on. */
   const settle = useCallback((correct: boolean) => {
@@ -152,6 +164,7 @@ export function IntervalEar({
     if (!correct) {
       const text = `${INTERVALS[q.interval].short} ${DIRECTION_WORD[q.direction].toLowerCase()} from ${noteLabel(q.rootMidi)}`;
       if (!missedRef.current.includes(text)) missedRef.current = [...missedRef.current, text];
+      missedIntervalRef.current ??= q.interval;
       sound(q);
     } else sfx.tick();
     hold.current = setTimeout(() => askNextRef.current(), correct ? RIGHT_MS : REVEAL_MS);
@@ -160,8 +173,15 @@ export function IntervalEar({
   const listen = useCallback((q: IntervalQuestion) => {
     stopListening();
     let since: number | null = null;
-    const begin = nowMs();
+    let begin = nowMs();
     listenTimer.current = setInterval(() => {
+      // Deaf while the speaker is sounding the first note, and the clock for
+      // the answer does not run down meanwhile.
+      if (nowMs() < mutedUntil.current) {
+        since = null;
+        begin += 100;
+        return;
+      }
       if (nowMs() - begin > SING_TIMEOUT_MS) return settle(false);
       const p = pitchRef.current;
       if (!p || p.provisional || p.fading || !checkSung(p.hz, q.targetMidi).ok) {
@@ -178,6 +198,7 @@ export function IntervalEar({
     const seconds = sound(q, m === 'sing' ? 'root' : 'both') ?? 0;
     const lead = seconds ? (m === 'sing' ? 1.3 : q.direction === 'harmonic' ? 1.4 : GAP + 1.0) : 0;
     stopListening();
+    if (m === 'sing') mutedUntil.current = nowMs() + lead * 1000 + SETTLE_MS;
     hold.current = setTimeout(() => {
       answerFrom.current = nowMs();
       busy.current = false;
@@ -204,18 +225,20 @@ export function IntervalEar({
     sfx.go();
     done.current = false;
     missedRef.current = [];
-    modeRef.current = asMode;
-    setMode(asMode);
+    missedIntervalRef.current = undefined;
+    // What will really be asked: sing-back leaves out the octave and the
+    // harmonic direction, and falls back to naming if nothing singable is left.
+    const played = playedEar(asMode, config?.intervals, config?.directions);
+    modeRef.current = played.mode;
+    setMode(played.mode);
     setView('playing');
     onSessionStart?.();
-    if (asMode === 'sing') {
+    if (played.mode === 'sing') {
       const live = await openMic();
       if (!live) return; // the gate takes over
     }
-    const dirs = config?.directions?.length ? config.directions : ['up'];
-    const usable = asMode === 'sing' ? dirs.filter((d) => d !== 'harmonic') : dirs;
     sessionRef.current = new RecallSession(
-      earPool(config?.intervals, usable.length ? usable : ['up']), recall, nowMs(),
+      earPool(played.intervals, played.directions), recall, nowMs(),
     );
     setTimeLeft(duration);
     askNext();
@@ -227,6 +250,18 @@ export function IntervalEar({
       if (remaining <= 0) finish();
     }, 200);
   }, [askNext, config?.directions, config?.intervals, duration, finish, onSessionStart, openMic, recall]);
+
+  // Level meter for sing-back, read from the detector's ref on a timer so a
+  // frame never renders.
+  useEffect(() => {
+    if (view !== 'playing' || mode !== 'sing') return;
+    const id = setInterval(() => {
+      const rms = levelRef.current ?? 0;
+      setQuality(rms > 0.6 ? 'loud' : rms < 0.008 ? 'silent' : rms < 0.02 ? 'weak' : 'good');
+      setMuted(nowMs() < mutedUntil.current);
+    }, 120);
+    return () => clearInterval(id);
+  }, [view, mode, levelRef]);
 
   useEffect(() => {
     const t = autoStart ? setTimeout(() => void begin(modeRef.current), 0) : null;
@@ -252,7 +287,14 @@ export function IntervalEar({
             <MicIcon size={18} /> Sing it back
           </button>
         </div>
-        <LessonLink lesson={lesson} />
+        {mode === 'sing' && (
+          <p className="te-note" data-testid="sing-note">
+            {singable
+              ? 'Sing mode checks the note name only, not the octave and not whether you went up or down. The perfect octave is hear-and-name only.'
+              : 'None of these intervals can be sung back (the octave repeats the first note\u2019s name), so this plays as hear and name.'}
+          </p>
+        )}
+        <LessonLink lesson={lesson ?? defaultLesson('interval-ear')} />
         <StartButton seconds={duration} onStart={() => void begin(mode)} />
       </div>
     );
@@ -262,7 +304,7 @@ export function IntervalEar({
     return (
       <RecallResults
         run={run}
-        lesson={lesson}
+        lesson={lesson ?? earLesson(missedInterval)}
         missed={missed}
         autoAdvance={autoAdvance}
         advanceLeft={advanceLeft}
@@ -338,9 +380,10 @@ export function IntervalEar({
           ))}
         </div>
       ) : (
-        <div className="te-listen" aria-live="polite">
-          <MicIcon size={28} color="var(--accent-primary)" />
-          {pitch && !pitch.provisional && !pitch.fading && <span className="te-heard">{heardName(pitch.hz)}</span>}
+        <div className="te-listen" aria-live="polite" data-testid="te-listen" data-state={muted ? 'playing' : 'listening'}>
+          <SignalMeter quality={quality} />
+          <span className="te-listen-state">{muted ? 'Playing the first note…' : 'Listening, sing the note'}</span>
+          {!muted && pitch && !pitch.provisional && !pitch.fading && <span className="te-heard">{heardName(pitch.hz)}</span>}
         </div>
       )}
       <div className="te-actions">
@@ -349,7 +392,10 @@ export function IntervalEar({
           className="te-aux"
           onClick={() => {
             const q = questionRef.current;
-            if (q) sound(q, mode === 'sing' ? 'root' : 'both');
+            if (!q) return;
+            const seconds = sound(q, mode === 'sing' ? 'root' : 'both');
+            // The microphone would hear the speaker: go deaf until it is over.
+            if (mode === 'sing') mutedUntil.current = nowMs() + (seconds ?? 0) * 1000 + SETTLE_MS;
           }}
         >
           <PlayIcon size={16} /> Hear again

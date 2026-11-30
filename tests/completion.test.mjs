@@ -245,5 +245,14 @@ console.log('\nOne run of a drill that measured several things\n');
   check('and they all share the run\'s timestamp', recordFor(log, 't1').at === AT);
 }
 
+console.log('\nAn answered quiz that scored nothing\n');
+{
+  const log = applyMeasurement(fresh(), 't1', { key: 'circle:next', value: 0, scored: true }, AT);
+  check('a 0% quiz is filed as a real run', log.drillResults['circle:next'] === 0 && runsFor(log, 'circle:next').length === 1);
+  check('it is measured evidence and settles complete', recordFor(log, 't1').evidence === 'measured' && isComplete(settle(log, 't1'), 't1'));
+  const none = applyMeasurement(fresh(), 't1', { key: 'circle:next', value: 0 }, AT);
+  check('without scored, zero is still silent', none.drillResults === undefined && recordFor(none, 't1').evidence === 'silent');
+}
+
 console.log(failures ? `\n${failures} FAILED\n` : '\nALL PASS\n');
 process.exit(failures ? 1 : 0);
