@@ -6,9 +6,8 @@
 // saw was the copy it kept. A drill added to the pack stayed unannounced on
 // every installed app forever.
 //
-// Asserted against a real service worker: install the app, replace the cached
-// manifest with an old one, reload, and ask whether the coach still believes
-// the old list.
+// Asserted against a real service worker. (Originally a NetworkFirst runtime
+// cache; the pack is precached now, see vite.config.ts.)
 //
 //   npm run build && npx vite preview --port 4173
 //   PREVIEW_URL=http://localhost:4173/ node tests/browser/coachManifest.mjs
@@ -37,29 +36,21 @@ console.log('\nAn installed app with an old list of names\n');
 const live = await page.evaluate(async () => (await (await fetch('/coach/manifest.json')).json()).names);
 check('the pack lists the strumming patterns', live.includes('strumming-pattern-1'));
 
-// What a phone that installed before the fix holds: the same file, minus them.
-await page.evaluate(async () => {
-  const res = await fetch('/coach/manifest.json');
-  const body = await res.json();
-  body.names = body.names.filter((n) => !n.startsWith('strumming-pattern'));
-  const stale = new Response(JSON.stringify(body), { headers: { 'content-type': 'application/json' } });
-  for (const name of await caches.keys()) {
-    const cache = await caches.open(name);
-    for (const req of await cache.keys()) {
-      if (new URL(req.url).pathname === '/coach/manifest.json') await cache.put(req, stale.clone());
-    }
-  }
-  const voice = await caches.open('coach-voice');
-  await voice.put('/coach/manifest.json', stale.clone());
-});
-
-// Online again, as the app would be on its next open. Asked the way the coach
-// asks for it (src/audio/coachVoice.ts).
-await page.reload({ waitUntil: 'domcontentloaded' });
-const seen = await page.evaluate(async () => {
-  const res = await fetch('/coach/manifest.json', { cache: 'no-cache' });
-  return (await res.json()).names;
-});
+// The manifest is precached now, so the guarantee is the one Workbox gives every
+// precached file: its entry carries a revision derived from its content, and a
+// deploy that changes the list changes the revision, so an installed phone
+// fetches the new copy when its worker updates. Verify the revision really is the
+// hash of the bytes being served, and that the old runtime caches are gone.
+const { createHash } = await import('node:crypto');
+const get = async (path) => Buffer.from(await (await fetch(new URL(path, BASE))).arrayBuffer());
+const sw = (await get('sw.js')).toString();
+const entry = sw.match(/\{url:"coach\/manifest\.json",revision:"([0-9a-f]+)"\}/);
+const md5 = createHash('md5').update(await get('coach/manifest.json')).digest('hex');
+check('the manifest is precached with a content revision', !!entry, entry ? entry[1] : 'no entry');
+check('and that revision is the hash of the file being served', entry?.[1] === md5, `${entry?.[1]} vs ${md5}`);
+const oldCaches = await page.evaluate(async () => (await caches.keys()).filter((n) => n === 'coach-voice' || n === 'coach-manifest'));
+check('the runtime caches earlier builds used are gone', oldCaches.length === 0, oldCaches.join());
+const seen = await page.evaluate(async () => (await (await fetch('/coach/manifest.json', { cache: 'no-cache' })).json()).names);
 check('the next open gets the new list', seen.includes('strumming-pattern-1'), `saw ${seen.length} names`);
 
 console.log('\nOffline\n');

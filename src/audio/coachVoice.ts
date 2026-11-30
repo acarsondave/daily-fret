@@ -48,6 +48,25 @@ let generation = 0;
 // lines are only a few seconds; this trips only on a genuine stall (see playClip).
 const CLIP_TIMEOUT_MS = 10000;
 
+// How long a clip may take to produce its first byte of metadata before it is
+// given up on. The whole pack is precached, so a clip normally answers in a few
+// milliseconds; a stall means the pack is not there yet (first visit, mid
+// download) and the network is the only place left to ask. Offline there is
+// nobody to ask, so a missing clip fails at once instead of holding the drill's
+// start (and with it the metronome) for the full watchdog.
+const CLIP_START_MS = 4000;
+const CLIP_START_OFFLINE_MS = 800;
+
+// The manifest is read from the precache; if that has no copy, a fetch gets this
+// long before voice is declared unavailable for now.
+const MANIFEST_TIMEOUT_MS = 3000;
+// After a failed manifest read, don't try again for this long, so every line the
+// session asks for doesn't pay the timeout again.
+const MANIFEST_RETRY_MS = 15000;
+let manifestFailedAt = 0;
+
+const isOffline = (): boolean => typeof navigator !== 'undefined' && navigator.onLine === false;
+
 function readEnabled(): boolean {
   try {
     return localStorage.getItem(STORAGE_KEY) !== '0';
@@ -87,21 +106,32 @@ function slugify(s: string): string {
 }
 
 async function loadManifest(): Promise<void> {
+  if (manifest) return;
   if (manifestPromise) return manifestPromise;
+  // A recent failure stands: voice stays quiet and the caller carries on with
+  // the silent count, rather than paying the timeout before every line.
+  if (manifestFailedAt && Date.now() - manifestFailedAt < MANIFEST_RETRY_MS) return;
   manifestPromise = (async () => {
+    const abort = new AbortController();
+    const timer = setTimeout(() => abort.abort(), isOffline() ? 500 : MANIFEST_TIMEOUT_MS);
     try {
       // Revalidated, not force-cached: the list grows when a drill is added to
-      // the pack, and a forced cache kept the first copy forever. The service
-      // worker still answers from its own copy when offline.
-      const res = await fetch(`${base()}coach/manifest.json`, { cache: 'no-cache' });
-      if (!res.ok) return;
+      // the pack. The service worker answers from its precache, which is why
+      // this costs nothing offline.
+      const res = await fetch(`${base()}coach/manifest.json`, { cache: 'no-cache', signal: abort.signal });
+      if (!res.ok) throw new Error(`manifest ${res.status}`);
       const raw = await res.json();
       // Tolerate both the structured shape and a legacy flat counts map.
       manifest = raw && raw.counts
         ? { counts: raw.counts, names: raw.names ?? [] }
         : { counts: raw ?? {}, names: raw?.names ?? [] };
+      manifestFailedAt = 0;
     } catch {
-      manifest = null; // no voice pack installed yet
+      manifest = null; // no voice pack reachable right now; asked again later
+      manifestFailedAt = Date.now();
+    } finally {
+      clearTimeout(timer);
+      manifestPromise = null; // success is remembered by `manifest`, failure is retried
     }
   })();
   return manifestPromise;
@@ -112,6 +142,10 @@ async function loadManifest(): Promise<void> {
 export function preloadCoachVoice(): void {
   void loadManifest().then(() => {
     if (!manifest) return;
+    // Under the service worker the whole pack is already in its precache, and a
+    // hundred "warming" fetches would only be a hundred more requests.
+    if (typeof navigator !== 'undefined' && navigator.serviceWorker?.controller) return;
+    if (isOffline()) return;
     // Warm the HTTP cache for every clip we might play this session (drill-name
     // clips plus each event variant), so the first time a line is needed it
     // plays immediately instead of stalling on a cold fetch — a cold fetch is
@@ -179,10 +213,13 @@ function playClip(url: string): Promise<boolean> {
     }
     let settled = false;
     let watchdog: ReturnType<typeof setTimeout>;
+    // eslint-disable-next-line prefer-const -- read by finish() above, set once below
+    let startWatch: ReturnType<typeof setTimeout> | undefined;
     const finish = (ok: boolean) => {
       if (settled) return;
       settled = true;
       clearTimeout(watchdog);
+      clearTimeout(startWatch);
       if (currentFinish === finish) currentFinish = null;
       audio.onended = null;
       audio.onerror = null;
@@ -195,7 +232,13 @@ function playClip(url: string): Promise<boolean> {
     // Hard cap first, then tighten to the real clip length once metadata loads —
     // so a valid clip is never cut short, but a stalled one still frees the queue.
     watchdog = setTimeout(() => finish(false), CLIP_TIMEOUT_MS);
+    // A clip that has not even reported its length soon is not coming.
+    startWatch = setTimeout(
+      () => { if (audio.readyState < 1) finish(false); },
+      isOffline() ? CLIP_START_OFFLINE_MS : CLIP_START_MS,
+    );
     audio.onloadedmetadata = () => {
+      clearTimeout(startWatch);
       if (Number.isFinite(audio.duration) && audio.duration > 0) {
         clearTimeout(watchdog);
         watchdog = setTimeout(() => finish(false), audio.duration * 1000 + 1500);

@@ -19,11 +19,13 @@ import { CloudIcon, DeviceFullIcon, DeviceIcon } from './components/icons';
 import { usePersistence } from './store/persistence';
 import { useToday } from './hooks/useToday';
 import { motion } from 'framer-motion';
+import { useOnline } from './lib/offline';
 import './App.css';
 
 function App() {
   const user = useAuthStore((s) => s.user);
   const syncing = useAuthStore((s) => s.syncing);
+  const online = useOnline();
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
 
   // Derived from the day rather than read once per mount: an installed app
@@ -56,6 +58,8 @@ function App() {
     ? refused === 'quota'
       ? 'Settings. This device is out of storage, so results are no longer being saved. Sign in to keep them in the cloud.'
       : 'Settings. This browser is blocking storage, so results are no longer being saved. Sign in to keep them in the cloud.'
+    : !online && (user || syncing)
+      ? 'Settings. You are offline. Your practice is saved on this device and will sync when you reconnect.'
     : syncing
       ? 'Settings. Your practice is on this device and the cloud copy is still loading.'
       : user
@@ -160,7 +164,7 @@ function App() {
                   this names the consequence. While the cloud copy is still
                   coming this says so, because the screen was painted from the
                   local copy and might yet be corrected. */}
-              <span>{refused ? 'Not saved' : syncing ? 'Syncing' : user ? 'Synced' : 'This device'}</span>
+              <span>{refused ? 'Not saved' : !online && (user || syncing) ? 'Offline' : syncing ? 'Syncing' : user ? 'Synced' : 'This device'}</span>
             </motion.button>
           </div>
         </header>

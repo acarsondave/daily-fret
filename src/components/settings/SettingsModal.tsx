@@ -11,6 +11,7 @@ import { ReminderSetting } from './ReminderSetting';
 import { SongWarmupSetting } from './SongWarmupSetting';
 import { PatternManager } from './PatternManager';
 import { AccountSection } from './AccountSection';
+import { OfflineSetting } from './OfflineSetting';
 import type { IconProps } from '../icons';
 import './settings.css';
 import './SettingsModal.css';
@@ -190,6 +191,7 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
                 <ReminderSetting />
                 <SongWarmupSetting />
                 <PatternManager />
+                <OfflineSetting />
               </>
             )}
 

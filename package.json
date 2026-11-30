@@ -15,7 +15,7 @@
     "test": "node tests/run.mjs",
     "health": "node scripts/health.mjs",
     "test:browser": "node tests/browser/smoke.mjs",
-    "test:offline": "node tests/browser/offline.mjs",
+    "test:offline": "node tests/browser/offline.mjs && node tests/browser/offlineAudio.mjs",
     "test:song": "node tests/browser/songChartMode.mjs",
     "test:awards": "node tests/browser/awards.mjs",
     "test:chords": "node tests/browser/chordPerfect.mjs",

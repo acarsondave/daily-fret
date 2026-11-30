@@ -96,6 +96,10 @@ export function YouTubePlayer({
           onError: (e) => handlers.current.onError?.(e.data),
         },
       });
+    }).catch(() => {
+      // The player script could not be fetched (offline, blocked). Report it
+      // through the same channel as a player error so the stage can say so.
+      if (!cancelled) handlers.current.onError?.(-1);
     });
 
     return () => {
