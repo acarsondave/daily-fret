@@ -11,7 +11,7 @@
 // So this states the whole contract, spelling by spelling, including the ones
 // that must NOT be read as seconds.
 
-import { parseDuration, taskMinutes } from '../src/lib/coached.ts';
+import { parseDuration, taskMinutes, formatDuration } from '../src/lib/coached.ts';
 
 let failures = 0;
 const check = (l, ok, d) => { if (!ok) failures++; console.log(`  ${ok ? 'ok  ' : 'FAIL'}  ${l}${d ? ' — ' + d : ''}`); };
@@ -73,6 +73,13 @@ console.log('\nMinutes a task is planned for\n');
   mins({ id: 'a', title: 'a', duration: 'a while' }, 3, 'a label with no number takes the timer\'s own default');
   mins({ id: 'a', title: 'a', drill: { kind: 'one-minute-changes', durationSec: 60, pairs: [{ from: 'A', to: 'D' }] } }, 1, 'one pair is one minute');
 }
+
+// A synced task once arrived with duration as a bare number and the whole app
+// crashed on .trim(). Numbers must read like their string form, never throw.
+console.log('\nNumeric durations from synced data\n');
+check('formatDuration(2) is "2 mins"', formatDuration(2) === '2 mins', String(formatDuration(2)));
+check('parseDuration(3) is 180 seconds', parseDuration(3) === 180, String(parseDuration(3)));
+check('taskMinutes with a numeric duration', taskMinutes({ id: 'a', title: 'a', duration: 4 }) === 4, String(taskMinutes({ id: 'a', title: 'a', duration: 4 })));
 
 console.log(failures === 0 ? '\nALL PASS\n' : `\n${failures} FAILURE(S)\n`);
 process.exit(failures ? 1 : 0);

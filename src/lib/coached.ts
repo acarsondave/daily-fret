@@ -80,8 +80,9 @@ export type CoachSegment = SegmentMeta & (
 const SECONDS_UNIT = /^s(ec|ecs|econd|econds)?$/i;
 
 export function parseDuration(label: string | undefined): number {
-  if (!label) return 180;
-  const m = label.match(/(\d+)\s*([a-z]*)/i);
+  if (label == null || label === '') return 180;
+  // Synced data may carry a bare number (minutes); never crash on it.
+  const m = String(label).match(/(\d+)\s*([a-z]*)/i);
   if (!m) return 180;
   const n = parseInt(m[1], 10);
   const seconds = SECONDS_UNIT.test(m[2]) ? n : n * 60;
@@ -97,8 +98,9 @@ export function sanitizeMinutes(raw: string): string {
 // Render a stored duration for display: numeric minutes get a "min(s)" suffix;
 // legacy free-form text is shown as-is.
 export function formatDuration(duration: string | undefined): string | null {
-  if (!duration) return null;
-  const trimmed = duration.trim();
+  if (duration == null || duration === '') return null;
+  // Synced data may carry a bare number (minutes); never crash on it.
+  const trimmed = String(duration).trim();
   if (!trimmed) return null;
   if (/^\d+$/.test(trimmed)) {
     const n = parseInt(trimmed, 10);
