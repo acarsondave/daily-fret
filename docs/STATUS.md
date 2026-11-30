@@ -12,6 +12,16 @@ Updated 2026-10-15.
   passed all 15 checks (production = origin/main). `tests/browser/quickPaths.mjs`
   and `tests/browser/onboarding.mjs` (including the signed-in second-device
   case, which needs a real Firebase build) both pass against the live URL.
+- 2026-12-01 (branch `work/true-offline`, not yet shipped): offline is now
+  complete after one online visit. The whole coach pack (100 clips + manifest) and
+  every emitted asset are precached with content revisions (~5.9 MiB total);
+  `public/sw-extra.js` serves Range requests for cached audio (Safari) and removes
+  the old `coach-*` runtime caches. A stalled voice can no longer delay a drill
+  (and its metronome): clip start watchdog, manifest timeout and a 12 s intro
+  budget. YouTube player and Firestore reads fail fast with a "Needs internet"
+  state; cloud sync resumes on `online`. Suite: `tests/browser/offlineAudio.mjs`
+  (in `npm run test:offline`). Settings > Practice shows "Offline ready ✓".
+  Cannot be offline: YouTube embeds, JustinGuitar links, live Firestore sync.
 - 2026-10-02: Safari is now checked on the VPS, with no Mac (see below and the
   addendum in `docs/AUDIT-2026-09.md`).
 

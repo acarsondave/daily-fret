@@ -37,40 +37,20 @@ export default defineConfig({
         ],
       },
       workbox: {
-        // The whole shell, hashed by the build, so an update lands atomically.
-        globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
-        // Sixty-odd voice clips. Precaching them would spend the owner's mobile
-        // data on the first load of every deploy fetching audio he may not hear
-        // that day; they are runtime-cached below instead, so a line he has
-        // heard once is a line he owns.
-        globIgnores: ['**/coach/**'],
+        // Everything the app can show or play, hashed or revisioned by the
+        // build, so ONE online visit after a deploy leaves the app complete
+        // offline and an update lands atomically. That includes the whole coach
+        // voice pack and its manifest: the owner accepted the data cost (about
+        // 4 MB) in exchange for "everything works offline". Files whose content
+        // did not change keep their revision, so a later deploy only downloads
+        // the clips that are new or changed.
+        globPatterns: ['**/*.{js,css,html,svg,png,woff2,woff,mp3,wav,ogg,m4a,json,webmanifest,wasm,onnx}'],
         navigateFallback: 'index.html',
-        runtimeCaching: [
-          // The list of spoken names changes whenever a drill is added to the
-          // pack, so it is asked for fresh and only read from the cache when
-          // there is no connection. Under the clips' CacheFirst rule the first
-          // copy a phone ever saw was the copy it kept for good.
-          {
-            urlPattern: ({ url, sameOrigin }) => sameOrigin && url.pathname === '/coach/manifest.json',
-            handler: 'NetworkFirst',
-            options: {
-              cacheName: 'coach-manifest',
-              networkTimeoutSeconds: 3,
-              cacheableResponse: { statuses: [0, 200] },
-            },
-          },
-          {
-            urlPattern: ({ url, sameOrigin }) =>
-              sameOrigin && url.pathname.startsWith('/coach/') && url.pathname !== '/coach/manifest.json',
-            handler: 'CacheFirst',
-            options: {
-              cacheName: 'coach-voice',
-              // The pack is fixed and small; the manifest names every clip.
-              expiration: { maxEntries: 200 },
-              cacheableResponse: { statuses: [0, 200] },
-            },
-          },
-        ],
+        cleanupOutdatedCaches: true,
+        // Runs before Workbox's own routes (see public/sw-extra.js): answers the
+        // Range requests Safari makes for audio, and deletes the runtime caches
+        // earlier builds kept the coach clips in.
+        importScripts: ['sw-extra.js'],
         // Firestore, Firebase Auth and YouTube are deliberately absent from this
         // list. Firestore has its own offline machinery and a service worker in
         // front of it is a way to serve stale user data back to its owner; the

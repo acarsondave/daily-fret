@@ -59,6 +59,9 @@ type Phase = 'resume' | 'intro' | 'rest' | 'segment' | 'summary';
 // Visual count-in length used only as a *silent fallback* — when the coach voice
 // is on, the spoken count-in drives the timing instead (see the intro effect).
 const COUNT_IN_SECONDS = 3;
+// The longest the coach's spoken intro may hold a drill back. A full intro (lead,
+// name, count-in) runs about six seconds; this is only reached by a stall.
+const VOICE_INTRO_BUDGET_MS = 12000;
 
 const delay = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
@@ -616,11 +619,27 @@ export function CoachedSession({ routine: fullRoutine, taskIds, onClose }: Props
       // By what it is announced as rather than by its task: the three pairs of
       // one changes exercise are three tasks now and still one announcement.
       const isNewTitle = index === 0 || segments[index - 1]?.announce !== seg.announce;
-      const announced = isNewTitle
-        ? await announceDrill(seg.announce) // "Up next, <drill name>"
-        : await speak('up-next');
-      if (cancelled) return;
-      const counted = announced ? await speak('count-in') : false; // spoken 3·2·1
+      // The voice is a courtesy and never a dependency: whatever it is doing, the
+      // drill (and the metronome that starts with it) begins inside
+      // VOICE_INTRO_BUDGET_MS. Clips that cannot play fail fast on their own;
+      // this is the ceiling for the case where they stall instead.
+      const spoken = (async () => {
+        const announced = isNewTitle
+          ? await announceDrill(seg.announce) // "Up next, <drill name>"
+          : await speak('up-next');
+        if (cancelled) return false;
+        return announced ? await speak('count-in') : false; // spoken 3·2·1
+      })();
+      let budget: ReturnType<typeof setTimeout> | undefined;
+      const counted = await Promise.race([
+        spoken,
+        new Promise<boolean>((resolve) => {
+          budget = setTimeout(() => {
+            stopVoice();
+            resolve(false);
+          }, VOICE_INTRO_BUDGET_MS);
+        }),
+      ]).finally(() => clearTimeout(budget));
       if (cancelled) return;
       if (!counted) {
         // Silent fallback: tick a visible 3·2·1 so the start never feels abrupt.

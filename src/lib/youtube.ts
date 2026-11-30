@@ -81,15 +81,34 @@ export function loadYouTubeApi(): Promise<YTNamespace> {
   if (window.YT?.Player) return Promise.resolve(window.YT);
   if (apiPromise) return apiPromise;
 
-  apiPromise = new Promise<YTNamespace>((resolve) => {
+  // Cross-origin and never available offline. Say so quickly instead of leaving
+  // the caller waiting on a script that is not coming: reject at once when the
+  // browser knows it has no connection, on a load error, or after a short wait,
+  // and forget the failure so the next attempt (back online) starts fresh.
+  const LOAD_TIMEOUT_MS = 8000;
+  apiPromise = new Promise<YTNamespace>((resolve, reject) => {
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      reject(new Error('offline'));
+      return;
+    }
     const previous = window.onYouTubeIframeAPIReady;
+    const timer = setTimeout(() => reject(new Error('timeout')), LOAD_TIMEOUT_MS);
     window.onYouTubeIframeAPIReady = () => {
       previous?.();
+      clearTimeout(timer);
       if (window.YT) resolve(window.YT);
     };
     const tag = document.createElement('script');
     tag.src = 'https://www.youtube.com/iframe_api';
+    tag.onerror = () => {
+      clearTimeout(timer);
+      tag.remove();
+      reject(new Error('load failed'));
+    };
     document.head.appendChild(tag);
+  });
+  apiPromise.catch(() => {
+    apiPromise = null;
   });
 
   return apiPromise;

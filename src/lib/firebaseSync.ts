@@ -1,6 +1,7 @@
 // Everything that touches the Firebase SDK. This module is ONLY ever reached
 // through a dynamic import (see ./auth), which is what keeps ~250kB of Auth and
 // Firestore out of the entry chunk of an app that works fully signed out.
+import type { User } from "firebase/auth";
 import {
   onAuthStateChanged,
   signInWithEmailAndPassword,
@@ -69,8 +70,31 @@ let firestoreUnsubscribe: (() => void) | null = null;
 let storeUnsubscribe: (() => void) | null = null;
 let detachFlush: (() => void) | null = null;
 
+// How long the first cloud read may take. Firestore's own offline error arrives
+// after about ten seconds; a person standing on a train platform should not wait
+// for it. A read that is late is treated as a read that failed.
+const CLOUD_READ_TIMEOUT_MS = 6000;
+
+const withTimeout = <T,>(work: Promise<T>, ms: number): Promise<T> =>
+  new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error('cloud read timed out')), ms);
+    work.then(
+      (v) => { clearTimeout(timer); resolve(v); },
+      (e) => { clearTimeout(timer); reject(e); },
+    );
+  });
+
+// The reconcile below is the only thing that attaches the uploader and the live
+// listener, so a reconcile that failed for want of a connection has to be run
+// again when one comes back, or the session would go on saving locally only
+// until the next reload. The same handler is simply invoked again, so the merge
+// rules (last-write-wins, merge: true uploads) are exactly the ones a normal
+// start uses.
+let retryDetach: (() => void) | null = null;
+
 export const startAuthListener = () => {
-  onAuthStateChanged(auth, async (user) => {
+  const handleUser = async (user: User | null): Promise<void> => {
+    retryDetach?.();
     useAuthStore.getState().setUser(user);
     // Record whether this browser has a session, so the next visit can say from
     // its first frame that a cloud reconcile is coming (see ./authStore).
@@ -103,7 +127,10 @@ export const startAuthListener = () => {
       // Initial reconcile. `syncFromRemote` is last-write-wins: it will KEEP the
       // locally-rehydrated copy when it is newer than the cloud read, so checks
       // made just before a refresh (before the debounced upload landed) survive.
-      const docSnap = await getDoc(userRef);
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+        throw new Error('offline: cloud reconcile deferred');
+      }
+      const docSnap = await withTimeout(getDoc(userRef), CLOUD_READ_TIMEOUT_MS);
       if (docSnap.exists()) {
         const cloudData = docSnap.data() as Partial<UserData>;
         if (!knownLocally) {
@@ -250,9 +277,27 @@ export const startAuthListener = () => {
       // The screen is already painted from the local copy, so a failure here
       // costs the reconcile, not the session. Say so rather than leaving the
       // header claiming a sync is still on its way.
-      console.error('Auth/sync initialization failed; continuing locally', err);
+      const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
+      (offline ? console.warn : console.error)('Auth/sync initialization failed; continuing locally', err);
+      if (user) {
+        const retry = () => {
+          retryDetach?.();
+          if (auth.currentUser?.uid === user.uid) void handleUser(user);
+        };
+        const onVisible = () => {
+          if (document.visibilityState === 'visible' && navigator.onLine !== false) retry();
+        };
+        window.addEventListener('online', retry);
+        document.addEventListener('visibilitychange', onVisible);
+        retryDetach = () => {
+          window.removeEventListener('online', retry);
+          document.removeEventListener('visibilitychange', onVisible);
+          retryDetach = null;
+        };
+      }
     } finally {
       useAuthStore.getState().setSyncing(false);
     }
-  });
+  };
+  onAuthStateChanged(auth, handleUser);
 };

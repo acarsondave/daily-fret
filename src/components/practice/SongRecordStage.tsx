@@ -169,7 +169,9 @@ export function SongRecordStage({ song, onEnded, topline, foot }: Props) {
 
       {theater && playerError !== null && (
         <p className="song-untimed">
-          This recording will not play here. Change the link to another upload of the song.
+          {playerError === -1
+            ? 'Needs internet. The recording plays from YouTube, so it cannot load without a connection. Chart mode works offline.'
+            : 'This recording will not play here. Change the link to another upload of the song.'}
         </p>
       )}
 
