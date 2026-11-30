@@ -300,9 +300,10 @@ export function earKey(
   mode: 'name' | 'sing',
   intervals: readonly string[] | undefined,
   directions?: readonly string[] | undefined,
+  octaveAware?: boolean,
 ): string {
   // The played configuration, not the configured one (see playedEar).
-  const played = playedEar(mode, intervals, directions);
+  const played = playedEar(mode, intervals, directions, octaveAware);
   return `${EAR_PREFIX}${played.mode}:${[...new Set(played.intervals)].join('+')}:${played.directions.join('+')}`;
 }
 

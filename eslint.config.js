@@ -10,7 +10,7 @@ export default defineConfig([
   // them is wasted work, and their tsconfigs make the type-aware parser see
   // several candidate roots and refuse to parse anything at all, including the
   // real source next door.
-  globalIgnores(['dist', '.claude']),
+  globalIgnores(['dist', '.claude', 'src/vendor']),
   {
     files: ['**/*.{ts,tsx}'],
     extends: [

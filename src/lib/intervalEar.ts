@@ -5,6 +5,8 @@
 // become available to any task that names them in `DrillConfig.intervals`.
 
 import { hzToMidiFloat, midiToHz } from '../audio/tuning';
+import { checkSungInterval, CHECK_PROFILES } from '../vendor/ear-engine';
+import { earEngineOn } from './earEngine';
 
 export interface IntervalDef {
   id: string;
@@ -13,9 +15,10 @@ export interface IntervalDef {
   /** The shortest button label that still says which it is. */
   short: string;
   /**
-   * False where sing-back cannot test it: sing-back checks the note name only,
-   * so a perfect octave (same name as the root) would pass by repeating the
-   * first note. Such an interval is hear-and-name only.
+   * False where the in-house sing-back cannot test it: that check sees the note
+   * name only, so a perfect octave (same name as the root) would pass by
+   * repeating the first note. With the ear-engine path on, octave and direction
+   * are checked and this flag is ignored (see `octaveAware`).
    */
   singable?: boolean;
 }
@@ -121,12 +124,33 @@ export function checkSung(hz: number, targetMidi: number, cents = SING_CENTS): {
   return { ok: Math.abs(deviation) <= cents, deviation };
 }
 
+/**
+ * The ear-engine check: the sung note against the question, with direction and octave.
+ *
+ * The singer is judged on the note the interval asks for, on the right side of the root ("up" means above it).
+ * A voice often cannot or will not sing in the guitar's octave, so for the 5th and 4th any octave of the right
+ * note is accepted provided the direction is right; for the octave the answer IS the octave, so there it must be
+ * the exact note. The tolerance is the singing profile's, wider than SING_CENTS.
+ */
+export function checkSungQuestion(
+  hz: number,
+  q: Pick<IntervalQuestion, 'interval' | 'rootMidi' | 'targetMidi'>,
+): { ok: boolean; deviation: number; reason: string | null } {
+  if (!(hz > 0)) return { ok: false, deviation: Infinity, reason: 'no-pitch' };
+  const exact = INTERVALS[q.interval]?.semitones === 12;
+  const r = checkSungInterval(
+    { rootMidi: q.rootMidi, semitones: q.targetMidi - q.rootMidi, sungMidiFloat: hzToMidiFloat(hz) },
+    { toleranceCents: CHECK_PROFILES.voice.toleranceCents, octave: exact ? 'exact' : 'direction' },
+  );
+  return { ok: r.verdict === 'match', deviation: r.centsOff ?? Infinity, reason: r.reason };
+}
+
 /** Milliseconds a fluent answer takes, by mode. */
 export const EAR_SLOW_MS = { name: 6000, sing: 9000 } as const;
 
 /** The intervals sing-back can actually test, in the order given. */
-export function singIntervals(intervals: readonly string[] | undefined): string[] {
-  return intervalChoices(intervals).filter((d) => d.singable !== false).map((d) => d.id);
+export function singIntervals(intervals: readonly string[] | undefined, octaveAware: boolean = earEngineOn()): string[] {
+  return intervalChoices(intervals).filter((d) => octaveAware || d.singable !== false).map((d) => d.id);
 }
 
 export interface PlayedEar {
@@ -146,12 +170,13 @@ export function playedEar(
   mode: EarMode,
   intervals: readonly string[] | undefined,
   directions: readonly string[] | undefined,
+  octaveAware: boolean = earEngineOn(),
 ): PlayedEar {
   const all = intervalChoices(intervals).map((d) => d.id);
   const wanted = (directions ?? []).filter((d): d is Direction => (DIRECTIONS as readonly string[]).includes(d));
   const dirs = DIRECTIONS.filter((d) => wanted.includes(d));
   if (mode === 'sing') {
-    const sing = singIntervals(intervals);
+    const sing = singIntervals(intervals, octaveAware);
     const melodic = dirs.filter((d) => d !== 'harmonic');
     if (sing.length) return { mode: 'sing', intervals: sing, directions: melodic.length ? melodic : ['up'] };
   }

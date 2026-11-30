@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { MicStream, MicError, type MicFailureKind, type MicRouteState } from '../audio/micStream';
-import { PitchDetector, type PitchFrame } from '../audio/pitch';
+import type { PitchFrame } from '../audio/pitch';
+import { createPitchSource, type PitchSource } from '../audio/enginePitch';
 import { centsBetween } from '../audio/tuning';
 import { getPreferredMicId } from '../audio/micDevice';
 
@@ -37,10 +38,20 @@ export interface StablePitch {
 
 /** A single analysis is trusted only above this periodicity. */
 const CLARITY_MIN = 0.75;
-/** Analyses combined into one displayed reading. */
-const WINDOW = 5;
-/** Analyses that must agree before a reading stops being provisional. */
-const MIN_SAMPLES = 3;
+/**
+ * Smoothing is sized in time and turned into a count of readings from the detector's hop, because the two
+ * detectors report at very different rates: the in-house YIN every 46 ms, the ear-engine tracker every 12 ms.
+ * The in-house numbers are the original 5 and 3 readings, kept exactly; the engine's are shorter in time because
+ * its readings are individually steadier (see docs/ear-engine.md for the measurement).
+ */
+const SMOOTHING_MS = { legacy: { window: 232, minSamples: 139 }, engine: { window: 140, minSamples: 70 } } as const;
+const readingsFor = (source: PitchSource) => {
+  const ms = SMOOTHING_MS[source.kind];
+  return {
+    window: source.kind === 'legacy' ? 5 : Math.max(3, Math.round(ms.window / source.hopMs)),
+    minSamples: source.kind === 'legacy' ? 3 : Math.max(2, Math.round(ms.minSamples / source.hopMs)),
+  };
+};
 /** A jump this large is a different string, not noise — start the window over. */
 const JUMP_CENTS = 120;
 /** How long a reading survives after the note dies, so it can still be read. */
@@ -52,7 +63,9 @@ const HOLD_MS = 1400;
  * one every so often. Three of five is: two strings ringing together flag almost
  * every analysis for as long as they both sound.
  */
-const SECOND_NOTE_MIN = 3;
+const SECOND_NOTE_SHARE = 0.6;
+/** The least a reading may be published again after the last one, ms: at the engine's 12 ms hop, React would otherwise render ~86 times a second. */
+const PUBLISH_EVERY_MS = 40;
 
 function median(values: number[]): number {
   const sorted = [...values].sort((a, b) => a - b);
@@ -61,7 +74,7 @@ function median(values: number[]): number {
 }
 
 /** The multiple most of the window agrees on, or null if it does not agree. */
-function agreedSecondNote(window: (number | null)[]): number | null {
+function agreedSecondNote(window: (number | null)[], needed: number): number | null {
   const counts = new Map<number, number>();
   let flagged = 0;
   for (const multiple of window) {
@@ -69,7 +82,7 @@ function agreedSecondNote(window: (number | null)[]): number | null {
     flagged++;
     counts.set(multiple, (counts.get(multiple) ?? 0) + 1);
   }
-  if (flagged < SECOND_NOTE_MIN) return null;
+  if (flagged < needed) return null;
   let best: number | null = null;
   let bestCount = 0;
   for (const [multiple, count] of counts) {
@@ -106,7 +119,9 @@ const STATUS_BY_ROUTE: Record<MicRouteState, PitchStatus> = {
  */
 export function usePitchDetector() {
   const micRef = useRef<MicStream | null>(null);
-  const detectorRef = useRef<PitchDetector | null>(null);
+  const detectorRef = useRef<PitchSource | null>(null);
+  const publishedAtRef = useRef(0);
+  const smoothingRef = useRef({ window: 5, minSamples: 3 });
   const historyRef = useRef<number[]>([]);
   const secondNoteRef = useRef<(number | null)[]>([]);
   const holdTimerRef = useRef<number | null>(null);
@@ -128,6 +143,12 @@ export function usePitchDetector() {
   const [failure, setFailure] = useState<MicFailureKind | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pitch, setPitch] = useState<StablePitch | null>(null);
+  /** What was last handed to React, so readings can be throttled and compared without a state updater. */
+  const publishedRef = useRef<StablePitch | null>(null);
+  const publish = useCallback((next: StablePitch | null) => {
+    publishedRef.current = next;
+    setPitch(next);
+  }, []);
 
   const clearHold = useCallback(() => {
     if (holdTimerRef.current !== null) {
@@ -148,10 +169,10 @@ export function usePitchDetector() {
           holdTimerRef.current = null;
           historyRef.current = [];
           secondNoteRef.current = [];
-          setPitch(null);
+          publish(null);
         }, HOLD_MS);
       }
-      setPitch((prev) => (prev && !prev.fading ? { ...prev, fading: true } : prev));
+      if (publishedRef.current && !publishedRef.current.fading) publish({ ...publishedRef.current, fading: true });
       return;
     }
 
@@ -167,25 +188,25 @@ export function usePitchDetector() {
       history.length = 0;
       secondNotes.length = 0;
     }
+    const { window: WINDOW, minSamples: MIN_SAMPLES } = smoothingRef.current;
     history.push(frame.hz);
     secondNotes.push(frame.secondNoteAt);
-    if (history.length > WINDOW) history.shift();
-    if (secondNotes.length > WINDOW) secondNotes.shift();
+    while (history.length > WINDOW) history.shift();
+    while (secondNotes.length > WINDOW) secondNotes.shift();
 
     const hz = median(history);
     const provisional = history.length < MIN_SAMPLES;
-    const secondNoteAt = agreedSecondNote(secondNotes);
-    setPitch((prev) =>
-      prev &&
-      !prev.fading &&
-      prev.hz === hz &&
-      prev.clarity === frame.clarity &&
-      prev.provisional === provisional &&
-      prev.secondNoteAt === secondNoteAt
-        ? prev
-        : { hz, clarity: frame.clarity, fading: false, provisional, secondNoteAt },
-    );
-  }, [clearHold]);
+    const secondNoteAt = agreedSecondNote(secondNotes, Math.ceil(SECOND_NOTE_SHARE * WINDOW));
+    const prev = publishedRef.current;
+    const now = performance.now();
+    const unchanged =
+      prev && !prev.fading && prev.hz === hz && prev.clarity === frame.clarity &&
+      prev.provisional === provisional && prev.secondNoteAt === secondNoteAt;
+    const structural = !prev || prev.fading || prev.provisional !== provisional || prev.secondNoteAt !== secondNoteAt;
+    if (unchanged || (!structural && now - publishedAtRef.current < PUBLISH_EVERY_MS)) return;
+    publishedAtRef.current = now;
+    publish({ hz, clarity: frame.clarity, fading: false, provisional, secondNoteAt });
+  }, [clearHold, publish]);
 
   const stop = useCallback(async () => {
     clearHold();
@@ -198,9 +219,9 @@ export function usePitchDetector() {
     setStatus('idle');
     setRoute(null);
     setFailure(null);
-    setPitch(null);
+    publish(null);
     await mic?.stop();
-  }, [clearHold]);
+  }, [clearHold, publish]);
 
   const start = useCallback(async (): Promise<boolean> => {
     if (micRef.current?.running) return true;
@@ -215,11 +236,13 @@ export function usePitchDetector() {
       await mic.start({
         deviceId: getPreferredMicId() ?? undefined,
         onReady: ({ sampleRate }) => {
-          detectorRef.current = new PitchDetector(sampleRate);
+          const source = createPitchSource(sampleRate);
+          detectorRef.current = source;
+          smoothingRef.current = readingsFor(source);
         },
         onFrame: (frame) => {
-          const result = detectorRef.current?.push(frame);
-          if (result) onAnalysis(result);
+          const results = detectorRef.current?.push(frame);
+          if (results) for (const result of results) onAnalysis(result);
         },
         onRouteChange: (next) => {
           // A stream that has already been replaced must not narrate over the
@@ -235,7 +258,7 @@ export function usePitchDetector() {
           historyRef.current = [];
           secondNoteRef.current = [];
           levelRef.current = 0;
-          setPitch(null);
+          publish(null);
         },
       });
       // Opening the mic is several awaits long, and the component can unmount or
@@ -258,7 +281,7 @@ export function usePitchDetector() {
       );
       return false;
     }
-  }, [onAnalysis, clearHold]);
+  }, [onAnalysis, clearHold, publish]);
 
   /** Call from inside a user gesture: the one moment WebKit will start a route. */
   const wake = useCallback(() => {
