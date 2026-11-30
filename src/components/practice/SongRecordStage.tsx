@@ -8,6 +8,7 @@ import { PlaybackControls } from './PlaybackControls';
 import { usePlayerClock } from '../../hooks/usePlayerClock';
 import { buildTimeline, loopTarget, sectionIndexAt, type SongTimeline } from '../../lib/songTiming';
 import { seekPlayerTo, setPlayerRate, type YTPlayer } from '../../lib/youtube';
+import { useOnline } from '../../lib/offline';
 import type { Song } from '../../data/songs';
 
 // Play along to the real recording. Lifted out of SongPlayer unchanged when the
@@ -55,6 +56,26 @@ export function SongRecordStage({ song, onEnded, topline, foot }: Props) {
   const [player, setPlayer] = useState<YTPlayer | null>(null);
   const [playback, setPlayback] = useState<PlaybackPhase>('idle');
   const [playerError, setPlayerError] = useState<number | null>(null);
+  // Bumped to mount a fresh player (Try again, or the connection coming back).
+  const [playerAttempt, setPlayerAttempt] = useState(0);
+  const online = useOnline();
+  const retryPlayer = useCallback(() => {
+    setPlayerError(null);
+    setPlayerAttempt((n) => n + 1);
+  }, []);
+  // The script never loaded (error -1) and the connection is back: try again by
+  // itself rather than leaving the stale "Needs internet" up.
+  const playerErrorRef = useRef<number | null>(null);
+  useEffect(() => {
+    playerErrorRef.current = playerError;
+  }, [playerError]);
+  useEffect(() => {
+    const onOnline = () => {
+      if (playerErrorRef.current === -1) retryPlayer();
+    };
+    window.addEventListener('online', onOnline);
+    return () => window.removeEventListener('online', onOnline);
+  }, [retryPlayer]);
   const [sectionIndex, setSectionIndex] = useState(-1);
   const [loopIndex, setLoopIndex] = useState<number | null>(null);
 
@@ -130,6 +151,7 @@ export function SongRecordStage({ song, onEnded, topline, foot }: Props) {
 
       {theater ? (
         <YouTubePlayer
+          key={playerAttempt}
           videoId={videoId}
           onEnded={onEnded}
           // A stored link is the user's own pick and may not share the
@@ -168,10 +190,20 @@ export function SongRecordStage({ song, onEnded, topline, foot }: Props) {
       )}
 
       {theater && playerError !== null && (
-        <p className="song-untimed">
+        <p className="song-untimed" role="status">
           {playerError === -1
-            ? 'Needs internet. The recording plays from YouTube, so it cannot load without a connection. Chart mode works offline.'
+            ? online
+              ? 'The video couldn\u2019t load. Check the connection and try again, or use chart mode.'
+              : 'Needs internet. The recording plays from YouTube, so it cannot load without a connection. Chart mode works offline.'
             : 'This recording will not play here. Change the link to another upload of the song.'}
+          {playerError === -1 && online && (
+            <>
+              {' '}
+              <button type="button" className="practice-btn" data-testid="video-retry" onClick={retryPlayer}>
+                Try again
+              </button>
+            </>
+          )}
         </p>
       )}
 

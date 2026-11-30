@@ -36,6 +36,13 @@ interface AuthState {
    * is ever true.
    */
   syncing: boolean;
+  /**
+   * The last cloud reconcile for the signed-in user failed or was deferred
+   * (timeout, offline). The local copy is intact but the cloud has not been
+   * reached, so the header must not say "Synced".
+   */
+  syncFailed: boolean;
+  setSyncFailed: (failed: boolean) => void;
   setUser: (user: User | null) => void;
   setSyncing: (syncing: boolean) => void;
 }
@@ -46,6 +53,8 @@ export const useAuthStore = create<AuthState>((set) => ({
   // load, so say so from the first frame rather than flashing "This device" and
   // correcting itself a few seconds later.
   syncing: hadSession(),
+  syncFailed: false,
+  setSyncFailed: (syncFailed) => set({ syncFailed }),
   setUser: (user) => set({ user }),
   setSyncing: (syncing) => set({ syncing }),
 }));

@@ -126,6 +126,35 @@ console.log('\nThe first load, with the network up\n');
   await page.close();
 }
 
+console.log('\nAn unresolved placeholder account is not editable\n');
+{
+  // A new device's account whose first cloud read never completed: empty, and
+  // flagged. It must show the loading shape / offline message, never the blank
+  // "create routine" state whose first edit would race the saved cloud copy.
+  const placeholder = { ...account, routines: [], activeRoutineId: '', updatedAt: 0 };
+  const unresolvedSeed = {
+    currentAccountId: 'newdevice',
+    accounts: { anonymous: account, newdevice: placeholder },
+    unresolvedAccounts: { newdevice: true },
+  };
+  const uctx = await browser.newContext({ viewport: { width: 900, height: 900 } });
+  await uctx.addInitScript(
+    (s) => localStorage.setItem('daily-fret-storage', JSON.stringify({ state: s, version: 0 })),
+    unresolvedSeed,
+  );
+  const page = await uctx.newPage();
+  await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+  await page.waitForSelector('.task-skeleton', { timeout: 8000 }).catch(() => {});
+  check('the loading skeleton is shown', (await page.locator('.task-skeleton').count()) > 0);
+  check('the editable blank state is NOT shown', (await page.locator('.task-container.is-blank').count()) === 0);
+  await uctx.setOffline(true);
+  await page.waitForFunction(() => /offline/i.test(document.querySelector('.task-offline-note')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {});
+  const note = await page.locator('.task-offline-note').innerText().catch(() => '');
+  check('offline it says the practice loads when you reconnect', /your practice loads when you reconnect/i.test(note), note);
+  check('and still no blank editor', (await page.locator('.task-container.is-blank').count()) === 0);
+  await uctx.close();
+}
+
 console.log('\nThe cold load, with the network gone\n');
 {
   await ctx.setOffline(true);

@@ -15,6 +15,7 @@ import {
 import { useStore, type UserData } from "../store";
 import { useAuthStore, rememberSession } from "./authStore";
 import type { Routine } from "../types";
+import { retryDelayMs } from "./syncRetry";
 
 export const signIn = (email: string, password: string) =>
   signInWithEmailAndPassword(auth, email, password);
@@ -91,11 +92,23 @@ const withTimeout = <T,>(work: Promise<T>, ms: number): Promise<T> =>
 // rules (last-write-wins, merge: true uploads) are exactly the ones a normal
 // start uses.
 let retryDetach: (() => void) | null = null;
+let retryAttempt = 0;
+
+// Bumped on every auth change. A reconcile that is still awaiting the cloud when
+// the user signs out (or another one starts) must not attach listeners or an
+// uploader afterwards: it checks this after each await and walks away.
+let generation = 0;
 
 export const startAuthListener = () => {
   const handleUser = async (user: User | null): Promise<void> => {
     retryDetach?.();
+    const gen = ++generation;
+    const stale = () => gen !== generation;
     useAuthStore.getState().setUser(user);
+    if (!user) {
+      retryAttempt = 0;
+      useAuthStore.getState().setSyncFailed(false);
+    }
     // Record whether this browser has a session, so the next visit can say from
     // its first frame that a cloud reconcile is coming (see ./authStore).
     rememberSession(!!user);
@@ -118,7 +131,10 @@ export const startAuthListener = () => {
     if (user) {
       // Interactive sign-in does not start with `syncing` set; say so here so
       // the list waits for the cloud read instead of offering a writable copy.
-      const knownLocally = !!useStore.getState().accounts[user.uid];
+      // An account that is only an unresolved placeholder is NOT known locally:
+      // whatever was typed into it must never outrank the saved cloud copy.
+      const knownLocally =
+        !!useStore.getState().accounts[user.uid] && !useStore.getState().unresolvedAccounts[user.uid];
       useAuthStore.getState().setSyncing(true);
       useStore.getState().switchAccount(user.uid);
 
@@ -131,18 +147,12 @@ export const startAuthListener = () => {
         throw new Error('offline: cloud reconcile deferred');
       }
       const docSnap = await withTimeout(getDoc(userRef), CLOUD_READ_TIMEOUT_MS);
+      if (stale()) return;
       if (docSnap.exists()) {
         const cloudData = docSnap.data() as Partial<UserData>;
-        if (!knownLocally) {
-          // The local copy is only a placeholder made moments ago; it must never
-          // win last-write-wins against the saved account.
-          useStore.setState((s) => {
-            const accounts = { ...s.accounts };
-            delete accounts[user.uid];
-            return { accounts };
-          });
-        }
-        useStore.getState().syncFromRemote(user.uid, cloudData);
+        // An unresolved placeholder is discarded inside, so it never wins
+        // last-write-wins against the saved account; also marks it resolved.
+        useStore.getState().applyCloudSnapshot(user.uid, cloudData);
 
         // If our local copy won the merge (it was newer), push it up so the
         // cloud catches up to what the user actually has.
@@ -151,6 +161,7 @@ export const startAuthListener = () => {
           // merge:true, and `reconciled` already carries the unioned recall, so
           // nothing another device wrote can be deleted by this upload.
           await setDoc(userRef, reconciled, { merge: true });
+          if (stale()) return;
         }
       } else {
         // No cloud doc yet. Seed it from whichever local copy is freshest —
@@ -164,8 +175,13 @@ export const startAuthListener = () => {
         if (seed) {
           useStore.getState().syncFromRemote(user.uid, JSON.parse(JSON.stringify(seed)));
           await setDoc(userRef, useStore.getState().accounts[user.uid]);
+          if (stale()) return;
         }
+        useStore.getState().markResolved(user.uid);
       }
+      if (stale()) return;
+      retryAttempt = 0;
+      useAuthStore.getState().setSyncFailed(false);
 
       // Keep the local anonymous mirror aligned so logging out preserves data.
       useStore.getState().syncFromRemote('anonymous', useStore.getState().accounts[user.uid]);
@@ -268,35 +284,44 @@ export const startAuthListener = () => {
     } else {
       const state = useStore.getState();
       const currentId = state.currentAccountId;
-      if (currentId !== 'anonymous' && state.accounts[currentId]) {
+      if (currentId !== 'anonymous' && state.accounts[currentId] && !state.unresolvedAccounts[currentId]) {
         state.syncFromRemote('anonymous', state.accounts[currentId]);
       }
       useStore.getState().switchAccount('anonymous');
     }
     } catch (err) {
+      if (stale()) return;
       // The screen is already painted from the local copy, so a failure here
       // costs the reconcile, not the session. Say so rather than leaving the
       // header claiming a sync is still on its way.
       const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
       (offline ? console.warn : console.error)('Auth/sync initialization failed; continuing locally', err);
       if (user) {
+        useAuthStore.getState().setSyncFailed(true);
+        let timer: ReturnType<typeof setTimeout> | undefined;
         const retry = () => {
           retryDetach?.();
           if (auth.currentUser?.uid === user.uid) void handleUser(user);
         };
+        // Online but failed (timeout): nothing fires an event, so retry on a
+        // 15/30/60 s backoff. Offline waits for the `online` event instead.
+        if (navigator.onLine !== false) {
+          timer = setTimeout(() => { retryAttempt += 1; retry(); }, retryDelayMs(retryAttempt));
+        }
         const onVisible = () => {
           if (document.visibilityState === 'visible' && navigator.onLine !== false) retry();
         };
         window.addEventListener('online', retry);
         document.addEventListener('visibilitychange', onVisible);
         retryDetach = () => {
+          if (timer) clearTimeout(timer);
           window.removeEventListener('online', retry);
           document.removeEventListener('visibilitychange', onVisible);
           retryDetach = null;
         };
       }
     } finally {
-      useAuthStore.getState().setSyncing(false);
+      if (!stale()) useAuthStore.getState().setSyncing(false);
     }
   };
   onAuthStateChanged(auth, handleUser);

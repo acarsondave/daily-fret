@@ -46,6 +46,12 @@ export default defineConfig({
         // the clips that are new or changed.
         globPatterns: ['**/*.{js,css,html,svg,png,woff2,woff,mp3,wav,ogg,m4a,json,webmanifest,wasm,onnx}'],
         navigateFallback: 'index.html',
+        // Cloudflare Pages serves a root 404.html with a real 404 for paths that
+        // do not exist (without one it answers index.html 200 for everything,
+        // which could be precached as a missing asset). The app has no client
+        // router, and navigations are still answered by navigateFallback, so the
+        // worker neither needs nor should cache it.
+        globIgnores: ['404.html'],
         cleanupOutdatedCaches: true,
         // Runs before Workbox's own routes (see public/sw-extra.js): answers the
         // Range requests Safari makes for audio, and deletes the runtime caches

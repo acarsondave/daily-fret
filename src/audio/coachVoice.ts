@@ -55,7 +55,7 @@ const CLIP_TIMEOUT_MS = 10000;
 // nobody to ask, so a missing clip fails at once instead of holding the drill's
 // start (and with it the metronome) for the full watchdog.
 const CLIP_START_MS = 4000;
-const CLIP_START_OFFLINE_MS = 800;
+const CLIP_START_OFFLINE_MS = 1800;
 
 // The manifest is read from the precache; if that has no copy, a fetch gets this
 // long before voice is declared unavailable for now.
@@ -144,7 +144,10 @@ export function preloadCoachVoice(): void {
     if (!manifest) return;
     // Under the service worker the whole pack is already in its precache, and a
     // hundred "warming" fetches would only be a hundred more requests.
-    if (typeof navigator !== 'undefined' && navigator.serviceWorker?.controller) return;
+    // `in navigator`, not `.controller`: on the first visit the worker is still
+    // installing (no controller yet) and downloading the same pack into its
+    // precache, so warming here would fetch every clip twice.
+    if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) return;
     if (isOffline()) return;
     // Warm the HTTP cache for every clip we might play this session (drill-name
     // clips plus each event variant), so the first time a line is needed it
@@ -291,8 +294,12 @@ export async function announceDrill(title: string): Promise<boolean> {
   if (!manifest) return false;
   const slug = slugify(title);
   if (slug && manifest.names.includes(slug) && manifest.counts['name-lead']) {
-    await speak('name-lead'); // "Up next," — interrupts anything still playing
-    if (!enabled) return false; // muted mid lead-in — don't fire the name clip
+    stopVoice(); // interrupt anything still playing
+    const myGen = generation;
+    await speak('name-lead', false); // "Up next,"
+    // Muted, or stopped by anyone else (the session's intro budget, a skip)
+    // mid lead-in: don't fire the name clip over whatever comes next.
+    if (!enabled || myGen !== generation) return false;
     return playUrl(`${base()}coach/name-${slug}.mp3`, false); // …the name, seamless
   }
   return speak('up-next'); // generic, in-voice fallback

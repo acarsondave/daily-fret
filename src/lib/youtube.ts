@@ -74,6 +74,10 @@ declare global {
 }
 
 let apiPromise: Promise<YTNamespace> | null = null;
+let loadTimeoutMs = 8000;
+/** Test hook: shorten the wait for the script. */
+export const setYouTubeLoadTimeout = (ms: number): void => { loadTimeoutMs = ms; };
+const API_SRC = 'https://www.youtube.com/iframe_api';
 
 // Loads the IFrame API script once and resolves when YT is ready. Chains any
 // existing onYouTubeIframeAPIReady so we don't clobber another consumer.
@@ -85,21 +89,25 @@ export function loadYouTubeApi(): Promise<YTNamespace> {
   // the caller waiting on a script that is not coming: reject at once when the
   // browser knows it has no connection, on a load error, or after a short wait,
   // and forget the failure so the next attempt (back online) starts fresh.
-  const LOAD_TIMEOUT_MS = 8000;
   apiPromise = new Promise<YTNamespace>((resolve, reject) => {
     if (typeof navigator !== 'undefined' && navigator.onLine === false) {
       reject(new Error('offline'));
       return;
     }
     const previous = window.onYouTubeIframeAPIReady;
-    const timer = setTimeout(() => reject(new Error('timeout')), LOAD_TIMEOUT_MS);
+    const timer = setTimeout(() => reject(new Error('timeout')), loadTimeoutMs);
     window.onYouTubeIframeAPIReady = () => {
       previous?.();
       clearTimeout(timer);
       if (window.YT) resolve(window.YT);
     };
+    // A retry after a timeout must not add a second iframe_api script: the
+    // first may still be loading, and its ready callback reaches this attempt
+    // through window.onYouTubeIframeAPIReady. Only a failed tag is replaced.
+    const existing = document.querySelector<HTMLScriptElement>(`script[src="${API_SRC}"]`);
+    if (existing) return;
     const tag = document.createElement('script');
-    tag.src = 'https://www.youtube.com/iframe_api';
+    tag.src = API_SRC;
     tag.onerror = () => {
       clearTimeout(timer);
       tag.remove();
