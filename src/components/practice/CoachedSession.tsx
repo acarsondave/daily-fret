@@ -36,6 +36,10 @@ import { StrumTiming } from './StrumTiming';
 import { AlternatePicking } from './AlternatePicking';
 import { StrumPatterns } from './StrumPatterns';
 import { NoteFinder } from './NoteFinder';
+import { NoteCircleDrill } from './NoteCircleDrill';
+import { IntervalEar } from './IntervalEar';
+import { defaultLesson } from '../../lib/lessons';
+import type { RecallRun } from './recallParts';
 import { finderHistory } from '../../lib/finderHistory';
 import { SongPlayer } from './SongPlayer';
 import { TimedSegment } from './TimedSegment';
@@ -134,6 +138,7 @@ export function CoachedSession({ routine: fullRoutine, taskIds, onClose }: Props
   const saveCoachProgress = useStore((s) => s.saveCoachProgress);
   const clearCoachProgress = useStore((s) => s.clearCoachProgress);
   const recordNoteFinds = useStore((s) => s.recordNoteFinds);
+  const recordRecall = useStore((s) => s.recordRecall);
 
   const songs = useSongs();
   // The real catalogue, not the built-in one: a song the player wrote carries
@@ -271,6 +276,12 @@ export function CoachedSession({ routine: fullRoutine, taskIds, onClose }: Props
   // The neck as it stands, and every run behind each rung. Snapshotted when the
   // segment opens, before this run is recorded, so neither the ladder nor the
   // wear on the neck can move under the player mid-block.
+  const recallSnapshot = useMemo(() => {
+    if (seg?.kind !== 'circle' && seg?.kind !== 'ear') return {};
+    const state = useStore.getState();
+    return state.accounts[state.currentAccountId]?.recall ?? {};
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [index]);
   const noteMap = useMemo(() => {
     if (seg?.kind !== 'finder') return {};
     const state = useStore.getState();
@@ -342,7 +353,7 @@ export function CoachedSession({ routine: fullRoutine, taskIds, onClose }: Props
     // running under a question about where C is would be metronome practice
     // happening at the same time as note practice, and neither would get done.
     // The panel is still loaded so the player can start one by hand.
-    if (seg.kind === 'finder') {
+    if (seg.kind === 'finder' || seg.kind === 'circle' || seg.kind === 'ear') {
       return fixedTempo(undefined, 'No click. This one is a question, not a pace.');
     }
     // Songs are played to the record, not to a click. The tempo is still loaded
@@ -492,6 +503,22 @@ export function CoachedSession({ routine: fullRoutine, taskIds, onClose }: Props
     return pending;
   };
 
+  // A finished note-circle or interval-ear run: one percentage, and the schedule
+  // moves only when the run is committed, so an Again leaves it untouched.
+  const finishRecall = (run: RecallRun) => {
+    if (seg?.kind !== 'circle' && seg?.kind !== 'ear') return;
+    const { taskId, title, seconds } = seg;
+    propose({
+      commit: () => {
+        recordMeasurements(today, taskId, [{ key: run.key, value: run.percent, durationSec: seconds }]);
+        recordRecall(run.updates);
+      },
+      row: { title, value: run.percent, unit: '% right', done: run.asked > 0 },
+      value: run.percent,
+    });
+    void speak('done');
+  };
+
   const exit = () => {
     // Walking out is not skipping. A run held on the results screen was played
     // and heard, so it goes into the day's record on the way out exactly as it
@@ -559,7 +586,9 @@ export function CoachedSession({ routine: fullRoutine, taskIds, onClose }: Props
       // Two input audio sessions at once is the thing Safari is least forgiving
       // about, and a chord matcher would be running over a drill that never asks
       // it anything.
-      seg.kind === 'finder'
+      seg.kind === 'finder' ||
+      seg.kind === 'circle' ||
+      seg.kind === 'ear'
     ) {
       void detector.stop();
     }
@@ -783,6 +812,10 @@ export function CoachedSession({ routine: fullRoutine, taskIds, onClose }: Props
                 ? 'Patterns dealt against a click that never stops'
                 : seg.kind === 'finder'
                   ? 'One named note at a time, found and played'
+                  : seg.kind === 'circle'
+                  ? 'Quick questions on the note circle'
+                  : seg.kind === 'ear'
+                  ? 'Hear the interval, name it or sing it'
                   : blockLength(seg.seconds);
 
   // The notice holds the whole session, not only the camera. Filming is already
@@ -818,7 +851,7 @@ export function CoachedSession({ routine: fullRoutine, taskIds, onClose }: Props
             // Only while the drill is actually running: a click under the coach's
             // announcement or through a rest is noise, and over a recording it
             // fights the track.
-            autoPlay={phase === 'segment' && seg.kind !== 'song' && seg.kind !== 'finder'}
+            autoPlay={phase === 'segment' && seg.kind !== 'song' && seg.kind !== 'finder' && seg.kind !== 'circle' && seg.kind !== 'ear'}
           />
           {/* The muted state changes the mark, not just its opacity: a dimmed
               icon is indistinguishable from a disabled one at practice distance. */}
@@ -1156,6 +1189,46 @@ export function CoachedSession({ routine: fullRoutine, taskIds, onClose }: Props
               void speak('done');
             }}
             onTimedRun={(outcome) => propose(timedProposal(seg.taskId, seg.title, outcome))}
+            onNext={advance}
+            onAgain={runAgain}
+            onSkip={skipSegment}
+            onClose={exit}
+          />
+        )}
+
+        {view === 'segment' && seg.kind === 'circle' && (
+          <NoteCircleDrill
+            key={`seg-${index}-${take}`}
+            config={{ kind: 'note-circle', durationSec: seg.seconds, families: seg.families }}
+            recall={recallSnapshot}
+            lesson={seg.lesson ?? defaultLesson('note-circle')}
+            autoStart
+            autoAdvance
+            nextLabel={isLastSegment ? 'Finishing' : 'Rest'}
+            onResult={finishRecall}
+            onNext={advance}
+            onAgain={runAgain}
+            onSkip={skipSegment}
+            onClose={exit}
+          />
+        )}
+
+        {view === 'segment' && seg.kind === 'ear' && (
+          <IntervalEar
+            key={`seg-${index}-${take}`}
+            config={{
+              kind: 'interval-ear',
+              durationSec: seg.seconds,
+              mode: seg.mode,
+              intervals: seg.intervals,
+              directions: seg.directions,
+            }}
+            recall={recallSnapshot}
+            lesson={seg.lesson ?? defaultLesson('interval-ear')}
+            autoStart
+            autoAdvance
+            nextLabel={isLastSegment ? 'Finishing' : 'Rest'}
+            onResult={finishRecall}
             onNext={advance}
             onAgain={runAgain}
             onSkip={skipSegment}

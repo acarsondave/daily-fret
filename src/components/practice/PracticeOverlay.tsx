@@ -25,6 +25,10 @@ import { PICK_CEILING_BPM } from '../../lib/picking';
 import { deckMeter } from '../../lib/patternDeck';
 import { StrumPatterns } from './StrumPatterns';
 import { NoteFinder } from './NoteFinder';
+import { defaultLesson } from '../../lib/lessons';
+import { NoteCircleDrill } from './NoteCircleDrill';
+import { IntervalEar } from './IntervalEar';
+import type { RecallRun } from './recallParts';
 import { SongPlayer } from './SongPlayer';
 import { TimedSegment } from './TimedSegment';
 import { Metronome } from './Metronome';
@@ -42,6 +46,7 @@ interface Props {
 export function PracticeOverlay({ task, onClose }: Props) {
   const recordMeasurements = useStore((s) => s.recordMeasurements);
   const recordNoteFinds = useStore((s) => s.recordNoteFinds);
+  const recordRecall = useStore((s) => s.recordRecall);
   const recordTime = useStore((s) => s.recordTime);
   const settleTask = useStore((s) => s.settleTask);
   const setLastPair = useStore((s) => s.setLastPair);
@@ -103,6 +108,14 @@ export function PracticeOverlay({ task, onClose }: Props) {
   // The neck as it stands, and every run behind each rung of the ladder.
   // Snapshotted at mount, before this run is recorded, so neither the ladder nor
   // the wear on the neck can move under the player mid-session.
+  // What the account remembers, taken when the drill opens so a run cannot
+  // reorder its own questions halfway through.
+  const recallSnapshot = useMemo(() => {
+    if (drill?.kind !== 'note-circle' && drill?.kind !== 'interval-ear') return {};
+    const state = useStore.getState();
+    return state.accounts[state.currentAccountId]?.recall ?? {};
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const noteMap = useMemo(() => {
     if (drill?.kind !== 'note-finder') return {};
     const state = useStore.getState();
@@ -182,6 +195,8 @@ export function PracticeOverlay({ task, onClose }: Props) {
       ? `picking-${drill.bpm ?? 'default'}`
       : drill.kind === 'note-finder'
       ? `finder-${drill.rungId ?? 'auto'}`
+      : drill.kind === 'note-circle' || drill.kind === 'interval-ear'
+      ? `recall-${drill.kind}`
       : drill.kind === 'one-minute-changes'
       ? explicitPairs.length
         ? `pair-${Math.min(pairIdx, explicitPairs.length - 1)}`
@@ -209,7 +224,7 @@ export function PracticeOverlay({ task, onClose }: Props) {
     // The note finder has no tempo of its own and does not want one: a click
     // running under a question about where C is would be metronome practice
     // happening at the same time as note practice, and neither would get done.
-    if (drill.kind === 'note-finder') {
+    if (drill.kind === 'note-finder' || drill.kind === 'note-circle' || drill.kind === 'interval-ear') {
       return fixedTempo(undefined, 'No click. This one is a question, not a pace.');
     }
     // Patterns state their tempo too. The click has to run unbroken through the
@@ -359,7 +374,7 @@ export function PracticeOverlay({ task, onClose }: Props) {
             // one runs to a record and the other is a question. The panel is
             // still there for a player who wants a click; it just does not start
             // one over them.
-            autoPlay={drill ? drillLive && drill.kind !== 'song' && drill.kind !== 'note-finder' : true}
+            autoPlay={drill ? drillLive && drill.kind !== 'song' && drill.kind !== 'note-finder' && drill.kind !== 'note-circle' && drill.kind !== 'interval-ear' : true}
           />
           <button className="practice-close" onClick={leave} title="Exit (Esc)" aria-label="Exit this drill">
             <CloseIcon size={20} />
@@ -564,6 +579,35 @@ export function PracticeOverlay({ task, onClose }: Props) {
             onTimedRun={timedRun}
             onClose={leave}
           />
+        )}
+        {!recording.noticeDue && (drill?.kind === 'note-circle' || drill?.kind === 'interval-ear') && (
+          drill.kind === 'note-circle' ? (
+            <NoteCircleDrill
+              config={drill}
+              recall={recallSnapshot}
+              lesson={task.lesson ?? defaultLesson('note-circle')}
+              onSessionStart={beginDrill}
+              onResult={(run: RecallRun) => {
+                measured([{ key: run.key, value: run.percent, durationSec: duration }]);
+                recordRecall(run.updates);
+                settleTask(today, task.id);
+              }}
+              onClose={leave}
+            />
+          ) : (
+            <IntervalEar
+              config={drill}
+              recall={recallSnapshot}
+              lesson={task.lesson ?? defaultLesson('interval-ear')}
+              onSessionStart={beginDrill}
+              onResult={(run: RecallRun) => {
+                measured([{ key: run.key, value: run.percent, durationSec: duration }]);
+                recordRecall(run.updates);
+                settleTask(today, task.id);
+              }}
+              onClose={leave}
+            />
+          )
         )}
         {!recording.noticeDue && drill?.kind === 'song' && drill.songId && (
           <SongPlayer

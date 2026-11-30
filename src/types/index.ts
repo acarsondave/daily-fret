@@ -6,6 +6,8 @@ export type DrillKind =
   | 'strum-timing'
   | 'strum-pattern'
   | 'note-finder'
+  | 'note-circle'
+  | 'interval-ear'
   | 'alternate-picking';
 
 export interface DrillConfig {
@@ -45,6 +47,16 @@ export interface DrillConfig {
   // is the same rule the click applies to tempo. Stated only when a routine
   // deliberately pins a rung.
   rungId?: string;
+  // note-circle: the families of question to ask (src/lib/theoryQuestions.ts).
+  // Absent takes the default set.
+  families?: string[];
+  // interval-ear: interval ids from src/lib/intervalEar.ts, the directions to
+  // play them in ('up' | 'down' | 'harmonic'), and whether the player names the
+  // interval ('name') or sings or plays it back ('sing'). Absent is the
+  // Grade 1 intervals, ascending, named.
+  intervals?: string[];
+  directions?: string[];
+  mode?: 'name' | 'sing';
 }
 
 // One labeled block inside a configurable timed task. Lets a single task (e.g.
@@ -68,6 +80,9 @@ export interface Task {
   description?: string;
   duration?: string; // e.g., "5 mins"
   drill?: DrillConfig; // when set, the task launches an interactive detector
+  // The JustinGuitar lesson this task depends on. Shown as a link on the drill's
+  // intro; it never hides or locks the task.
+  lesson?: { title: string; url: string };
   blocks?: TimedBlock[]; // when set (and no drill), a multi-block timed task
   bpm?: number; // practice tempo for a plain timed task (see TimedBlock.bpm)
   // The exercise this task is one part of, when it was split out of a task that

@@ -28,6 +28,7 @@ import type { ModulePlan, ModuleUpdateRecord } from '../lib/moduleRoutine';
 import { lessonOrder, planModuleUpdate, updateTarget } from '../lib/moduleRoutine';
 import type { ReminderSettings } from '../lib/reminders';
 import { mergeNoteMaps, recordFind, recordShown, type NoteMap } from '../lib/noteFinder';
+import { applyAnswers, mergeRecall, type Answer, type RecallState } from '../lib/recall';
 import {
   activeProfileOf,
   makeProfile,
@@ -221,6 +222,12 @@ export interface UserData {
    * counted separately again, under `shown`, and never moves the standing.
    */
   noteMap?: NoteMap;
+  /**
+   * What the question drills remember, one record per item (src/lib/recall.ts).
+   * Keyed by item id (`next:C#`, `ear:P5:up:mid`), never by task, so a rebuilt
+   * routine keeps every schedule. Merged per item by last-answered.
+   */
+  recall?: RecallState;
   // What a task id used to mean, for the two drills that once filed their
   // results under one.
   //
@@ -357,6 +364,8 @@ interface AppState {
   // the whole run rather than a call per find, so a sixty-second run is one
   // write and one sync rather than a dozen.
   recordNoteFinds: (finds: readonly NoteFindReport[]) => void;
+  // One run of a question drill: each first-try answer moves its item's schedule.
+  recordRecall: (answers: ReadonlyArray<{ id: string } & Answer>) => void;
   // Records that today's nudge has been shown, so a missed day is mentioned
   // once rather than on every visit.
   markNudged: (date: string) => void;
@@ -534,6 +543,8 @@ export const useStore = create<AppState>()(
             // copy is a superset and taking one outright would forget frets the
             // other was the one to ask about.
             noteMap: mergeNoteMaps(local?.noteMap, data.noteMap),
+            // Per item, the later answer wins: each device asks its own questions.
+            recall: mergeRecall(local?.recall, data.recall),
             // Unioned rather than picked, then topped up from whatever routines
             // won the merge. Each device captures its own aliases, so the cloud
             // copy and the local one can each hold task ids the other has never
@@ -961,6 +972,11 @@ export const useStore = create<AppState>()(
           mutate(state, (a) => ({ ...a, leftHanded: left })),
         ),
 
+        recordRecall: (answers) => set((state) => {
+          if (!answers.length) return state;
+          return mutate(state, (a) => ({ ...a, recall: applyAnswers(a.recall, answers, now()) }));
+        }),
+
         recordNoteFinds: (finds) => set((state) => {
           if (!finds.length) return state;
           return mutate(state, (a) => {
@@ -1101,5 +1117,11 @@ const EMPTY_NOTE_MAP: NoteMap = {};
 
 export const useNoteMap = (): NoteMap =>
   useStore((s) => s.accounts[s.currentAccountId]?.noteMap ?? EMPTY_NOTE_MAP);
+
+const EMPTY_RECALL: RecallState = {};
+
+/** What the question drills remember, for the account in use. */
+export const useRecall = (): RecallState =>
+  useStore((s) => s.accounts[s.currentAccountId]?.recall ?? EMPTY_RECALL);
 
 export { getTodayString, defaultUserData };

@@ -43,6 +43,8 @@ import { SIX_EIGHT_MARK, SIXTEENTH_MARK } from './strumPattern';
 import { RETIRED_SONGS, SONGS } from '../data/songs';
 import { songPatternName } from './songStrum';
 import { getRung } from './noteFinder';
+import { DEFAULT_THEORY_FAMILIES, THEORY_FAMILIES, THEORY_FAMILY_IDS } from './theoryQuestions';
+import { GRADE_1_INTERVALS, INTERVALS } from './intervalEar';
 
 export const CHORD_PREFIX = 'chord:';
 export const POOL_PREFIX = 'pool:';
@@ -51,6 +53,17 @@ export const SWEEP_PREFIX = 'sweep:';
 export const TIMING_PREFIX = 'timing:';
 export const PATTERN_PREFIX = 'pattern:';
 export const FIND_PREFIX = 'find:';
+/**
+ * The note-circle quiz, named by the families of question it asked: `circle:next+tone`.
+ * Its number is the share answered right first time, so it is not a count.
+ */
+export const CIRCLE_PREFIX = 'circle:';
+/**
+ * The interval ear drill, named by mode and intervals: `ear:name:P5+P4+P8`. Also
+ * a share answered right, and kept apart by mode because hearing an interval and
+ * producing one are different skills with different histories.
+ */
+export const EAR_PREFIX = 'ear:';
 /**
  * Alternate picking on one string, at a tempo: `pick:70`. A share of picks that
  * landed in time, like `timing:`, and kept apart from it because one pick on a
@@ -264,6 +277,38 @@ export function parseFindKey(key: string): string | null {
   return baseKey(key).slice(FIND_PREFIX.length) || null;
 }
 
+const FAMILY_ORDER = THEORY_FAMILIES.map((f) => f.id as string);
+
+/** The families a note-circle task asks, in the course's order, defaults filled in. */
+export function circleFamilies(families: readonly string[] | undefined): string[] {
+  const chosen = (families ?? []).filter((f) => THEORY_FAMILY_IDS.has(f));
+  const use = chosen.length ? chosen : [...DEFAULT_THEORY_FAMILIES];
+  return FAMILY_ORDER.filter((f) => use.includes(f));
+}
+
+export function circleKey(families: readonly string[] | undefined): string {
+  return `${CIRCLE_PREFIX}${circleFamilies(families).join('+')}`;
+}
+
+export function parseCircleKey(key: string): string[] | null {
+  if (!key.startsWith(CIRCLE_PREFIX)) return null;
+  const list = baseKey(key).slice(CIRCLE_PREFIX.length).split('+').filter((f) => THEORY_FAMILY_IDS.has(f));
+  return list.length ? list : null;
+}
+
+export function earKey(mode: 'name' | 'sing', intervals: readonly string[] | undefined): string {
+  const use = (intervals?.length ? intervals : GRADE_1_INTERVALS).filter((i) => i in INTERVALS);
+  return `${EAR_PREFIX}${mode}:${[...new Set(use)].join('+')}`;
+}
+
+export function parseEarKey(key: string): { mode: 'name' | 'sing'; intervals: string[] } | null {
+  if (!key.startsWith(EAR_PREFIX)) return null;
+  const [mode, list] = baseKey(key).slice(EAR_PREFIX.length).split(':');
+  if ((mode !== 'name' && mode !== 'sing') || !list) return null;
+  const intervals = list.split('+').filter(Boolean);
+  return intervals.length ? { mode, intervals } : null;
+}
+
 /** The shapes a Chord Perfect block will drill, config first. */
 export function trainerPool(chords: readonly string[] | undefined): string[] {
   return chords?.length ? [...new Set(chords)] : [...DEFAULT_TRAINER_POOL];
@@ -275,7 +320,7 @@ export function rotationRing(chords: readonly string[] | undefined): string[] {
 }
 
 export type DrillKeyKind =
-  | 'pair' | 'chord' | 'pool' | 'ring' | 'sweep' | 'timing' | 'pick' | 'pattern' | 'find' | 'retired';
+  | 'pair' | 'chord' | 'pool' | 'ring' | 'sweep' | 'timing' | 'pick' | 'pattern' | 'find' | 'circle' | 'ear' | 'retired';
 
 export interface DrillKeyDescription {
   kind: DrillKeyKind;
@@ -371,6 +416,25 @@ export function describeDrillKey(key: string): DrillKeyDescription {
       unit: DRILL_UNIT['note-finder'],
     };
   }
+  const circle = parseCircleKey(key);
+  if (circle) {
+    const isDefault = circle.join('+') === circleFamilies(undefined).join('+');
+    return {
+      kind: 'circle',
+      label: isDefault
+        ? 'Note circle'
+        : circle.map((f) => THEORY_FAMILIES.find((x) => x.id === f)?.label ?? f).join(', '),
+      unit: DRILL_UNIT['note-circle'],
+    };
+  }
+  const ear = parseEarKey(key);
+  if (ear) {
+    return {
+      kind: 'ear',
+      label: `${ear.mode === 'name' ? 'Hear' : 'Sing'} \u00b7 ${ear.intervals.map((i) => INTERVALS[i]?.short ?? i).join(' ')}`,
+      unit: DRILL_UNIT['interval-ear'],
+    };
+  }
   return RETIRED;
 }
 
@@ -388,7 +452,9 @@ export const isDrillKey = (key: string): boolean =>
     key.startsWith(TIMING_PREFIX) ||
     key.startsWith(PICK_PREFIX) ||
     key.startsWith(PATTERN_PREFIX) ||
-    key.startsWith(FIND_PREFIX));
+    key.startsWith(FIND_PREFIX) ||
+    key.startsWith(CIRCLE_PREFIX) ||
+    key.startsWith(EAR_PREFIX));
 
 /**
  * Whether the number under this key is a count of things done, rather than
@@ -406,7 +472,9 @@ export const countedDrillKey = (key: string): boolean =>
   isDrillKey(key) &&
   !key.startsWith(TIMING_PREFIX) &&
   !key.startsWith(PICK_PREFIX) &&
-  !key.startsWith(PATTERN_PREFIX);
+  !key.startsWith(PATTERN_PREFIX) &&
+  !key.startsWith(CIRCLE_PREFIX) &&
+  !key.startsWith(EAR_PREFIX);
 
 /**
  * One stored number, as the per-minute rate it stands for.

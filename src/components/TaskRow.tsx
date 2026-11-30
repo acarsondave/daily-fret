@@ -18,7 +18,7 @@ import { motion } from 'framer-motion';
 import clsx from 'clsx';
 import { ContextMenu, ContextMenuItem } from './ContextMenu';
 import { chordPairs, pairKey } from '../lib/pairs';
-import { findKey, pickKey, poolKey, ringKey, rotationRing, sweepKey, trainerPool } from '../lib/drillKeys';
+import { circleKey, earKey, findKey, pickKey, poolKey, ringKey, rotationRing, sweepKey, trainerPool } from '../lib/drillKeys';
 import { bestAcrossDays, bestOnDay, runsOnDay } from '../lib/drillStats';
 import { finderHistory } from '../lib/finderHistory';
 import { currentRung } from '../lib/noteFinder';
@@ -174,6 +174,8 @@ export const TaskRow = memo(function TaskRow({ routineId, taskId, title, descrip
       // level it will actually run, not the best at some other level.
       return [findKey(drill.rungId ?? currentRung(finderHistory(allLogs)).id)];
     }
+    if (drill.kind === 'note-circle') return [circleKey(drill.families)];
+    if (drill.kind === 'interval-ear') return [earKey(drill.mode === 'sing' ? 'sing' : 'name', drill.intervals)];
     if (drill.kind === 'song') return [] as string[];
     const chords = drill.chords?.length
       ? drill.chords
@@ -348,6 +350,12 @@ export const TaskRow = memo(function TaskRow({ routineId, taskId, title, descrip
       };
     } else if (editDrillKind === 'note-finder') {
       nextDrill = { kind: 'note-finder', durationSec: drill?.durationSec ?? 60, rungId: drill?.rungId };
+    } else if (editDrillKind === 'note-circle' || editDrillKind === 'interval-ear') {
+      nextDrill = {
+        ...(drill?.kind === editDrillKind ? drill : {}),
+        kind: editDrillKind,
+        durationSec: drill?.durationSec ?? 60,
+      };
     } else if (editDrillKind === 'song') {
       nextDrill = { kind: 'song', songId: editSongId };
     }
@@ -453,6 +461,8 @@ export const TaskRow = memo(function TaskRow({ routineId, taskId, title, descrip
                 ['strum-pattern', 'Patterns'],
                 ['alternate-picking', 'Picking'],
                 ['note-finder', 'Notes'],
+                ['note-circle', 'Circle'],
+                ['interval-ear', 'Ear'],
                 ['song', 'Song'],
               ] as const).map(([value, label]) => (
                 <button
