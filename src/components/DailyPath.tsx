@@ -246,16 +246,8 @@ export function DailyPath() {
   const doneToday = useMemo(() => completedSet(log, taskSplits), [log, taskSplits]);
   const allCompleted = !isEmpty && tasks.every((t) => doneToday.has(t.id));
 
-  // Has anything ever been measured. On day zero the ledger below carries the
-  // one thing worth pressing, and a second control in the header doing the same
-  // job would leave a brand new screen with two competing primaries.
-  const everMeasured = useMemo(
-    () =>
-      Object.values(dailyLogs).some((day) =>
-        Object.values(day.drillResults ?? {}).some((v) => typeof v === 'number' && v > 0),
-      ),
-    [dailyLogs],
-  );
+  // Coached sits beside Quick from day one: hiding it until something had
+  // been measured left Quick on its own, which read as Coached being missing.
 
   // Open the jotter on the rising edge of completion (when no feedback yet),
   // adjusting state during render rather than in an effect. Hold off while a
@@ -482,14 +474,14 @@ export function DailyPath() {
           </AnimatePresence>
         </div>
 
-        {((hasCoachable && everMeasured) || hasQuickPaths) && (
+        {(hasCoachable || hasQuickPaths) && (
           <>
             <span className="rail-wire" aria-hidden="true" />
             {/* The whole routine, and a chosen part of it, as one control in two
                 halves: both start the same coached session, and on the days the
                 whole routine is not happening the shorter one is right there. */}
             <div className="session-pair">
-              {hasCoachable && everMeasured && (
+              {hasCoachable && (
                 <button
                   className="progress-launch is-primary"
                   onClick={openCoached}
