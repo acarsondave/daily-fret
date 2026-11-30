@@ -292,10 +292,23 @@ export interface NoteFindReport {
 interface AppState {
   accounts: Record<string, UserData>;
   currentAccountId: string; // 'anonymous' or firebase UID
+  /**
+   * Accounts that are empty placeholders: this device made them for a uid it
+   * had never held and no cloud read has completed since. Persisted, so a
+   * reload while offline still knows. Never uploaded (it is not on UserData).
+   */
+  unresolvedAccounts: Record<string, true>;
 
   // Actions
   switchAccount: (uid: string) => void;
   syncFromRemote: (uid: string, data: Partial<UserData>) => void;
+  /**
+   * A cloud read for `uid` completed with a document. An unresolved placeholder
+   * is discarded first, so nothing made on it can outrank the saved account.
+   */
+  applyCloudSnapshot: (uid: string, data: Partial<UserData>) => void;
+  /** A cloud read for `uid` completed (document or not). */
+  markResolved: (uid: string) => void;
 
   addRoutine: (routine: Routine) => void;
   updateRoutine: (routineId: string, updates: Partial<Routine>) => void;
@@ -430,7 +443,7 @@ export function withAtomicTasks(acc: UserData): UserData {
 
 export const useStore = create<AppState>()(
   persist(
-    (set) => {
+    (set, get) => {
       // Apply a local mutation to the current account and stamp it as the most
       // recent write. Centralised so every action participates in last-write-wins.
       const mutate = (
@@ -470,6 +483,25 @@ export const useStore = create<AppState>()(
           anonymous: structuredClone(defaultUserData),
         },
         currentAccountId: 'anonymous',
+        unresolvedAccounts: {},
+
+        applyCloudSnapshot: (uid, data) => {
+          set((state) => {
+            if (!state.unresolvedAccounts[uid]) return state;
+            const accounts = { ...state.accounts };
+            delete accounts[uid];
+            return { accounts };
+          });
+          get().syncFromRemote(uid, data);
+          get().markResolved(uid);
+        },
+
+        markResolved: (uid) => set((state) => {
+          if (!state.unresolvedAccounts[uid]) return state;
+          const unresolvedAccounts = { ...state.unresolvedAccounts };
+          delete unresolvedAccounts[uid];
+          return { unresolvedAccounts };
+        }),
 
         switchAccount: (uid) => set((state) => {
           if (!state.accounts[uid]) {
@@ -479,6 +511,7 @@ export const useStore = create<AppState>()(
             // new account is seeded from the guest starter by firebaseSync.
             return {
               currentAccountId: uid,
+              unresolvedAccounts: { ...state.unresolvedAccounts, [uid]: true as const },
               accounts: {
                 ...state.accounts,
                 [uid]: { ...structuredClone(defaultUserData), routines: [], activeRoutineId: '' },

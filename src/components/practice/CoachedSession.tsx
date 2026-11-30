@@ -623,11 +623,15 @@ export function CoachedSession({ routine: fullRoutine, taskIds, onClose }: Props
       // drill (and the metronome that starts with it) begins inside
       // VOICE_INTRO_BUDGET_MS. Clips that cannot play fail fast on their own;
       // this is the ceiling for the case where they stall instead.
+      // `expired` is set when the budget runs out: the spoken chain checks it
+      // before each step so it cannot go on to play the name or count-in over
+      // the drill that has already started.
+      let expired = false;
       const spoken = (async () => {
         const announced = isNewTitle
           ? await announceDrill(seg.announce) // "Up next, <drill name>"
           : await speak('up-next');
-        if (cancelled) return false;
+        if (cancelled || expired) return false;
         return announced ? await speak('count-in') : false; // spoken 3·2·1
       })();
       let budget: ReturnType<typeof setTimeout> | undefined;
@@ -635,6 +639,7 @@ export function CoachedSession({ routine: fullRoutine, taskIds, onClose }: Props
         spoken,
         new Promise<boolean>((resolve) => {
           budget = setTimeout(() => {
+            expired = true;
             stopVoice();
             resolve(false);
           }, VOICE_INTRO_BUDGET_MS);

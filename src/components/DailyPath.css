@@ -1020,3 +1020,10 @@
     justify-content: center;
   }
 }
+
+.task-offline-note {
+  margin: 12px 0 0;
+  text-align: center;
+  font-size: 0.9rem;
+  color: var(--text-muted, #9aa);
+}

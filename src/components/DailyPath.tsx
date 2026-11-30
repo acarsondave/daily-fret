@@ -3,6 +3,7 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
 } from 'react';
 import { useStore, useUserData } from '../store';
+import { useOnline } from '../lib/offline';
 import { useToday } from '../hooks/useToday';
 import { useAuthStore } from '../lib/auth';
 import { TaskRow } from './TaskRow';
@@ -103,6 +104,8 @@ const INLINE_HINTS: Record<(typeof INLINE_STEPS)[number], string> = {
 };
 const MAX_TASKS = 100;
 
+const OFFLINE_UNRESOLVED = 'Offline \u2014 your practice loads when you reconnect';
+
 export function DailyPath() {
   // Listens for the day turning, so a list left open overnight is today's list.
   const today = useToday();
@@ -113,6 +116,10 @@ export function DailyPath() {
   // first run wizard used to open over data already in flight and get yanked
   // away mid-question when the sync landed.
   const syncing = useAuthStore((s) => s.syncing);
+  // A placeholder for an account whose cloud read has never completed: not
+  // editable, or what is typed would race the saved copy. See firebaseSync.
+  const unresolved = useStore((s) => !!s.unresolvedAccounts[s.currentAccountId]);
+  const online = useOnline();
 
   const routines = useMemo(() => userData?.routines || [], [userData]);
   const activeRoutineId = userData?.activeRoutineId;
@@ -360,14 +367,19 @@ export function DailyPath() {
   // Signed in, nothing local, and the cloud copy still coming. Their routine
   // very probably exists; it is on the wire. So the list shows its own shape
   // arriving rather than a wizard asking a returning player who they are.
-  if (!activeRoutine && syncing) {
+  if (!activeRoutine && (syncing || unresolved)) {
     return (
       <div className="daily-path is-solo">
         <div className="task-container-wrapper">
           <div className="task-container">
             <p className="sr-only" role="status">
-              Fetching your practice from the cloud.
+              {syncing || online ? 'Fetching your practice from the cloud.' : OFFLINE_UNRESOLVED}
             </p>
+            {!syncing && unresolved && (
+              <p className="task-offline-note" role="status">
+                {online ? 'Couldn\u2019t reach the cloud yet \u2014 retrying. Your practice loads as soon as it does.' : OFFLINE_UNRESOLVED}
+              </p>
+            )}
             <div className="task-list-scrollable" aria-hidden="true">
               {[0, 1, 2].map((i) => (
                 <div key={i} className="task-skeleton" style={{ animationDelay: `${i * 0.12}s` }}>

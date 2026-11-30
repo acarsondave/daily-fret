@@ -115,7 +115,7 @@ let manifest = null;
   const swText = await page.evaluate(() => fetch('/sw.js').then((r) => r.text()));
   const listed = [...new Set([...swText.matchAll(/url:"([^"]+)"/g)].map((m) => m[1]))];
   const dist = existsSync('dist')
-    ? walk('dist').map((f) => relative('dist', f).split('\\').join('/')).filter((f) => f !== 'sw.js' && !/^workbox-/.test(f))
+    ? walk('dist').map((f) => relative('dist', f).split('\\').join('/')).filter((f) => f !== 'sw.js' && f !== '404.html' && !/^workbox-/.test(f))
     : [];
   expected = dist.length ? dist : listed;
   const unlisted = dist.filter((f) => !listed.includes(f));
@@ -365,7 +365,7 @@ console.log('\nSettings\n');
   await p.locator('.settings-rail-btn', { hasText: 'Practice' }).click();
   await p.waitForFunction(() => /offline ready/i.test(document.querySelector('[data-testid=offline-status]')?.textContent ?? ''), null, { timeout: 8000 }).catch(() => {});
   const line = await p.locator('[data-testid=offline-status]').innerText({ timeout: 5000 }).catch(() => null);
-  check('Settings says "Offline ready ✓"', line !== null && /offline ready/i.test(line), String(line));
+  check('Settings says "Offline ready"', line !== null && /offline ready/i.test(line), String(line));
   await p.close();
 }
 

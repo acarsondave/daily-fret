@@ -16,6 +16,7 @@ import { armOutputAudioUnlock } from './audio/outputContext';
 import { readDurability, requestDurableStorage } from './lib/durability';
 import { SurfaceBoundary } from './components/SurfaceBoundary';
 import { CloudIcon, DeviceFullIcon, DeviceIcon } from './components/icons';
+import { useStore } from './store';
 import { usePersistence } from './store/persistence';
 import { useToday } from './hooks/useToday';
 import { motion } from 'framer-motion';
@@ -25,6 +26,8 @@ import './App.css';
 function App() {
   const user = useAuthStore((s) => s.user);
   const syncing = useAuthStore((s) => s.syncing);
+  const syncFailed = useAuthStore((s) => s.syncFailed);
+  const unresolved = useStore((s) => !!s.unresolvedAccounts[s.currentAccountId]);
   const online = useOnline();
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
 
@@ -62,6 +65,8 @@ function App() {
       ? 'Settings. You are offline. Your practice is saved on this device and will sync when you reconnect.'
     : syncing
       ? 'Settings. Your practice is on this device and the cloud copy is still loading.'
+      : user && syncFailed
+        ? 'Settings. The cloud could not be reached, so your latest changes are saved on this device only. Retrying.'
       : user
         ? 'Settings. Your practice is synced to the cloud.'
         : 'Settings. Your practice is saved on this device only.';
@@ -139,7 +144,7 @@ function App() {
           </h1>
           <div className="header-actions">
             <BuildUpdate />
-            <QuickSetup onOpenSettings={() => setIsSettingsOpen(true)} />
+            {!unresolved && <QuickSetup onOpenSettings={() => setIsSettingsOpen(true)} />}
             {/* The label is a live claim about where the last result went, so
                 it is announced when it changes rather than left to be noticed:
                 hands are on the guitar and this pill is 60px wide. */}
@@ -164,7 +169,7 @@ function App() {
                   this names the consequence. While the cloud copy is still
                   coming this says so, because the screen was painted from the
                   local copy and might yet be corrected. */}
-              <span>{refused ? 'Not saved' : !online && (user || syncing) ? 'Offline' : syncing ? 'Syncing' : user ? 'Synced' : 'This device'}</span>
+              <span>{refused ? 'Not saved' : !online && (user || syncing) ? 'Offline' : syncing ? 'Syncing' : user && syncFailed ? 'Not synced' : user ? 'Synced' : 'This device'}</span>
             </motion.button>
           </div>
         </header>

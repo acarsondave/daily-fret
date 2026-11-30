@@ -61,9 +61,9 @@ console.log('\nManifest present, clip never loads, offline\n');
   manifestBody = { counts: { 'count-in': 3, done: 3 }, names: [] };
   const v = await load('clip');
   const [r, ms] = await timed(() => v.speak('count-in'));
-  check('a missing clip frees the queue in about a second', r === false && ms < 1600, `${ms} ms`);
+  check('a missing clip frees the queue within the start watchdog (1.8 s)', r === false && ms >= 1500 && ms < 2400, `${ms} ms`);
   const [r2, ms2] = await timed(() => v.speak('done'));
-  check('and the line after it is not wedged behind it', r2 === false && ms2 < 1600, `${ms2} ms`);
+  check('and the line after it is not wedged behind it', r2 === false && ms2 < 2400, `${ms2} ms`);
 }
 
 console.log('\nOnline, but the manifest request hangs\n');
@@ -76,6 +76,54 @@ console.log('\nOnline, but the manifest request hangs\n');
   const before = fetches;
   const [, ms2] = await timed(() => v.speak('done'));
   check('and is not repeated for the following line', ms2 < 100 && fetches === before, `${ms2} ms`);
+}
+
+console.log('\nInterrupted lead-in does not play the name\n');
+{
+  const played = [];
+  const RealAudio = globalThis.Audio;
+  globalThis.Audio = class {
+    readyState = 0; duration = NaN; volume = 1; preload = ''; src = '';
+    pause() {} load() {}
+    play() {
+      played.push(this.src);
+      setTimeout(() => { this.readyState = 1; this.duration = 0.3; this.onloadedmetadata?.(); }, 5);
+      this.timer = setTimeout(() => this.onended?.(), 300);
+      return Promise.resolve();
+    }
+  };
+  manifestBody = { counts: { 'name-lead': 1, 'up-next': 1 }, names: ['spider-exercises'] };
+  const v = await load('interrupt');
+  const run = v.announceDrill('Spider Exercises');
+  await new Promise((r) => setTimeout(r, 80));
+  v.stopVoice(); // what the session's intro budget does
+  const r = await run;
+  await new Promise((r2) => setTimeout(r2, 100));
+  check('announceDrill reports false when the lead-in was interrupted', r === false);
+  check('and the name clip was never started', !played.some((u) => u.includes('name-spider')), played.join());
+  const ok = await v.announceDrill('Spider Exercises');
+  check('uninterrupted, it still names the drill', ok === true && played.some((u) => u.includes('name-spider')), played.join());
+  globalThis.Audio = RealAudio;
+}
+
+console.log('\nHTTP-cache warming vs the service worker\n');
+{
+  manifestBody = { counts: { 'count-in': 3 }, names: ['a'] };
+  online = true;
+  const warmed = async (tag) => {
+    const v = await load(tag);
+    await v.speak('count-in', true).catch(() => {}); // loads the manifest
+    const before = fetches;
+    v.preloadCoachVoice();
+    await new Promise((r) => setTimeout(r, 50));
+    return fetches - before;
+  };
+  navigator.serviceWorker = {}; // supported, still installing: no controller yet
+  const withSw = await warmed('sw');
+  delete navigator.serviceWorker;
+  const noSw = await warmed('nosw');
+  check('no per-clip warming when a service worker is supported', withSw <= 1, `${withSw} fetches`);
+  check('without one the clips are still warmed', noSw > 3, `${noSw} fetches`);
 }
 
 console.log(failures ? `\n${failures} FAILED\n` : '\nall passed\n');
