@@ -93,7 +93,7 @@ console.log('\nSing-back with the ear-engine: octave and direction are checked\n
   check('P8 is singable', singIntervals(['P5', 'P4', 'P8'], true).includes('P8'));
   check('sing keeps P8, still drops harmonic', JSON.stringify(playedEar('sing', ['P5', 'P8'], ['up', 'harmonic'], true)) === JSON.stringify({ mode: 'sing', intervals: ['P5', 'P8'], directions: ['up'] }));
   check('sing with only P8 is sung', playedEar('sing', ['P8'], ['down'], true).mode === 'sing');
-  check('engine and in-house keys differ only where P8 is sung', earKey('sing', ['P5'], ['up'], true) === earKey('sing', ['P5'], ['up'], false) && earKey('sing', ['P8'], ['up'], true) !== earKey('sing', ['P8'], ['up'], false));
+  check('the key does not depend on the engine flag (P8 included)', earKey('sing', ['P5', 'P8'], ['up']) === earKey('sing', ['P5'], ['up']) && earKey('sing', ['P8'], ['up']) === earKey('name', ['P8'], ['up']));
   const q = (interval, direction, root) => ({ ...earQuestion(earItemId(interval, direction, 'mid'), () => (root - 50) / 8) });
   const up5 = q('P5', 'up', 52);   // root E3 (52), target B3 (59)
   const down5 = q('P5', 'down', 52); // root B3 (59), target E3 (52)
@@ -111,8 +111,32 @@ console.log('\nSing-back with the ear-engine: octave and direction are checked\n
   check('P8 up: repeating the root fails (the old limit)', !checkSungQuestion(at(52), p8up).ok);
   check('P8 up: two octaves up fails', !checkSungQuestion(at(76), p8up).ok);
   check('P8 down: the exact octave passes, the root fails', checkSungQuestion(at(52), p8down).ok && !checkSungQuestion(at(64), p8down).ok);
-  check('tolerance is wider for voices: 55 cents passes, 70 fails', checkSungQuestion(at(59, 55), up5).ok && !checkSungQuestion(at(59, 70), up5).ok);
+  check('tolerance is 50 cents like the in-house check: 45 passes, 55 fails', checkSungQuestion(at(59, 45), up5).ok && !checkSungQuestion(at(59, 55), up5).ok && !checkSungQuestion(at(59, 59), up5).ok);
   check('junk fails', !checkSungQuestion(0, up5).ok && !checkSungQuestion(NaN, up5).ok);
+}
+
+console.log('\nSing-back register: both notes inside a singable range, separate recall items\n');
+{
+  const { earPool, earQuestion, earItemId, DEFAULT_SING_RANGE, REGIONS } = await import('../src/lib/intervalEar.ts');
+  const { lo, hi } = DEFAULT_SING_RANGE;
+  const dirs = ['up', 'down'];
+  const ids = earPool(['P5', 'P4', 'P8'], dirs, 'sing');
+  let inRange = true;
+  for (const id of ids) for (const pick of [0, 0.5, 0.999]) {
+    const q = earQuestion(id, () => pick);
+    for (const m of [q.rootMidi, q.targetMidi]) if (m < lo || m > hi) inRange = false;
+  }
+  check('every sing question keeps root and target inside A2-E4', inRange && lo === 45 && hi === 64);
+  check('the old rule put sing targets down to G2 and up to D5', earQuestion('ear:P5:up:high', () => 0.999).targetMidi === 69);
+  check('impossible sing items are skipped (P8 high needs a target above E4)', !earPool(['P8'], ['up'], 'sing').some((i) => i.includes(':high')) && earPool(['P8'], ['up'], 'sing').length === 2);
+  check('name mode keeps all three regions', earPool(['P8'], ['up'], 'name').length === REGIONS.length);
+  check('sing ids differ from name ids, name ids are unchanged', earItemId('P5', 'up', 'mid', 'sing') === 'ear:P5:up:mid:sing' && earItemId('P5', 'up', 'mid') === 'ear:P5:up:mid' && earPool(['P5'], ['up'], 'sing').every((i) => i.endsWith(':sing')));
+  check('the two modes share no recall item', !earPool(['P5', 'P4', 'P8'], ['up'], 'sing').some((i) => earPool(['P5', 'P4', 'P8'], ['up'], 'name').includes(i)));
+  let threw = false;
+  try { earQuestion('ear:P8:up:high:sing'); } catch { threw = true; }
+  check('a range-impossible sing item is refused rather than made up', threw);
+  const wide = earPool(['P8'], ['up'], 'sing', { lo: 40, hi: 80 });
+  check('the range is configurable', wide.length === 3 && earQuestion(wide[2], () => 0.999, { lo: 40, hi: 80 }).targetMidi > hi);
 }
 
 console.log(bad ? `\n${bad} FAILED\n` : '\nall passed\n');

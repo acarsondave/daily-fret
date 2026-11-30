@@ -4,19 +4,11 @@
   "sha": "4f3aa7df2cc22a7ad0ccc3811899205a7a8378ee",
   "license": "Apache-2.0",
   "files": [
-    "audio/resample.ts",
-    "audio/wav.ts",
     "checks.ts",
     "events.ts",
-    "index.ts",
     "music.ts",
     "pitch/fft.ts",
-    "pitch/onset.ts",
     "pitch/segmenter.ts",
-    "pitch/stream.ts",
-    "pitch/tracker.ts",
-    "pitch/yin.ts",
-    "transcribe/basic-pitch.ts",
-    "transcribe/decode.ts"
+    "pitch/tracker.ts"
   ]
 }

@@ -2,7 +2,7 @@
 // src/vendor/ear-engine at a pinned tag/sha, and records what was taken in VENDOR.json.
 //
 //   node scripts/sync-ear-engine.mjs <tag-or-sha>          # clone the public repo, copy, record
-//   node scripts/sync-ear-engine.mjs <tag-or-sha> --check  # fail if src/vendor differs from that ref
+//   node scripts/sync-ear-engine.mjs <tag-or-sha> --check  # fail if src/vendor differs (by content, at that ref's resolved sha)
 //   EAR_ENGINE_DIR=/path/to/checkout node scripts/sync-ear-engine.mjs <ref>   # use a local checkout instead of cloning
 //
 // Why vendored and not an npm/git dependency: see docs/ear-engine.md.
@@ -33,9 +33,11 @@ const git = (...a) => execFileSync('git', ['-C', dir, ...a], { encoding: 'utf8' 
 const sha = git('rev-parse', `${ref}^{commit}`).trim();
 const show = (p) => git('show', `${sha}:${PKG}/${p}`);
 
-// Closure of files reachable from index.ts: everything the core entry exports, nothing else (no node.ts, cli.ts).
+// Closure of files reachable from the modules Daily Fret imports (the browser pieces only: no index.ts, so no
+// transcribe/ model code, no wav/resample, no node.ts, no cli.ts). Add an entry here when src/ starts using another module.
+const ENTRIES = ['pitch/tracker.ts', 'checks.ts'];
 const files = new Map();
-const queue = ['index.ts'];
+const queue = [...ENTRIES];
 while (queue.length) {
   const f = queue.pop();
   if (files.has(f)) continue;
@@ -44,16 +46,28 @@ while (queue.length) {
   for (const m of src.matchAll(/from '(\.[^']+?)\.js'/g)) queue.push(posix.normalize(posix.join(posix.dirname(f), m[1])) + '.ts');
 }
 const rewrite = (s) => s.replace(/(from '\.[^']*?)\.js'/g, "$1'");
-const header = `// VENDORED from github.com/acarsondave/ear-engine @ ${sha.slice(0, 12)} (${ref}). Do not edit: run scripts/sync-ear-engine.mjs.\n`;
+// The header carries the resolved sha only, never the ref name, so --check compares content and not how the pin was spelled.
+const header = `// VENDORED from github.com/acarsondave/ear-engine @ ${sha.slice(0, 12)}. Do not edit: run scripts/sync-ear-engine.mjs.\n`;
 const out = new Map([...files].map(([f, s]) => [f, header + rewrite(s)]));
+// Apache-2.0 requires LICENSE and NOTICE to travel with the copy (NOTICE credits Spotify Basic Pitch).
+for (const f of ['LICENSE', 'NOTICE']) out.set(f, git('show', `${sha}:${f}`));
 const vendor = { repo: 'github.com/acarsondave/ear-engine', ref, sha, license: 'Apache-2.0', files: [...files.keys()].sort() };
-out.set('VENDOR.json', JSON.stringify(vendor, null, 2) + '\n');
+const vendorJson = (v) => JSON.stringify(v, null, 2) + '\n';
+out.set('VENDOR.json', vendorJson(vendor));
 
 let drift = [];
 if (check) {
   for (const [f, s] of out) {
     const p = join(OUT, f);
-    if (!existsSync(p) || readFileSync(p, 'utf8') !== s) drift.push(f);
+    if (!existsSync(p)) { drift.push(f + ' (missing)'); continue; }
+    let have = readFileSync(p, 'utf8');
+    let want = s;
+    if (f === 'VENDOR.json') {
+      // the resolved sha is the identity; the ref is only how it was named when pinned
+      const strip = (t) => { try { const o = JSON.parse(t); delete o.ref; return vendorJson(o); } catch { return t; } };
+      have = strip(have); want = strip(want);
+    }
+    if (have !== want) drift.push(f);
   }
   const have = existsSync(OUT) ? readdirSyncDeep(OUT) : [];
   for (const f of have) if (!out.has(f)) drift.push(f + ' (extra)');

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { MicStream, MicError, type MicFailureKind, type MicRouteState } from '../audio/micStream';
 import type { PitchFrame } from '../audio/pitch';
 import { createPitchSource, type PitchSource } from '../audio/enginePitch';
+import { agreedSecondNote } from '../audio/secondNote';
 import { centsBetween } from '../audio/tuning';
 import { getPreferredMicId } from '../audio/micDevice';
 
@@ -71,27 +72,6 @@ function median(values: number[]): number {
   const sorted = [...values].sort((a, b) => a - b);
   const mid = sorted.length >> 1;
   return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
-}
-
-/** The multiple most of the window agrees on, or null if it does not agree. */
-function agreedSecondNote(window: (number | null)[], needed: number): number | null {
-  const counts = new Map<number, number>();
-  let flagged = 0;
-  for (const multiple of window) {
-    if (multiple === null) continue;
-    flagged++;
-    counts.set(multiple, (counts.get(multiple) ?? 0) + 1);
-  }
-  if (flagged < needed) return null;
-  let best: number | null = null;
-  let bestCount = 0;
-  for (const [multiple, count] of counts) {
-    if (count > bestCount) {
-      best = multiple;
-      bestCount = count;
-    }
-  }
-  return best;
 }
 
 const STATUS_BY_ROUTE: Record<MicRouteState, PitchStatus> = {
@@ -196,7 +176,7 @@ export function usePitchDetector() {
 
     const hz = median(history);
     const provisional = history.length < MIN_SAMPLES;
-    const secondNoteAt = agreedSecondNote(secondNotes, Math.ceil(SECOND_NOTE_SHARE * WINDOW));
+    const secondNoteAt = agreedSecondNote(secondNotes, SECOND_NOTE_SHARE, WINDOW, MIN_SAMPLES);
     const prev = publishedRef.current;
     const now = performance.now();
     const unchanged =
@@ -271,6 +251,8 @@ export function usePitchDetector() {
       if (micRef.current !== mic) return false;
       micRef.current = null;
       detectorRef.current = null;
+      // Never leave a half-open mic behind a failed start (stop() is idempotent and swallows nothing it needs to).
+      void mic.stop().catch(() => {});
       const micError = err instanceof MicError ? err : null;
       setRoute(null);
       setStatus('error');

@@ -239,9 +239,14 @@ export function IntervalEar({
       const live = await openMic();
       if (!live) return; // the gate takes over
     }
-    sessionRef.current = new RecallSession(
-      earPool(played.intervals, played.directions), recall, nowMs(),
-    );
+    // Sing items keep to the singer's range; if that leaves nothing, the run is hear-and-name instead.
+    let pool = earPool(played.intervals, played.directions, played.mode);
+    if (!pool.length && played.mode === 'sing') {
+      modeRef.current = 'name';
+      setMode('name');
+      pool = earPool(played.intervals, played.directions, 'name');
+    }
+    sessionRef.current = new RecallSession(pool, recall, nowMs());
     setTimeLeft(duration);
     askNext();
     stopClock();
