@@ -67,8 +67,7 @@ const AchievementsPanel = lazy(() =>
 const HistoryPanel = lazy(() =>
   import('./practice/HistoryPanel').then((m) => ({ default: m.HistoryPanel })),
 );
-// First run only, and it reaches the curriculum through the routine builder.
-const Onboarding = lazy(() => import('./Onboarding').then((m) => ({ default: m.Onboarding })));
+
 // The camera surface. Split out because it pulls the whole media layer, and
 // the majority of visits never open a camera at all.
 // Split for the same reason as the camera surface: the review library pulls the
@@ -171,7 +170,7 @@ export function DailyPath() {
   const [practiceTask, setPracticeTask] = useState<Task | null>(null);
   const [prevAllCompleted, setPrevAllCompleted] = useState(false);
   const [limitNotice, setLimitNotice] = useState(false);
-  const [onboardingSkipped, setOnboardingSkipped] = useState(false);
+
 
   // Deleted tasks wait here in the list, in the gap they left, until the offer
   // expires. Routine deletions have their own strip inside the manager.
@@ -394,26 +393,6 @@ export function DailyPath() {
     );
   }
 
-  // First run: no routine and never asked where they are. Dismissing it drops
-  // through to the same blank slate as before, so nobody is trapped in a wizard.
-  if (!activeRoutine && !onboardingSkipped) {
-    return (
-      <SurfaceBoundary name="Setup" overlay onDismiss={() => setOnboardingSkipped(true)}>
-        <Suspense fallback={<Loader overlay label="Getting set up…" />}>
-          {/* Finishing hands straight to the coached session. The old flow
-              built a routine and then dropped the player on a task list, which
-              made the last act of setting up "here is a list, work out what to
-              press" on the one screen they had earned a run on. */}
-          <Onboarding
-            onDone={(options) => {
-              setOnboardingSkipped(true);
-              if (options?.startCoached) openCoached();
-            }}
-          />
-        </Suspense>
-      </SurfaceBoundary>
-    );
-  }
 
   if (!activeRoutine) {
     return (

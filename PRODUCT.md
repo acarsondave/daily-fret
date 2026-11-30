@@ -12,10 +12,10 @@ Primary user today is the owner: an adult beginner guitarist working through a
 structured beginner course, practising most days, alone, with the guitar already
 in hand.
 
-Confirmed intent is to hold a second audience soon: another self-taught learner
-who has never opened the app, arrives with their own lesson source, and must be
-able to get to a first useful practice session without the owner present. Nothing
-may assume the owner's guitar, grade, routine, or vocabulary.
+New users open directly into an editable copy of the owner's Module 6 practice
+list. They can change the tasks and timings or build their own routine without
+completing setup or signing in. This starter list is not evidence of their skill,
+course progress, calibrated guitar or past practice.
 
 The practice situation is the design constraint. Both hands are on the instrument,
 the screen is propped and out of reach, and the user is listening more than
@@ -91,6 +91,8 @@ Confirmed today:
   refined passively during normal drills.
 - Local-first: Zustand persisted to localStorage, with optional Firebase Auth and
   Firestore sync. The app is fully usable signed out.
+- No mandatory onboarding. Guitar calibration stays available in Settings;
+  microphone-dependent drills retain their existing permission/setup controls.
 - Diagnostics: every microphone session records per-frame gate outcomes, exportable
   as JSON for offline analysis of why detection did or did not fire.
 
@@ -115,8 +117,6 @@ Constraints:
 
 Decided, not yet built:
 
-- Onboarding calibrates the new player's guitar during first run. Detection is only
-  ever as good as calibrated; the app does not guess on an unknown instrument.
 - A progression model: skills with prerequisites and unlock criteria driven by
   measured results rather than by ticking a box.
 - Fully adaptive routine composition. The Module 6 planner now combines curriculum

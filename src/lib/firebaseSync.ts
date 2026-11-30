@@ -92,6 +92,10 @@ export const startAuthListener = () => {
 
     try {
     if (user) {
+      // Interactive sign-in does not start with `syncing` set; say so here so
+      // the list waits for the cloud read instead of offering a writable copy.
+      const knownLocally = !!useStore.getState().accounts[user.uid];
+      useAuthStore.getState().setSyncing(true);
       useStore.getState().switchAccount(user.uid);
 
       const userRef = doc(db, "users", user.uid);
@@ -102,6 +106,15 @@ export const startAuthListener = () => {
       const docSnap = await getDoc(userRef);
       if (docSnap.exists()) {
         const cloudData = docSnap.data() as Partial<UserData>;
+        if (!knownLocally) {
+          // The local copy is only a placeholder made moments ago; it must never
+          // win last-write-wins against the saved account.
+          useStore.setState((s) => {
+            const accounts = { ...s.accounts };
+            delete accounts[user.uid];
+            return { accounts };
+          });
+        }
         useStore.getState().syncFromRemote(user.uid, cloudData);
 
         // If our local copy won the merge (it was newer), push it up so the
@@ -116,7 +129,7 @@ export const startAuthListener = () => {
         const uidData = useStore.getState().accounts[user.uid];
         const anonData = useStore.getState().accounts['anonymous'];
         const seed =
-          anonData && (anonData.updatedAt ?? 0) > (uidData?.updatedAt ?? 0)
+          anonData && (!knownLocally || (anonData.updatedAt ?? 0) > (uidData?.updatedAt ?? 0))
             ? anonData
             : uidData;
         if (seed) {
