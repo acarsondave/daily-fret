@@ -70,6 +70,12 @@ const PARK_SEC = 0.35;
 const RETARGET_GRACE_SEC = 0.15;
 /** The built-in flag can sit a little before a verifier onset (the onset walks back to the attack) and up to PARK_SEC after it (seen 0.26 s late on fast changes). */
 const strumFits = (strumAt: number, onset: number): boolean => strumAt >= onset - STRIKE_SLACK_SEC && strumAt <= onset + PARK_SEC;
+/**
+ * Two chord events closer than this are one change to the drills (they drop a flip under 130 ms: One-Minute Changes and Chord Rotation
+ * MIN_CHANGE_MS). A change whose own accept came late (a sustain accept for the previous chord) can land right on the next one's;
+ * the later event is held back until the gap has passed instead of being swallowed, which cost one count per such pair.
+ */
+const MIN_EMIT_GAP_SEC = 0.14;
 /** Standard open chords: always in the verifier's pool as rivals, so an off-pool chord is not forced onto the drill's pair. */
 export const STANDARD_CHORDS = ['A', 'Am', 'C', 'D', 'Dm', 'E', 'Em', 'F', 'G'];
 
@@ -103,7 +109,10 @@ export class EngineChordDetector {
 
   private held: string | null = null; // chord label carried on level frames
   private streamSec = 0;
+  private lastEmitAt = -Infinity; // stream s of the last onChord we raised
+  private queuedChord: { chord: string; confidence: number } | null = null; // an accept held back by MIN_EMIT_GAP_SEC
   private heldOnset = -Infinity; // strike onset (stream s) of the verdict that set `held`
+  private lastAccepted: string | null = null; // the chord of the last accept; survives setTarget
   private parked: Extract<VerifyEvent, { type: 'verdict' }> | null = null; // strike accept waiting for a built-in strum
   private retargetAt = -Infinity;
   private legacyChordName: string | null = null; // newest chord label the built-in detector emitted, and when (stream s)
@@ -178,6 +187,7 @@ export class EngineChordDetector {
 
   private resetHold(): void {
     this.pendingHint = null;
+    this.queuedChord = null;
     this.held = null;
     this.heldOnset = -Infinity;
     this.parked = null;
@@ -212,6 +222,7 @@ export class EngineChordDetector {
   processFrame(frame: Float32Array): void {
     if (this.disposed || frame.length !== FRAME_SIZE) return;
     this.streamSec += frame.length / this.sampleRate;
+    if (this.queuedChord && this.streamSec - this.lastEmitAt >= MIN_EMIT_GAP_SEC) this.emit(this.queuedChord);
 
     if (this.verifier) {
       const events = this.verifier.push(frame);
@@ -239,7 +250,7 @@ export class EngineChordDetector {
     this.handlers.onVerdict?.(e);
     const current = e.source === 'sustain' || e.onsetTime >= this.lastStrumAt - STRIKE_SLACK_SEC;
     if (e.verdict === 'accept') {
-      if (e.source === 'strike' && !this.builtInAgrees(e)) {
+      if (e.source === 'strike' && !this.builtInAgrees(e) && !(this.lastAccepted !== null && this.lastAccepted !== e.target)) {
         // No built-in strum or chord change at this strike (yet): one may still arrive (the flag and its chord lag the strike);
         // otherwise it is a phantom.
         this.parked = e;
@@ -273,8 +284,19 @@ export class EngineChordDetector {
 
   private accept(e: Extract<VerifyEvent, { type: 'verdict' }>): void {
     this.held = e.target;
+    this.lastAccepted = e.target;
     this.heldOnset = e.onsetTime;
-    this.handlers.onChord?.({ chord: e.target, confidence: e.confidence });
+    this.emit({ chord: e.target, confidence: e.confidence });
+  }
+
+  private emit(ev: ChordEvent): void {
+    if (this.streamSec - this.lastEmitAt < MIN_EMIT_GAP_SEC) {
+      this.queuedChord = ev;
+      return;
+    }
+    this.lastEmitAt = this.streamSec;
+    this.queuedChord = null;
+    this.handlers.onChord?.(ev);
   }
 
   private legacyChord(e: ChordEvent): void {
