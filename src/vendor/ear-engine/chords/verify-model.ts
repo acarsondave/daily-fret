@@ -1,4 +1,4 @@
-// VENDORED from github.com/acarsondave/ear-engine @ dfcd12444a79. Do not edit: run scripts/sync-ear-engine.mjs.
+// VENDORED from github.com/acarsondave/ear-engine @ 0fc28b57910c. Do not edit: run scripts/sync-ear-engine.mjs.
 /**
  * Fitted decision models for chord verification (logistic regression over `FEATURE_NAMES`).
  * Regenerate with `node packages/bench/dist/src/verify-bench.js fit` (synthetic dev guitars + all six GuitarSet players).

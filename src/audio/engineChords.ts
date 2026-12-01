@@ -6,7 +6,8 @@
 // chord it is waiting for (setTarget) and the pool (restrictTo) supplies the rivals.
 //
 // With a target set, the verifier decides:
-//   accept  -> onChord({chord: target}); level frames carry chord = target until the next strike
+//   accept  -> onChord({chord: target}); level frames carry chord = target until the next strike. A STRIKE accept only
+//              counts once the built-in detector has flagged a strum at that moment (see "phantom strikes" below)
 //   reject  -> level frames carry ENGINE_OTHER ('some other chord': never the target, never a real name)
 //   partial -> not accepted yet (chord null). Only exists with per-string voicings; the pool uses any-voicing targets,
 //              so it is recorded for diagnostics and never drawn
@@ -18,6 +19,18 @@
 // protections were tuned on. The verifier's own strike detector fires on swells inside a ringing chord (a lift that
 // leaves open strings sounding made Chord Perfect read 14 for 12 in the browser suite), so only the chord decision
 // comes from the engine; a placement still needs a strum the built-in detector agrees is one.
+//
+// Phantom strikes: the verifier's strike detector also fires on swells inside a ringing chord (a lift that leaves open strings
+// sounding). Those must not become chord changes in One-Minute Changes (a restrum-with-lift read as the other chord), so a
+// strike accept is parked until a built-in strum lands within STRIKE_SLACK_SEC of its onset and dropped PARK_SEC after the
+// onset if none does. A 'sustain' accept (a chord ringing with no strike seen) is not gated.
+//
+// Verifier pool: the target's rivals are the drill's chords PLUS the standard open chords (A Am C D Dm E Em F G), capo-transposed.
+// With only the drill's two chords, any third chord (Em played in an Am/C drill) is forced into one of the two. The built-in
+// detector keeps the drill's own restrictTo.
+//
+// Passive calibration: the engine's chord label and confidence never reach it. Level frames carry the engine's label for the
+// counters, but `margin` (what calibration gates on) is the built-in detector's, and only where it agrees with the target.
 //
 // Capo: the same offset as ChordDetector. The sounding chord is the shape transposed up by the capo fret, so the
 // targets are built with that transposition (targetFromName's `capo`).
@@ -39,17 +52,16 @@ export interface EngineChordOptions extends DetectorOptions {
   onVerdict?: (v: EngineVerdict) => void;
 }
 
-/** A verdict about a strike this far before the built-in strum flag still belongs to that strum (flag lags the strike). */
+/** A verdict about a strike this far from the built-in strum flag still belongs to that strum (the flag and the verdict trail the strike by different amounts). */
 const STRIKE_SLACK_SEC = 0.25;
-/**
- * A 'sustain' accept (a chord ringing with no strike seen) is held this long, in stream seconds, before it counts.
- * The verifier's sustain check runs on a timer and can land a few milliseconds before a strike that it has not yet
- * detected (strike events trail the strike by ~0.12 s), judging a window that is mostly the previous sound. Waiting
- * lets that strike arrive and cancel it. Strike-sourced verdicts are not delayed.
- */
-const SUSTAIN_HOLD_SEC = 0.2;
-/** A strike this close before a sustain verdict's window end belongs to the window; it cancels the verdict. */
-const SUSTAIN_CANCEL_SEC = 0.06;
+/** A strike accept with no built-in strum (or chord event) by this long after its onset is a phantom (a swell in a ringing chord) and is dropped. */
+const PARK_SEC = 0.35;
+/** Verdicts for strikes that began this much before the last retarget are dropped (strikes are reported ~0.12 s late; matches ear-engine). */
+const RETARGET_GRACE_SEC = 0.15;
+/** The built-in flag can sit a little before a verifier onset (the onset walks back to the attack) and up to PARK_SEC after it (seen 0.26 s late on fast changes). */
+const strumFits = (strumAt: number, onset: number): boolean => strumAt >= onset - STRIKE_SLACK_SEC && strumAt <= onset + PARK_SEC;
+/** Standard open chords: always in the verifier's pool as rivals, so an off-pool chord is not forced onto the drill's pair. */
+export const STANDARD_CHORDS = ['A', 'Am', 'C', 'D', 'Dm', 'E', 'Em', 'F', 'G'];
 
 /** Pool target for a chord symbol: any voicing, the fifth optional (the configuration the LOPO numbers were measured in). */
 export function engineTarget(name: string, capo: number): ChordTarget {
@@ -69,9 +81,14 @@ export class EngineChordDetector {
   private disposed = false;
 
   private held: string | null = null; // chord label carried on level frames
-  private heldConfidence = 0;
   private streamSec = 0;
-  private pendingSustain: Extract<VerifyEvent, { type: 'verdict' }> | null = null;
+  private heldOnset = -Infinity; // strike onset (stream s) of the verdict that set `held`
+  private parked: Extract<VerifyEvent, { type: 'verdict' }> | null = null; // strike accept waiting for a built-in strum
+  private retargetAt = -Infinity;
+  private legacyChordName: string | null = null; // newest chord label the built-in detector emitted, and when (stream s)
+  private legacyChordAt = -Infinity;
+  /** Strike accepts dropped as phantoms (diagnostics / tests). */
+  phantomDrops = 0;
   private lastStrumAt = -Infinity; // stream seconds of the newest strum the built-in detector flagged
   private readonly level: LevelEvent = {
     rms: 0, noiseFloor: 0, salience: 0, chroma: null, chord: null, margin: 0, strum: false, strumRms: 0, strumRise: 0,
@@ -101,14 +118,15 @@ export class EngineChordDetector {
     this.pool = [];
     if (!this.restrictTo) return;
     try {
-      this.pool = this.restrictTo.map((n) => engineTarget(n, this.offset));
+      const names = [...new Set([...this.restrictTo, ...STANDARD_CHORDS])];
+      this.pool = names.map((n) => engineTarget(n, this.offset));
     } catch (err) {
       // A chord the engine cannot spell: leave the original detector in charge rather than guess.
       diag.mark(`engine chords: cannot build pool (${err instanceof Error ? err.message : 'unknown'}), using built-in detector`);
       this.pool = [];
       return;
     }
-    if (this.targetName && !this.pool.some((t) => t.name === this.targetName)) this.targetName = null;
+    if (this.targetName && !this.restrictTo.includes(this.targetName)) this.targetName = null;
     this.verifier = new ChordVerifier({
       sampleRate: this.sampleRate,
       target: this.pool.find((t) => t.name === this.targetName),
@@ -119,8 +137,10 @@ export class EngineChordDetector {
 
   private resetHold(): void {
     this.held = null;
-    this.heldConfidence = 0;
-    this.pendingSustain = null;
+    this.heldOnset = -Infinity;
+    this.parked = null;
+    this.legacyChordName = null;
+    this.legacyChordAt = -Infinity;
   }
 
   setOffset(offset: number): void {
@@ -140,8 +160,9 @@ export class EngineChordDetector {
 
   /** The drill moved on (or has no preference: null). Anything in flight was aimed at the old chord and is dropped. */
   setTarget(name: string | null): void {
-    this.targetName = name && this.pool.some((t) => t.name === name) ? name : null;
+    this.targetName = name && this.restrictTo?.includes(name) && this.pool.some((t) => t.name === name) ? name : null;
     this.verifier?.setTarget(this.pool.find((t) => t.name === this.targetName) ?? null);
+    this.retargetAt = this.streamSec;
     this.resetHold();
   }
 
@@ -153,70 +174,98 @@ export class EngineChordDetector {
     if (this.verifier) {
       const events = this.verifier.push(frame);
       for (let i = 0; i < events.length; i++) this.onEvent(events[i]!);
-      const ps = this.pendingSustain;
-      if (ps && this.streamSec >= ps.time + SUSTAIN_HOLD_SEC) {
-        this.pendingSustain = null;
-        this.deliver(ps);
+      const pk = this.parked;
+      if (pk && this.streamSec > pk.onsetTime + PARK_SEC) {
+        this.parked = null;
+        this.phantomDrops++;
       }
     }
     this.legacy.processFrame(frame);
   }
 
   private onEvent(e: VerifyEvent): void {
-    if (e.type === 'strum') {
-      if (this.pendingSustain && e.time >= this.pendingSustain.time - SUSTAIN_CANCEL_SEC) this.pendingSustain = null;
-      return;
-    }
-    // A verdict aimed at a chord the drill has already moved on from says nothing about the one it waits for now.
-    if (e.target !== this.targetName) return;
-    if (e.verdict === 'accept' && e.source === 'sustain') {
-      this.pendingSustain = e;
-      return;
-    }
+    if (e.type === 'strum') return; // the built-in detector owns the strum flag
+    // A verdict aimed at a chord the drill has already moved on from says nothing about the one it waits for now, and neither
+    // does a strike that began before the switch (the verifier cancels those too; this keeps the adapter safe on its own).
+    if (e.target !== this.targetName || e.onsetTime < this.retargetAt - RETARGET_GRACE_SEC) return;
     this.deliver(e);
   }
 
   private deliver(e: Extract<VerifyEvent, { type: 'verdict' }>): void {
-    if (e.target !== this.targetName) return;
     this.handlers.onVerdict?.(e);
     const current = e.source === 'sustain' || e.onsetTime >= this.lastStrumAt - STRIKE_SLACK_SEC;
     if (e.verdict === 'accept') {
-      if (current) {
-        this.held = e.target;
-        this.heldConfidence = e.confidence;
+      if (e.source === 'strike' && !this.builtInAgrees(e)) {
+        // No built-in strum or chord change at this strike (yet): one may still arrive (the flag and its chord lag the strike);
+        // otherwise it is a phantom.
+        this.parked = e;
+        return;
       }
-      this.handlers.onChord?.({ chord: e.target, confidence: e.confidence });
+      this.accept(e);
     } else if (current) {
-      this.heldConfidence = 0;
+      this.heldOnset = e.onsetTime;
       // reject is the only verdict that means "that was something else"; partial and unclear are "not yet".
       this.held = e.verdict === 'reject' ? ENGINE_OTHER : null;
     }
   }
 
+  /** The built-in detector saw this strike: a strum flag near its onset, or its own chord event for the target (it can emit one with no flag). */
+  private builtInAgrees(e: Extract<VerifyEvent, { type: 'verdict' }>): boolean {
+    if (strumFits(this.lastStrumAt, e.onsetTime)) return true;
+    return this.legacyChordName === e.target && this.legacyChordAt >= e.onsetTime - STRIKE_SLACK_SEC && this.legacyChordAt <= e.onsetTime + PARK_SEC;
+  }
+
+  private accept(e: Extract<VerifyEvent, { type: 'verdict' }>): void {
+    this.held = e.target;
+    this.heldOnset = e.onsetTime;
+    this.handlers.onChord?.({ chord: e.target, confidence: e.confidence });
+  }
+
   private legacyChord(e: ChordEvent): void {
-    if (!this.engineActive) this.handlers.onChord?.(e);
+    if (!this.engineActive) {
+      this.handlers.onChord?.(e);
+      return;
+    }
+    this.legacyChordName = e.chord;
+    this.legacyChordAt = this.streamSec;
+    const pk = this.parked;
+    if (pk && this.builtInAgrees(pk)) {
+      this.parked = null;
+      this.accept(pk);
+    }
   }
 
   private compose(l: LevelEvent): void {
     const out = this.handlers.onLevel;
-    if (!out) return;
     if (!this.engineActive) {
-      out(l);
+      out?.(l);
       return;
     }
+    // The strum bookkeeping runs even with no level listener: strike accepts are gated on it (a drill that only listens for chords).
     if (l.strum) {
-      // A fresh strum is a fresh question: whatever was held belongs to the one before.
+      // A fresh strum is a fresh question: whatever was held belongs to the one before. A verdict that arrived ahead of the
+      // flag (its strike began within the slack of this strum) is this strum's own answer and stays.
       this.lastStrumAt = this.streamSec;
-      this.held = null;
-      this.heldConfidence = 0;
+      if (this.heldOnset < this.streamSec - STRIKE_SLACK_SEC) {
+        this.held = null;
+        this.heldOnset = -Infinity;
+      }
+      const pk = this.parked;
+      if (pk) {
+        this.parked = null;
+        if (strumFits(this.streamSec, pk.onsetTime)) this.accept(pk);
+        else this.phantomDrops++;
+      }
     }
+    if (!out) return;
     const lv = this.level;
     lv.rms = l.rms;
     lv.noiseFloor = l.noiseFloor;
     lv.salience = l.salience;
     lv.chroma = l.chroma;
     lv.chord = l.chroma === null ? null : this.held;
-    lv.margin = lv.chord !== null && lv.chord === this.targetName ? this.heldConfidence : 0;
+    // Passive calibration gates on margin: only the built-in detector's own agreement with the target counts, never the engine's.
+    lv.margin = lv.chord !== null && lv.chord === this.targetName && l.chord === this.targetName ? l.margin : 0;
     lv.strum = l.strum;
     lv.strumRms = l.strumRms;
     lv.strumRise = l.strumRise;

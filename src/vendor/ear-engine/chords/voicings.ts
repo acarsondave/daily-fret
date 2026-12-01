@@ -1,4 +1,4 @@
-// VENDORED from github.com/acarsondave/ear-engine @ dfcd12444a79. Do not edit: run scripts/sync-ear-engine.mjs.
+// VENDORED from github.com/acarsondave/ear-engine @ 0fc28b57910c. Do not edit: run scripts/sync-ear-engine.mjs.
 /**
  * Guitar voicings and chord spelling for the verifier. Pure, browser-safe.
  *
