@@ -304,7 +304,10 @@ export class EngineChordDetector {
    * chord and reason until the chord is accepted cleanly (or the drill is rebuilt).
    */
   private holdBack(h: Hold): void {
-    if (this.builtInAgrees(h.e) && (h.wrongString || this.legacyAgreesTarget(h.e))) this.confirmHold(h);
+    // A ringing chord tone is the engine's own finding (target strummed + a named extra string): the built-in detector, which reads pitch
+    // classes and so cannot see the extra string, is not asked to agree (it often does not flag these strums at all).
+    if (h.wrongString && this.onlyChordToneExtras(h.e)) this.confirmHold(h);
+    else if (this.builtInAgrees(h.e) && (h.wrongString || this.legacyAgreesTarget(h.e))) this.confirmHold(h);
     else this.pendingHold = h;
   }
 
@@ -316,13 +319,19 @@ export class EngineChordDetector {
       return;
     }
     const sig = h.wrongString ? 'wrong-string' : 'silent';
+    // Forgiven: a ringing chord tone (wrong-string, every suspect an extra string that is a tone of the target), or a partial/unclear strum the built-in
+    // detector reads as the target (shapes mode: the engine saw the target plus something unnamed). Never a 'reject' (wrong-chord): letting those through
+    // counted wrong chords the built-in detector mislabels (exp1 false transitions 8 -> 200, exp2 wrong chord 0 -> 53).
+    const forgivable = h.wrongString ? this.onlyChordToneExtras(e) : !!this.shapes && e.verdict !== 'reject';
     const key = `${e.target}|${sig}`;
     const st = this.stuck.get(key) ?? { n: 0, onset: -Infinity };
-    if (e.onsetTime - st.onset > SAME_STRUM_SEC) st.n++; // a second verdict for the same strike is not another strum
+    if (h.wrongString && !forgivable) this.stuck.delete(`${e.target}|silent`); // a named fault that is not a ringing chord tone: nothing is forgiven on this chord
+    if (!forgivable) st.n = 0; // a wrong fret / wrong chord is never let through: only a ringing chord tone is
+    else if (e.onsetTime - st.onset > SAME_STRUM_SEC) st.n++; // a second verdict for the same strike is not another strum
     st.onset = e.onsetTime;
     this.stuck.set(key, st);
     const hint = this.hintFor(e);
-    if (st.n >= this.stuckAfter) {
+    if (forgivable && st.n >= this.stuckAfter) {
       hint.accepted = true;
       this.accept({ ...e, verdict: 'accept', reason: 'ok' }, true);
       this.handlers.onHint?.(hint);
@@ -353,6 +362,17 @@ export class EngineChordDetector {
     const sus = e.suspectStrings ?? [];
     if (!sus.length) return false;
     return sus.every((s) => (s.kind === 'extra' ? ringing.includes(s.midi) : s.kind === 'wrong-note' && s.altMidi !== undefined && ringing.includes(s.altMidi)));
+  }
+
+  /**
+   * Every suspect is an extra string sounding a tone of the target chord (the open low string of an inversion: C over the open low E,
+   * Am over low E, D over the open A). That is the one fault the stuck rule forgives; a wrong fret or a wrong chord is not.
+   */
+  private onlyChordToneExtras(e: Extract<VerifyEvent, { type: 'verdict' }>): boolean {
+    const t = this.pool.find((p) => p.name === e.target);
+    const sus = e.suspectStrings ?? [];
+    if (!t || !sus.length) return false;
+    return sus.every((s) => s.kind === 'extra' && s.midi !== undefined && t.pcs.includes(((s.midi % 12) + 12) % 12));
   }
 
   /** The built-in detector's own chord event for the target sits at this strike (the strum flag alone only says something was strummed). */
