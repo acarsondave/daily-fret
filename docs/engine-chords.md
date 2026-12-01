@@ -5,8 +5,9 @@ Branch `work/engine-chords`. Vendor: ear-engine `chords-1` (dfcd124), `src/vendo
 ## What runs
 - `src/audio/engineChords.ts`: `EngineChordDetector`, a drop-in for `ChordDetector` (same options, `processFrame`, `setOffset`,
   `setRestrict`, same `ChordEvent`/`LevelEvent`). The built-in detector keeps running underneath for the level meter, noise
-  floor and chroma (so `usePassiveRefine`/signal meter are untouched); only the chord decision and the strum flag come from
-  `ChordVerifier`, with target = the drill's expected chord and pool = `restrictTo`.
+  floor and chroma (so `usePassiveRefine`/signal meter are untouched); only the chord decision comes from
+  `ChordVerifier`; the strum flag (attack rise/level) stays the built-in detector's. The verifier's own strike detector fires on
+  swells inside a ringing chord: first draft used it and Chord Perfect read 14 for 12 in the browser suite, with target = the drill's expected chord and pool = `restrictTo`.
 - Drills set the target: Chord Perfect (each block's chord), One-Minute Changes and Chord Rotation (the *next* chord, once the
   opening chord has been heard; before that there is no target and the built-in events pass through). Onboarding ChordsScreen
   has no target, so it is unchanged.
