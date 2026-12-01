@@ -18,7 +18,7 @@
     "test:offline": "node tests/browser/offline.mjs && node tests/browser/offlineAudio.mjs",
     "test:song": "node tests/browser/songChartMode.mjs",
     "test:awards": "node tests/browser/awards.mjs",
-    "test:chords": "node tests/browser/chordPerfect.mjs",
+    "test:chords": "DF_ENGINE_CHORDS=1 node tests/browser/chordPerfect.mjs && DF_ENGINE_CHORDS=0 node tests/browser/chordPerfect.mjs",
     "test:patterns": "node tests/browser/strumPatterns.mjs"
   },
   "dependencies": {

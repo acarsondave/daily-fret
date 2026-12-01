@@ -21,6 +21,10 @@ import { join } from 'node:path';
 import { chordPerfectTake, changesTake, write, silence, addRoom } from './tone.mjs';
 
 const BASE = process.env.PREVIEW_URL ?? 'http://localhost:5199/';
+// Which chord path the app runs: '1' = ear-engine verifier, '0' = built-in detector, unset = the app default.
+// `npm run test:chords` runs the suite once per setting.
+const ENGINE = process.env.DF_ENGINE_CHORDS;
+console.log(`chord path: ${ENGINE === '1' ? 'engine' : ENGINE === '0' ? 'built-in' : 'app default'}`);
 
 let failures = 0;
 const check = (label, ok, detail) => {
@@ -71,6 +75,7 @@ async function openWithAudio(wav, drill) {
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
+  if (ENGINE === '0' || ENGINE === '1') await page.addInitScript((v) => localStorage.setItem('df.engineChords', v), ENGINE);
   await page.addInitScript(
     (s) => localStorage.setItem('daily-fret-storage', JSON.stringify({
       state: { currentAccountId: 'anonymous', accounts: { anonymous: s } }, version: 0,

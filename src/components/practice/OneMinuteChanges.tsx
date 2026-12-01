@@ -81,7 +81,7 @@ export function OneMinuteChanges({
   const templates = useLearnedTemplates();
   const capo = useCapoOffset();
   const sharedMic = !!detector;
-  const { status, route, error, start, stop, setHandlers } = detector ?? own;
+  const { status, route, error, start, stop, setHandlers, setTarget } = detector ?? own;
 
   // Selectable chords for this drill — the task's comfortable set, falling back
   // to the full list. The initial pair prefers the remembered pair when it fits.
@@ -183,7 +183,10 @@ export function OneMinuteChanges({
     }
     lastChordRef.current = chord;
     // Now that this chord is under the fingers, cue the other one as next to play.
-    setNextCue(chord === from ? to : from);
+    const other = chord === from ? to : from;
+    setNextCue(other);
+    // The engine verifies the chord being waited for; the opening chord is whichever the player plays.
+    setTarget(other);
   };
 
   /**
