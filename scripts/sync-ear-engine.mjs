@@ -33,9 +33,9 @@ const git = (...a) => execFileSync('git', ['-C', dir, ...a], { encoding: 'utf8' 
 const sha = git('rev-parse', `${ref}^{commit}`).trim();
 const show = (p) => git('show', `${sha}:${PKG}/${p}`);
 
-// Closure of files reachable from the modules Daily Fret imports (the browser pieces only: no index.ts, so no
+// Closure of files reachable from the modules Daily Fret imports (the browser pieces only, incl. the chord verifier: no index.ts, so no
 // transcribe/ model code, no wav/resample, no node.ts, no cli.ts). Add an entry here when src/ starts using another module.
-const ENTRIES = ['pitch/tracker.ts', 'checks.ts'];
+const ENTRIES = ['pitch/tracker.ts', 'checks.ts', 'chords/verify.ts'];
 const files = new Map();
 const queue = [...ENTRIES];
 while (queue.length) {

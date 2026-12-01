@@ -107,7 +107,7 @@ export function ChordRotation({
   const templates = useLearnedTemplates();
   const capo = useCapoOffset();
   const sharedMic = !!detector;
-  const { status, route, error, start, stop, setHandlers } = detector ?? own;
+  const { status, route, error, start, stop, setHandlers, setTarget } = detector ?? own;
 
   // The ordered ring to cycle. Falls back to the classic anchor set.
   const ring = rotationRing(config?.chords);
@@ -179,6 +179,7 @@ export function ChordRotation({
       targetIdxRef.current = opened.next;
       setTargetIdx(opened.next);
       setDir(opened.dir);
+      setTarget(ring[opened.next] ?? null);
       return;
     }
 
@@ -196,6 +197,7 @@ export function ChordRotation({
     targetIdxRef.current = moved.next;
     setTargetIdx(moved.next);
     setDir(moved.dir);
+    setTarget(ring[moved.next] ?? null);
   };
 
 

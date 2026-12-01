@@ -106,7 +106,7 @@ export function ChordTrainer({
   const capo = useCapoOffset();
   const passive = usePassiveRefine();
   const sharedMic = !!detector;
-  const { status, route, error, start, stop, setHandlers } = detector ?? own;
+  const { status, route, error, start, stop, setHandlers, setTarget } = detector ?? own;
 
   const duration = config?.durationSec ?? 60;
   const [pool, setPool] = useState<string[]>(() => trainerPool(config?.chords));
@@ -276,6 +276,7 @@ export function ChordTrainer({
     setReps(0);
     setTimeLeft(perChord);
     counterRef.current.begin(poolRef.current[next]);
+    setTarget(poolRef.current[next] ?? null);
     sfx.go();
     diag.mark(`chord-perfect chord: ${target()} (${perChord}s)`);
   };
@@ -315,7 +316,7 @@ export function ChordTrainer({
         // Restricted to the whole pool, not to the one chord on screen: with a
         // single candidate every match wins by default and a wrong shape would
         // score. The neighbours are what make a correct placement mean something.
-        { restrictTo: pool, templates, offset: capo },
+        { restrictTo: pool, target: pool[0], templates, offset: capo },
       );
       if (!live) return;
       diag.mark(`chord-perfect start [${pool.join(', ')}] ${perChord}s each`);

@@ -7,7 +7,7 @@ import { getPreferredMicId, setPreferredMicId } from '../audio/micDevice';
 
 export type DetectorStatus = 'idle' | 'requesting' | 'running' | 'error';
 
-type StartOptions = { restrictTo?: string[]; offset?: number; templates?: LearnedTemplates };
+type StartOptions = { restrictTo?: string[]; target?: string | null; offset?: number; templates?: LearnedTemplates };
 
 // Owns a single ChordCapture instance for a component. Handlers are read
 // through a ref so the latest closures (and component state) are used without
@@ -37,6 +37,7 @@ export function useChordDetector() {
     optionsRef.current = options;
     if (captureRef.current?.running) {
       captureRef.current.setRestrict(options?.restrictTo ?? null);
+      captureRef.current.setTarget(options?.target ?? null);
       setStatus('running');
       return true;
     }
@@ -50,6 +51,7 @@ export function useChordDetector() {
       await capture.start({
         deviceId: getPreferredMicId() ?? undefined,
         restrictTo: options?.restrictTo,
+        target: options?.target,
         offset: options?.offset,
         templates: options?.templates,
         onChord: (e) => handlersRef.current.onChord?.(e),
@@ -95,6 +97,10 @@ export function useChordDetector() {
     captureRef.current?.setRestrict(chords);
   }, []);
 
+  const setTarget = useCallback((chord: string | null) => {
+    captureRef.current?.setTarget(chord);
+  }, []);
+
   const stop = useCallback(async () => {
     const capture = captureRef.current;
     captureRef.current = null;
@@ -110,7 +116,7 @@ export function useChordDetector() {
     };
   }, []);
 
-  return { status, route, error, start, stop, setHandlers, setRestrict, switchDevice };
+  return { status, route, error, start, stop, setHandlers, setRestrict, setTarget, switchDevice };
 }
 
 export type ChordDetectorApi = ReturnType<typeof useChordDetector>;

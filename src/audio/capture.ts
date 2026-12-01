@@ -3,6 +3,8 @@
 // which the tuner shares.
 
 import { ChordDetector, DETECTOR_CONSTANTS, type DetectorHandlers } from './detector';
+import { EngineChordDetector } from './engineChords';
+import { engineChordsOn } from '../lib/engineChords';
 import { MicStream, type MicRouteState } from './micStream';
 import type { LearnedTemplates } from './chords';
 import { diag } from './diagnostics';
@@ -10,6 +12,8 @@ import { diag } from './diagnostics';
 export interface CaptureHandlers extends DetectorHandlers {
   offset?: number;
   restrictTo?: string[];
+  /** The chord the drill is waiting for; lets the engine verify it. Absent = no preference. */
+  target?: string | null;
   templates?: LearnedTemplates; // per-chord learned overrides from calibration
   deviceId?: string; // specific mic to capture from; omitted = system default
   /**
@@ -25,7 +29,7 @@ export interface CaptureHandlers extends DetectorHandlers {
 
 export class ChordCapture {
   private readonly mic = new MicStream();
-  private detector: ChordDetector | null = null;
+  private detector: ChordDetector | EngineChordDetector | null = null;
 
   get running(): boolean {
     return this.mic.running;
@@ -67,7 +71,9 @@ export class ChordCapture {
             : 'calibration: built-in templates',
         );
 
-        this.detector = new ChordDetector({
+        const engine = engineChordsOn();
+        diag.mark(engine ? 'chord path: ear-engine verifier' : 'chord path: built-in detector');
+        const detectorOptions = {
           sampleRate,
           offset: handlers.offset ?? 0,
           restrictTo: handlers.restrictTo,
@@ -75,7 +81,10 @@ export class ChordCapture {
           onChord: handlers.onChord,
           onOnset: handlers.onOnset,
           onLevel: handlers.onLevel,
-        });
+        };
+        this.detector = engine
+          ? new EngineChordDetector({ ...detectorOptions, target: handlers.target })
+          : new ChordDetector(detectorOptions);
       },
       onFrame: (frame) => this.detector?.processFrame(frame),
     });
@@ -89,7 +98,13 @@ export class ChordCapture {
     this.detector?.setRestrict(chords);
   }
 
+  /** Tell the engine which chord the drill now waits for (null: none). A no-op on the built-in detector. */
+  setTarget(chord: string | null): void {
+    if (this.detector instanceof EngineChordDetector) this.detector.setTarget(chord);
+  }
+
   async stop(): Promise<void> {
+    if (this.detector instanceof EngineChordDetector) this.detector.dispose();
     if (this.detector) diag.end();
     this.detector = null;
     await this.mic.stop();

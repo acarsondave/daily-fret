@@ -1,4 +1,4 @@
-// VENDORED from github.com/acarsondave/ear-engine @ 4f3aa7df2cc2. Do not edit: run scripts/sync-ear-engine.mjs.
+// VENDORED from github.com/acarsondave/ear-engine @ dfcd12444a79. Do not edit: run scripts/sync-ear-engine.mjs.
 /** Pure music arithmetic. No DOM, no Node. */
 
 export const A4_MIDI = 69;

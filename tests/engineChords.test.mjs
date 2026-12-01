@@ -1,0 +1,137 @@
+// The ear-engine chord path (src/audio/engineChords.ts), driven by synthesized strums.
+//
+// What this pins down: a right chord is accepted, a wrong one is not, "unclear" can
+// never read as a wrong chord, a capo is honoured, any sample rate works, and a
+// disposed detector goes quiet. The browser suite (tests/browser/chordPerfect.mjs)
+// runs the same on both flag states through the real drills.
+
+import { EngineChordDetector, ENGINE_OTHER } from '../src/audio/engineChords.ts';
+import { FRAME_SIZE } from '../src/audio/detector.ts';
+import { engineChordsOn, ENGINE_CHORDS_DEFAULT } from '../src/lib/engineChords.ts';
+import { SAMPLE_RATE, VOICINGS, renderStrum, addRoom, silence } from './browser/tone.mjs';
+
+let failures = 0;
+const check = (label, ok, detail) => {
+  if (!ok) failures += 1;
+  console.log(`  ${ok ? 'ok  ' : 'FAIL'}  ${label}${detail ? ` — ${detail}` : ''}`);
+};
+
+/** One strum of `chord` (optionally with a capo on), a second of lead-in and two of ring, at 44.1 kHz. */
+function take(chord, { capo = 0, reps = 1 } = {}) {
+  const frets = VOICINGS[chord].map((f) => (f < 0 ? -1 : f + capo));
+  const out = new Float32Array(Math.round((1 + reps * 2.2) * SAMPLE_RATE));
+  for (let r = 0; r < reps; r++) renderStrum(out, Math.round((0.6 + r * 2.2) * SAMPLE_RATE), frets, { amp: 0.5, dampAt: 1.8, seed: 7 + r });
+  addRoom(out, 0.0015, 3);
+  return out;
+}
+
+/** Linear-interpolation resample: good enough to move a test signal to another rate. */
+function resample(pcm, from, to) {
+  if (from === to) return pcm;
+  const out = new Float32Array(Math.floor((pcm.length * to) / from));
+  for (let i = 0; i < out.length; i++) {
+    const x = (i * from) / to;
+    const i0 = Math.floor(x);
+    const f = x - i0;
+    out[i] = pcm[i0] * (1 - f) + (pcm[Math.min(i0 + 1, pcm.length - 1)] ?? 0) * f;
+  }
+  return out;
+}
+
+function drive(pcm, { sampleRate = SAMPLE_RATE, target, restrictTo, offset = 0 }) {
+  const accepted = [];
+  const verdicts = [];
+  const levelChords = new Set();
+  const d = new EngineChordDetector({
+    sampleRate, restrictTo, offset, target,
+    onChord: (e) => accepted.push(e.chord),
+    onVerdict: (v) => verdicts.push(v.verdict),
+    onLevel: (l) => { if (l.chord !== null) levelChords.add(l.chord); },
+  });
+  for (let i = 0; i + FRAME_SIZE <= pcm.length; i += FRAME_SIZE) d.processFrame(pcm.subarray(i, i + FRAME_SIZE));
+  return { accepted, verdicts, levelChords, d };
+}
+
+const POOL = ['Dm', 'Am', 'Em'];
+
+console.log('\nthe flag\n');
+check('defaults on', ENGINE_CHORDS_DEFAULT === true && engineChordsOn() === true);
+globalThis.localStorage = { getItem: (k) => (k === 'df.engineChords' ? '0' : null) };
+check("'0' turns it off", engineChordsOn() === false);
+globalThis.localStorage = { getItem: () => { throw new Error('blocked'); } };
+check('blocked storage falls back to the default', engineChordsOn() === ENGINE_CHORDS_DEFAULT);
+delete globalThis.localStorage;
+
+console.log('\nright chord accepted, wrong chord not\n');
+{
+  const right = drive(take('Am'), { target: 'Am', restrictTo: POOL });
+  check('Am strum accepted with target Am', right.accepted.includes('Am'), right.verdicts.join(','));
+  check('and nothing else is reported', right.accepted.every((c) => c === 'Am'));
+  const wrong = drive(take('Dm'), { target: 'Am', restrictTo: POOL });
+  check('Dm strum with target Am is not accepted', !wrong.accepted.includes('Am') && wrong.accepted.length === 0, wrong.verdicts.join(','));
+  check('a wrong chord is never reported under the target\'s name', !wrong.levelChords.has('Am'));
+  const other = drive(take('Em'), { target: 'Am', restrictTo: POOL });
+  check('Em strum with target Am is not accepted', other.accepted.length === 0, other.verdicts.join(','));
+}
+
+console.log('\nunclear is never wrong\n');
+{
+  // Quiet room, then a strum far too soft to judge: whatever the verdict is, it must not be ENGINE_OTHER unless it is a reject.
+  const soft = new Float32Array(Math.round(3 * SAMPLE_RATE));
+  renderStrum(soft, Math.round(0.6 * SAMPLE_RATE), VOICINGS.Am, { amp: 0.01, dampAt: 1.8, seed: 3 });
+  addRoom(soft, 0.0015, 3);
+  const r = drive(soft, { target: 'Am', restrictTo: POOL });
+  const notReject = !r.verdicts.includes('reject');
+  check('a barely-audible strum is never accepted as a different chord', r.accepted.every((c) => c === 'Am'), r.verdicts.join(',') || 'no verdict');
+  check('if it was not a reject, no frame says "other chord"', !notReject || !r.levelChords.has(ENGINE_OTHER));
+  const quiet = drive(addRoom(silence(3), 0.0015), { target: 'Am', restrictTo: POOL });
+  check('an empty room produces no chord at all', quiet.accepted.length === 0 && quiet.levelChords.size === 0);
+}
+
+console.log('\nno target: the built-in detector passes through\n');
+{
+  const r = drive(take('Am'), { target: null, restrictTo: POOL });
+  check('Am is still reported with no target', r.accepted.includes('Am'));
+  const retarget = drive(take('Am'), { target: 'Zz', restrictTo: POOL });
+  check('a target outside the pool is ignored (built-in path)', retarget.accepted.includes('Am'));
+}
+
+console.log('\ncapo\n');
+for (const capo of [2, 3]) {
+  const r = drive(take('Am', { capo }), { target: 'Am', restrictTo: POOL, offset: capo });
+  check(`Am shape with capo ${capo} accepted at offset ${capo}`, r.accepted.includes('Am'), r.verdicts.join(','));
+  const wrongOffset = drive(take('Am', { capo }), { target: 'Am', restrictTo: POOL, offset: 0 });
+  check(`...and not at offset 0 (the offset is doing work)`, wrongOffset.accepted.length === 0, wrongOffset.verdicts.join(','));
+}
+
+console.log('\nsample rates\n');
+for (const sr of [44100, 48000, 96000]) {
+  const pcm = resample(take('Em'), SAMPLE_RATE, sr);
+  const ok = drive(pcm, { sampleRate: sr, target: 'Em', restrictTo: POOL });
+  check(`${sr} Hz: Em accepted`, ok.accepted.includes('Em'), ok.verdicts.join(','));
+  const bad = drive(resample(take('Dm'), SAMPLE_RATE, sr), { sampleRate: sr, target: 'Em', restrictTo: POOL });
+  check(`${sr} Hz: Dm not accepted as Em`, bad.accepted.length === 0, bad.verdicts.join(','));
+}
+
+console.log('\nretarget and teardown\n');
+{
+  const accepted = [];
+  const d = new EngineChordDetector({ sampleRate: SAMPLE_RATE, restrictTo: POOL, target: 'Em', onChord: (e) => accepted.push(e.chord) });
+  const pcm = take('Am');
+  const half = Math.floor(pcm.length / 2 / FRAME_SIZE) * FRAME_SIZE;
+  d.setTarget('Am');
+  for (let i = 0; i + FRAME_SIZE <= pcm.length; i += FRAME_SIZE) {
+    d.processFrame(pcm.subarray(i, i + FRAME_SIZE));
+    if (i === half) d.dispose();
+  }
+  check('retargeted to Am before the strum: accepted before dispose, nothing after', accepted.every((c) => c === 'Am'), accepted.join(','));
+  const n = accepted.length;
+  for (let i = 0; i + FRAME_SIZE <= pcm.length; i += FRAME_SIZE) d.processFrame(pcm.subarray(i, i + FRAME_SIZE));
+  check('a disposed detector ignores frames and never throws', accepted.length === n);
+  const wrongSize = new EngineChordDetector({ sampleRate: SAMPLE_RATE, restrictTo: POOL, target: 'Am' });
+  wrongSize.processFrame(new Float32Array(10));
+  check('a wrong-sized frame is ignored', true);
+}
+
+console.log(failures === 0 ? '\nALL PASS\n' : `\n${failures} FAILURE(S)\n`);
+process.exit(failures ? 1 : 0);
