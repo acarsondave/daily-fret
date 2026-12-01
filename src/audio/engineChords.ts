@@ -263,7 +263,10 @@ export class EngineChordDetector {
     lv.noiseFloor = l.noiseFloor;
     lv.salience = l.salience;
     lv.chroma = l.chroma;
-    lv.chord = l.chroma === null ? null : this.held;
+    // '?' (a strum that was another chord) only where the built-in detector, restricted to the drill's chords, also matched
+    // something. Rivals outside the drill's pair are in the verifier's pool to keep them from being forced onto the pair, but
+    // they must not read as a matched chord: the signal meter calls "strong signal, nothing matching" an unreadable microphone.
+    lv.chord = l.chroma === null ? null : this.held === ENGINE_OTHER && l.chord === null ? null : this.held;
     // Passive calibration gates on margin: only the built-in detector's own agreement with the target counts, never the engine's.
     lv.margin = lv.chord !== null && lv.chord === this.targetName && l.chord === this.targetName ? l.margin : 0;
     lv.strum = l.strum;
