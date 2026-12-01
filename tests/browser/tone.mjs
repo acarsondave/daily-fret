@@ -147,6 +147,7 @@ export function renderStrum(out, at, frets, opts = {}) {
     // attack, which is precisely what a lift must not look like.
     fadeMs = 0,
     seed = 7,
+    globalCents = 0, // the whole guitar off pitch by this many cents
   } = opts;
   const rand = noise(seed);
   const tail = out.length - at;
@@ -157,7 +158,7 @@ export function renderStrum(out, at, frets, opts = {}) {
   for (let string = 0; string < 6; string++) {
     const fret = frets[string];
     if (fret < 0) continue;
-    const hz = 440 * Math.pow(2, (OPEN[string] + fret - 69) / 12);
+    const hz = 440 * Math.pow(2, (OPEN[string] + fret - 69) / 12 + globalCents / 1200);
     const start = Math.round((string * spreadMs / 1000) * RATE);
     // Wound low strings sustain longer than plain high ones.
     const tau = decay * Math.pow(0.86, string);
