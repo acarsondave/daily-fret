@@ -1,6 +1,6 @@
 # Engine chords (ear-engine ChordVerifier in the Coached chord drills)
 
-Branch `work/engine-chords`. Vendor: ear-engine `chords-1` (dfcd124), `src/vendor/ear-engine/chords/`.
+Branch `work/engine-chords`. Vendor: ear-engine `chords-2` (verifier fixes below; `sync --check` works without EAR_ENGINE_DIR once the tag is on origin), `src/vendor/ear-engine/chords/`.
 
 ## What runs
 - `src/audio/engineChords.ts`: `EngineChordDetector`, a drop-in for `ChordDetector` (same options, `processFrame`, `setOffset`,
@@ -14,8 +14,17 @@ Branch `work/engine-chords`. Vendor: ear-engine `chords-1` (dfcd124), `src/vendo
 - Verdict mapping: accept -> `onChord` + level frames carry the target; reject -> level chord `'?'` (a strum that was something
   else); partial / unclear -> chord `null` ("not yet", never counted as wrong). No new UI: nothing draws `partial`.
 - Capo: `offset` becomes `targetFromName(..., { capo })`; tested at capo 2 and 3 (offset 0 does not accept a capo'd shape).
-- A `source:'sustain'` accept is held 0.2 s and dropped if a strike arrives right behind its window (the verifier's sustain
-  timer can fire just before an undetected strike and judge mostly the old sound; seen in the unit test).
+- Sustain accepts are held 0.2 s and cancelled by a strike right behind their window **inside ear-engine chords-2**
+  (`sustainHoldSec`); the adapter no longer holds them (no double hold). `setTarget` there cancels in-flight checks; the adapter
+  also drops verdicts whose strike began > 0.15 s before the last retarget.
+- Strike accepts reach `onChord` only if the built-in detector saw that strike (strum flag, or its own chord event for the
+  target, within -0.25 s/+0.35 s of the onset). Otherwise parked, dropped after 0.35 s (`phantomDrops`). Without this a
+  restrum-with-lift read as the other chord. Sustain accepts are not gated. An accept that lands before the built-in flag
+  survives it (`heldOnset`), so Chord Perfect with a lift ring at 1 s counts 12/12.
+- Verifier pool = drill chords + A Am C D Dm E Em F G (capo-transposed), so an off-pair chord is not forced onto the pair.
+  The built-in detector keeps the drill's `restrictTo`.
+- **Passive calibration bypass:** the engine's label and confidence never reach calibration. Level `margin` is the built-in
+  detector's, and only while it agrees with the target; otherwise 0. Calibration learns from the built-in path only.
 - Per frame the adapter allocates nothing but what ChordVerifier itself returns; `dispose()` (called from `ChordCapture.stop`)
   drops handlers and verifier.
 
