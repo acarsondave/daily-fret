@@ -156,8 +156,17 @@ export interface LevelEvent {
   strumRise: number;
 }
 
+/** A strum the engine held back because one string looked wrong or unwanted (strings numbered 6 = low E ... 1 = high e). */
+export interface StringHint {
+  chord: string;
+  /** Most confident suspect first. Empty when the engine could not tell which string. */
+  suspects: { string: number; kind: 'wrong-note' | 'extra' | 'missing'; confidence: number }[];
+}
+
 export interface DetectorHandlers {
   onChord?: (ev: ChordEvent) => void;
+  /** Engine only: an almost-right strum (a string is off or rings when it should not). Never fired by the built-in detector. */
+  onHint?: (hint: StringHint) => void;
   onOnset?: (ev: OnsetEvent) => void;
   onLevel?: (ev: LevelEvent) => void;
 }

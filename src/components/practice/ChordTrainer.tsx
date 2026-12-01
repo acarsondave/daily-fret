@@ -24,6 +24,8 @@ import { sfx } from '../../audio/sfx';
 import { diag } from '../../audio/diagnostics';
 import { PlacementCounter } from '../../audio/placement';
 import type { LevelEvent } from '../../audio/detector';
+import { useStringHint } from '../../hooks/useStringHint';
+import { displayedShapes } from '../../lib/stringHint';
 import type { DrillConfig } from '../../types';
 
 const ALL_CHORDS = ['A', 'C', 'D', 'E', 'G', 'Am', 'Dm', 'Em', 'F'];
@@ -106,6 +108,7 @@ export function ChordTrainer({
   const capo = useCapoOffset();
   const passive = usePassiveRefine();
   const sharedMic = !!detector;
+  const { hint, onHint, clearHint } = useStringHint();
   const { status, route, error, start, stop, setHandlers, setTarget } = detector ?? own;
 
   const duration = config?.durationSec ?? 60;
@@ -196,6 +199,7 @@ export function ChordTrainer({
     markHeld(counterRef.current.held);
     if (!counted) return;
     repsRef.current = counterRef.current.count;
+    clearHint();
     setReps(repsRef.current);
     popHero();
     sfx.tick();
@@ -271,6 +275,7 @@ export function ChordTrainer({
     tallyRef.current = [...tallyRef.current, repsRef.current];
     setTally(tallyRef.current);
     slotRef.current = next;
+    clearHint();
     setSlot(next);
     repsRef.current = 0;
     setReps(0);
@@ -307,6 +312,7 @@ export function ChordTrainer({
     if (!blind) {
       const live = await start(
         {
+          onHint,
           onLevel: (ev) => {
             pushSignal(ev);
             onFrame(ev);
@@ -316,7 +322,7 @@ export function ChordTrainer({
         // Restricted to the whole pool, not to the one chord on screen: with a
         // single candidate every match wins by default and a wrong shape would
         // score. The neighbours are what make a correct placement mean something.
-        { restrictTo: pool, target: pool[0], templates, offset: capo },
+        { restrictTo: pool, target: pool[0], templates, offset: capo, shapes: displayedShapes(pool, 'two-finger') },
       );
       if (!live) return;
       diag.mark(`chord-perfect start [${pool.join(', ')}] ${perChord}s each`);
@@ -472,7 +478,9 @@ export function ChordTrainer({
               (the shape turns green under the hand, the count moves), so it
               belongs to the first block a player ever runs on these shapes and
               to no other. Text that survives past first use is furniture. */}
-          {showMotionHint && (
+          {hint && !onTimer ? (
+            <div className="practice-mode is-chord ct-motion-hint ct-string-hint" role="status">{hint}</div>
+          ) : showMotionHint && (
             <div className="practice-mode is-chord ct-motion-hint">
               place · strum · lift off · place again
             </div>

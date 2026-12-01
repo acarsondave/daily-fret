@@ -1,4 +1,4 @@
-// VENDORED from github.com/acarsondave/ear-engine @ 0fc28b57910c. Do not edit: run scripts/sync-ear-engine.mjs.
+// VENDORED from github.com/acarsondave/ear-engine @ acf95591282b. Do not edit: run scripts/sync-ear-engine.mjs.
 /**
  * Harmonic-aware pitch salience for chord verification: a non-negative least-squares fit of a short magnitude
  * spectrum by a dictionary of guitar-note harmonic combs (one atom per semitone, MIDI 36..88) plus two
@@ -36,9 +36,11 @@ export interface SalienceParams {
   tuningCents: number;
   /** Relative frequency tolerance of a partial (detune, string stiffness): atoms get a flat top this wide. */
   tolRel: number;
+  /** Ring-over subtraction: fraction of the magnitude spectrum of the audio just before the strike removed from the post-strike spectrum (0 = off). */
+  ringGamma: number;
 }
 export const DEFAULT_SALIENCE: SalienceParams = {
-  alpha: 0.6, beta: 0.6, power: 0.6, lambda: 0.02, partials: 10, bandLoHz: 70, bandHiHz: 3500, nfft: 4096, tuningCents: 0, tolRel: 0.003,
+  alpha: 0.6, beta: 0.6, power: 0.6, lambda: 0.02, partials: 10, bandLoHz: 70, bandHiHz: 3500, nfft: 4096, tuningCents: 0, tolRel: 0.003, ringGamma: 0,
 };
 
 export interface SalienceResult {
@@ -48,6 +50,10 @@ export interface SalienceResult {
   residual: number;
   /** Share of the fitted energy assigned to the noise atoms (0..1). */
   noiseShare: number;
+  /** The compressed magnitude spectrum that was fitted (bins kLo..kHi of an nfft FFT), for the string-level veto (strings.ts). */
+  spec: Float32Array;
+  /** Window length (samples) the spectrum came from. */
+  winLen: number;
 }
 
 interface Dict {
@@ -66,6 +72,26 @@ function hannKernel(d: number): number {
   return Math.abs(Math.sin(Math.PI * a) / (Math.PI * a * (1 - a * a)));
 }
 
+/** Harmonic-comb atom of a note with fundamental f0 for a window of L samples: sparse bins (relative to kLo) and values. Shared with the string veto (strings.ts). */
+export function noteAtom(p: SalienceParams, fs: number, L: number, kLo: number, kHi: number, f0: number, keep?: (h: number, f: number) => boolean): { bins: Int32Array; vals: Float64Array } {
+  const n = p.nfft, binHz = fs / n;
+  const acc = new Map<number, number>();
+  for (let h = 1; h <= p.partials; h++) {
+    const f = f0 * h;
+    if (f > p.bandHiHz + 100) break;
+    if (keep && !keep(h, f)) continue;
+    const w = Math.pow(h === 1 ? p.beta : 1, p.power) * Math.pow(Math.pow(h, -p.alpha), p.power);
+    const kc = f / binHz;
+    for (let k = Math.max(kLo, Math.floor(kc - 3 * (n / L) - (p.tolRel * f) / binHz)); k <= Math.min(kHi, Math.ceil(kc + 3 * (n / L) + (p.tolRel * f) / binHz)); k++) {
+      const dlt = ((k - kc) * binHz * L) / fs;
+      const kv = hannKernel(Math.max(0, Math.abs(dlt) - (p.tolRel * f * L) / fs));
+      if (kv > 0) acc.set(k - kLo, (acc.get(k - kLo) ?? 0) + w * Math.pow(kv, p.power));
+    }
+  }
+  const ks = [...acc.keys()].sort((a, b) => a - b);
+  return { bins: Int32Array.from(ks), vals: Float64Array.from(ks.map((k) => acc.get(k)!)) };
+}
+
 /** Solves for note activations from a windowed audio segment at one sample rate. Reuses buffers; not re-entrant. */
 export class NoteSalience {
   readonly params: SalienceParams;
@@ -79,6 +105,9 @@ export class NoteSalience {
   private readonly NA = SAL_NOTES + 2;
   private readonly b: Float64Array;
   private readonly c: Float64Array;
+  private readonly pm: Float64Array;
+  private readonly re2: Float64Array;
+  private readonly im2: Float64Array;
   private readonly x: Float64Array;
   private readonly windows = new Map<number, Float64Array>();
 
@@ -93,6 +122,9 @@ export class NoteSalience {
     this.kHi = Math.min(n / 2 - 1, Math.ceil((this.params.bandHiHz * n) / fs));
     this.b = new Float64Array(this.kHi - this.kLo + 1);
     this.c = new Float64Array(this.NA);
+    this.pm = new Float64Array(this.kHi - this.kLo + 1);
+    this.re2 = new Float64Array(n);
+    this.im2 = new Float64Array(n);
     this.x = new Float64Array(this.NA);
   }
 
@@ -115,22 +147,8 @@ export class NoteSalience {
     const bins: Int32Array[] = [], vals: Float64Array[] = [];
     const tune = Math.pow(2, p.tuningCents / 1200);
     for (let i = 0; i < SAL_NOTES; i++) {
-      const f0 = 440 * tune * Math.pow(2, (SAL_MIDI_MIN + i - 69) / 12);
-      const acc = new Map<number, number>();
-      for (let h = 1; h <= p.partials; h++) {
-        const f = f0 * h;
-        if (f > p.bandHiHz + 100) break;
-        const w = Math.pow(h === 1 ? p.beta : 1, p.power) * Math.pow(Math.pow(h, -p.alpha), p.power);
-        const kc = f / binHz;
-        for (let k = Math.max(this.kLo, Math.floor(kc - 3 * (n / L) - (p.tolRel * f) / binHz)); k <= Math.min(this.kHi, Math.ceil(kc + 3 * (n / L) + (p.tolRel * f) / binHz)); k++) {
-          const dlt = ((k - kc) * binHz * L) / fs;
-          const kv = hannKernel(Math.max(0, Math.abs(dlt) - (p.tolRel * f * L) / fs));
-          if (kv > 0) acc.set(k - this.kLo, (acc.get(k - this.kLo) ?? 0) + w * Math.pow(kv, p.power));
-        }
-      }
-      const ks = [...acc.keys()].sort((a, b) => a - b);
-      bins.push(Int32Array.from(ks));
-      vals.push(Float64Array.from(ks.map((k) => acc.get(k)!)));
+      const a = noteAtom(p, fs, L, this.kLo, this.kHi, 440 * tune * Math.pow(2, (SAL_MIDI_MIN + i - 69) / 12));
+      bins.push(a.bins); vals.push(a.vals);
     }
     // noise atoms: flat and 1/f-ish
     const flat = new Float64Array(nb).fill(0.5), tilt = new Float64Array(nb);
@@ -154,8 +172,20 @@ export class NoteSalience {
     return d;
   }
 
+  /** Magnitude spectrum (same normalisation as the fit) of the pre-strike segment into `pm`. */
+  private preSpectrum(pre: ArrayLike<number>): void {
+    const L = pre.length, w = this.hann(L);
+    let gain = 0;
+    for (let i = 0; i < L; i++) { this.re2[i] = pre[i]! * w[i]!; gain += w[i]!; }
+    this.re2.fill(0, L); this.im2.fill(0);
+    this.fft.transform(this.re2, this.im2);
+    for (let k = 0; k < this.pm.length; k++) this.pm[k] = Math.hypot(this.re2[k + this.kLo]!, this.im2[k + this.kLo]!) / gain;
+  }
+
   /** Fit `seg` (any length up to nfft; Hann-windowed internally). */
-  analyze(seg: ArrayLike<number>): SalienceResult {
+  analyze(seg: ArrayLike<number>, pre?: ArrayLike<number> | null): SalienceResult {
+    const gamma = pre && pre.length === seg.length ? this.params.ringGamma : 0;
+    if (gamma > 0) this.preSpectrum(pre!);
     const L = seg.length, n = this.params.nfft, pw = this.params.power;
     const w = this.hann(L);
     let gain = 0;
@@ -167,7 +197,8 @@ export class NoteSalience {
     // magnitude normalised by window gain so one unit = one unit of sinusoid amplitude/2, independent of L
     for (let k = 0; k < nb; k++) {
       const kk = k + this.kLo;
-      const m = Math.hypot(this.re[kk]!, this.im[kk]!) / gain;
+      let m = Math.hypot(this.re[kk]!, this.im[kk]!) / gain;
+      if (gamma > 0) m = Math.max(0, m - gamma * this.pm[k]!);
       const v = Math.pow(m, pw);
       this.b[k] = v; bb += v * v;
     }
@@ -209,6 +240,6 @@ export class NoteSalience {
     }
     for (let a = 0; a < NA; a++) { const e = x[a]! * Math.sqrt(d.diag[a]!); tot += e; if (a >= SAL_NOTES) noise += e; }
     const res = bb > 0 ? Math.max(0, bb - 2 * xc + xgx) / bb : 1;
-    return { act: Float64Array.from(x.subarray(0, SAL_NOTES)), residual: res, noiseShare: tot > 0 ? noise / tot : 1 };
+    return { act: Float64Array.from(x.subarray(0, SAL_NOTES)), residual: res, noiseShare: tot > 0 ? noise / tot : 1, spec: Float32Array.from(this.b), winLen: L };
   }
 }

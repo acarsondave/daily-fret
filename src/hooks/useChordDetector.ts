@@ -2,12 +2,13 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ChordCapture } from '../audio/capture';
 import type { MicRouteState } from '../audio/micStream';
 import type { DetectorHandlers } from '../audio/detector';
+import type { Shapes } from '../audio/engineChords';
 import type { LearnedTemplates } from '../audio/chords';
 import { getPreferredMicId, setPreferredMicId } from '../audio/micDevice';
 
 export type DetectorStatus = 'idle' | 'requesting' | 'running' | 'error';
 
-type StartOptions = { restrictTo?: string[]; target?: string | null; offset?: number; templates?: LearnedTemplates };
+type StartOptions = { restrictTo?: string[]; target?: string | null; offset?: number; templates?: LearnedTemplates; shapes?: Shapes | null };
 
 // Owns a single ChordCapture instance for a component. Handlers are read
 // through a ref so the latest closures (and component state) are used without
@@ -37,6 +38,7 @@ export function useChordDetector() {
     optionsRef.current = options;
     if (captureRef.current?.running) {
       captureRef.current.setRestrict(options?.restrictTo ?? null);
+      captureRef.current.setShapes(options?.shapes ?? null);
       captureRef.current.setTarget(options?.target ?? null);
       setStatus('running');
       return true;
@@ -52,9 +54,11 @@ export function useChordDetector() {
         deviceId: getPreferredMicId() ?? undefined,
         restrictTo: options?.restrictTo,
         target: options?.target,
+        shapes: options?.shapes,
         offset: options?.offset,
         templates: options?.templates,
         onChord: (e) => handlersRef.current.onChord?.(e),
+        onHint: (h) => handlersRef.current.onHint?.(h),
         onOnset: (e) => handlersRef.current.onOnset?.(e),
         onLevel: (e) => handlersRef.current.onLevel?.(e),
         onRouteChange: setRoute,
