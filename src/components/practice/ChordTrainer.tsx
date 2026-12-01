@@ -478,8 +478,10 @@ export function ChordTrainer({
               (the shape turns green under the hand, the count moves), so it
               belongs to the first block a player ever runs on these shapes and
               to no other. Text that survives past first use is furniture. */}
+          {/* Always mounted: a live region that appears together with its text is often not announced. Only its text changes. */}
+          <div className="sr-only" role="status" aria-live="polite" data-testid="string-hint-live">{hint && !onTimer ? hint : ''}</div>
           {hint && !onTimer ? (
-            <div className="practice-mode is-chord ct-motion-hint ct-string-hint" role="status">{hint}</div>
+            <div className="practice-mode is-chord ct-motion-hint ct-string-hint" aria-hidden="true">{hint}</div>
           ) : showMotionHint && (
             <div className="practice-mode is-chord ct-motion-hint">
               place · strum · lift off · place again

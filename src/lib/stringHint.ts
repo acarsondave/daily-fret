@@ -13,10 +13,14 @@ export const HINT_SHOW_MS = 2600;
 
 export function stringHintText(h: StringHint): string {
   const top = h.suspects[0];
-  if (!top || top.confidence < HINT_NAME_AT) return 'Almost · check your strings';
-  const name = STRING_NAMES[top.string];
+  const name = top && top.confidence >= HINT_NAME_AT ? STRING_NAMES[top.string] : undefined;
+  if (h.accepted) {
+    // Counted anyway: the player has hit the same fault repeatedly. Say what to fix, not that they failed.
+    if (!name) return 'Got it · check your strings next time';
+    return top!.kind === 'extra' ? `Got it · next time mute the ${name} string` : `Got it · next time check the ${name} string`;
+  }
   if (!name) return 'Almost · check your strings';
-  return top.kind === 'extra' ? `Almost · mute the ${name} string` : `Almost · check the ${name} string`;
+  return top!.kind === 'extra' ? `Almost · mute the ${name} string` : `Almost · check the ${name} string`;
 }
 
 /** The fret shapes a drill DISPLAYS for these chords, for the engine to verify exactly. Chords with no diagram are left out (any voicing). */

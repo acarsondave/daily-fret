@@ -371,7 +371,9 @@ export function ChordRotation({
         <div className="drill-cue">
           {/* The ring with the chord to play *next* lit, so a lit name always reads
               as "play this now" through the whole rotation. */}
-          {hint && !onTimer && <div className="practice-mode is-chord ct-motion-hint ct-string-hint" role="status">{hint}</div>}
+          {/* Always mounted: a live region that appears together with its text is often not announced. Only its text changes. */}
+          <div className="sr-only" role="status" aria-live="polite" data-testid="string-hint-live">{hint && !onTimer ? hint : ''}</div>
+          {hint && !onTimer && <div className="practice-mode is-chord ct-motion-hint ct-string-hint" aria-hidden="true">{hint}</div>}
           <div className="rot-ring rot-ring-live">
             {ring.map((c, i) => (
               <Fragment key={`${c}-${i}`}>

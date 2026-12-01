@@ -1,4 +1,4 @@
-// VENDORED from github.com/acarsondave/ear-engine @ acf95591282b. Do not edit: run scripts/sync-ear-engine.mjs.
+// VENDORED from github.com/acarsondave/ear-engine @ f64af191c0ab. Do not edit: run scripts/sync-ear-engine.mjs.
 /** Strum detection + evidence extraction (samples -> StrumEvidence). Split from verify.ts so the bench can fingerprint evidence-producing code. See verify.ts for the pipeline overview. */
 import { FFT } from '../pitch/fft';
 import { DfChroma } from './chroma';
@@ -293,7 +293,7 @@ export class StrumListener {
       if (p0 >= 0 && this.n - p0 < this.ring.length && !p.sustain) { pre = new Float32Array(L); for (let i = 0; i < L; i++) pre[i] = this.at(p0 + i); }
     }
     const r = this.sal.analyze(seg, pre);
-    return { ...base, windowSec: L / this.fsInt, act: r.act, spec: r.spec, specL: r.winLen, chroma: this.dfc.analyze(seg), residual: r.residual, noiseShare: r.noiseShare, snrDb, weak: snrDb < o.minSnrDb };
+    return { ...base, windowSec: L / this.fsInt, act: r.act, spec: r.spec, specL: r.winLen, chroma: this.dfc.analyze(seg, r.tuneCents), residual: r.residual, noiseShare: r.noiseShare, snrDb, weak: snrDb < o.minSnrDb };
   }
 }
 
