@@ -161,6 +161,8 @@ export interface StringHint {
   chord: string;
   /** Most confident suspect first. Empty when the engine could not tell which string. */
   suspects: { string: number; kind: 'wrong-note' | 'extra' | 'missing'; confidence: number }[];
+  /** The strum was counted anyway (the same fault, repeated: the player is stuck on it). The hint then reads "Got it · ...". */
+  accepted?: boolean;
 }
 
 export interface DetectorHandlers {

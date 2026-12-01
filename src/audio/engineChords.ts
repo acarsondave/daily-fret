@@ -41,7 +41,7 @@
 // targets are built with that transposition (targetFromName's `capo`).
 
 import { ChordVerifier, type VerifyEvent, type StrumVerdict } from '../vendor/ear-engine/chords/verify';
-import { targetFromName, type ChordTarget } from '../vendor/ear-engine/chords/voicings';
+import { targetFromName, voicingFromFrets, type ChordTarget } from '../vendor/ear-engine/chords/voicings';
 import { ChordDetector, FRAME_SIZE, type ChordEvent, type DetectorOptions, type LevelEvent, type StringHint } from './detector';
 import { diag } from './diagnostics';
 
@@ -60,6 +60,8 @@ export interface EngineChordOptions extends DetectorOptions {
   onVerdict?: (v: EngineVerdict) => void;
   /** Displayed fret shapes to verify exactly (quality drills). Absent/null = any voicing, string veto off. */
   shapes?: Shapes | null;
+  /** Held-back strums of one chord (same reason, no clean accept between) before the next is accepted with a "Got it" hint. Default STUCK_AFTER (3). */
+  stuckAfter?: number;
 }
 
 /** A verdict about a strike this far from the built-in strum flag still belongs to that strum (the flag and the verdict trail the strike by different amounts). */
@@ -76,6 +78,18 @@ const strumFits = (strumAt: number, onset: number): boolean => strumAt >= onset 
  * the later event is held back until the gap has passed instead of being swallowed, which cost one count per such pair.
  */
 const MIN_EMIT_GAP_SEC = 0.14;
+/** The same chord held back this many times in a row (no clean accept between), for the same reason, is accepted from then on (with the hint kept). */
+export const STUCK_AFTER = 3;
+export const STUCK_AFTER_ROTATION = 2;
+/**
+ * A wrong-string suspect that is a note of the PREVIOUS accepted chord still ringing (an open string it left sounding, or a fretted note one
+ * fret from this chord's) is not a fault of the new strum when the new strike follows the old one this closely: a fluent changer's old
+ * chord has not died yet. 1.3 s covers a rotation at 0.75-1.0 s per chord; slower plays get the full check.
+ */
+export const RING_OVER_SEC = 1.3;
+/** Two verdicts whose strikes are closer than this are the same strum. */
+const SAME_STRUM_SEC = 0.4;
+type Hold = { e: Extract<VerifyEvent, { type: 'verdict' }>; wrongString: boolean; ringOver?: boolean };
 /** Standard open chords: always in the verifier's pool as rivals, so an off-pool chord is not forced onto the drill's pair. */
 export const STANDARD_CHORDS = ['A', 'Am', 'C', 'D', 'Dm', 'E', 'Em', 'F', 'G'];
 
@@ -87,7 +101,7 @@ export function engineTarget(name: string, capo: number): ChordTarget {
 
 /** Pool target with the displayed voicing, for the chord the drill waits for. The fifth is not optional here: the shape names every string. */
 export function shapeTarget(name: string, capo: number, frets: readonly number[]): ChordTarget {
-  return targetFromName(name, { capo, frets });
+  return targetFromName(name, { capo, frets, alternates: true });
 }
 
 /** String names for hints, 6 = low E ... 1 = high e (what a player calls them). */
@@ -104,8 +118,10 @@ export class EngineChordDetector {
   private verifier: ChordVerifier | null = null;
   private disposed = false;
   private shapes: Shapes | null;
+  private readonly stuckAfter: number;
   private shapesKey: string;
-  private pendingHint: { hint: StringHint; onset: number } | null = null;
+  private pendingHold: Hold | null = null; // a held-back strike waiting for the built-in detector to confirm there was a strum
+  private readonly stuck = new Map<string, { n: number; onset: number }>(); // consecutive held-back strums per chord + reason (see holdBack)
 
   private held: string | null = null; // chord label carried on level frames
   private streamSec = 0;
@@ -113,6 +129,7 @@ export class EngineChordDetector {
   private queuedChord: { chord: string; confidence: number } | null = null; // an accept held back by MIN_EMIT_GAP_SEC
   private heldOnset = -Infinity; // strike onset (stream s) of the verdict that set `held`
   private lastAccepted: string | null = null; // the chord of the last accept; survives setTarget
+  private lastAcceptOnset = -Infinity; // strike onset (stream s) of that accept
   private parked: Extract<VerifyEvent, { type: 'verdict' }> | null = null; // strike accept waiting for a built-in strum
   private retargetAt = -Infinity;
   private legacyChordName: string | null = null; // newest chord label the built-in detector emitted, and when (stream s)
@@ -130,6 +147,9 @@ export class EngineChordDetector {
     this.offset = opts.offset ?? 0;
     this.restrictTo = opts.restrictTo && opts.restrictTo.length ? opts.restrictTo : null;
     this.targetName = opts.target ?? null;
+    // A drill that starts without a target (Chord Rotation: the target follows the player round the ring) meets each chord about once per
+    // lap, so counting three on one chord would take most of a session: it escapes after two.
+    this.stuckAfter = opts.stuckAfter ?? (opts.target == null ? STUCK_AFTER_ROTATION : STUCK_AFTER);
     this.shapes = opts.shapes ?? null;
     this.shapesKey = JSON.stringify(this.shapes);
     this.legacy = new ChordDetector({
@@ -148,6 +168,7 @@ export class EngineChordDetector {
   private rebuild(): void {
     this.verifier = null;
     this.pool = [];
+    this.stuck.clear();
     if (!this.restrictTo) return;
     try {
       const names = [...new Set([...this.restrictTo, ...STANDARD_CHORDS])];
@@ -186,7 +207,7 @@ export class EngineChordDetector {
   }
 
   private resetHold(): void {
-    this.pendingHint = null;
+    this.pendingHold = null;
     this.queuedChord = null;
     this.held = null;
     this.heldOnset = -Infinity;
@@ -232,8 +253,8 @@ export class EngineChordDetector {
         this.parked = null;
         this.phantomDrops++;
       }
-      const ph = this.pendingHint;
-      if (ph && this.streamSec > ph.onset + PARK_SEC) this.pendingHint = null;
+      const ph = this.pendingHold;
+      if (ph && this.streamSec > ph.e.onsetTime + PARK_SEC) this.pendingHold = null;
     }
     this.legacy.processFrame(frame);
   }
@@ -258,22 +279,85 @@ export class EngineChordDetector {
       }
       this.accept(e);
     } else if (current) {
-      if (e.verdict === 'partial' && e.reason === 'wrong-string') this.hint(e);
+      const wrongString = e.verdict === 'partial' && e.reason === 'wrong-string';
+      if (wrongString && e.source === 'strike' && this.ringingOver(e)) {
+        this.deliver({ ...e, verdict: 'accept', reason: 'ok' });
+        return;
+      }
       this.heldOnset = e.onsetTime;
       // reject is the only verdict that means "that was something else"; partial and unclear are "not yet".
       this.held = e.verdict === 'reject' ? ENGINE_OTHER : null;
+      // After the held label is set: a held-back strum the stuck rule accepts overrides it.
+      if (e.source === 'strike' && !wrongString && e.reason !== 'too-quiet' && e.reason !== 'too-short' && this.followsClosely(e)) {
+        // Voicing mode counts the previous chord's still-ringing notes against the new one. Inside the ring-over window the built-in
+        // detector's agreement (it reads pitch classes, so it is not fooled) is enough.
+        this.holdBack({ e, wrongString, ringOver: true });
+      } else if (e.source === 'strike' && (wrongString || this.legacyAgreesTarget(e))) this.holdBack({ e, wrongString });
     }
   }
 
-  /** An almost-right strum: tell the drill which string, once the built-in detector agrees a strum happened. */
-  private hint(e: Extract<VerifyEvent, { type: 'verdict' }>): void {
-    if (!this.handlers.onHint) return;
+  /**
+   * A strum the engine did not accept although it is (or may be) the target: a 'wrong-string' partial, or a partial/reject while the
+   * built-in detector reads the target. Waits for the built-in detector to confirm there was a strum, then either hints ("Almost · ...")
+   * or, once the same chord has been held back for the same reason STUCK_AFTER times with no accept between, ACCEPTS it and keeps the
+   * hint on screen ("Got it · ..."): a player who cannot clear a ringing string must not be stuck forever. The accept stays on for that
+   * chord and reason until the chord is accepted cleanly (or the drill is rebuilt).
+   */
+  private holdBack(h: Hold): void {
+    if (this.builtInAgrees(h.e) && (h.wrongString || this.legacyAgreesTarget(h.e))) this.confirmHold(h);
+    else this.pendingHold = h;
+  }
+
+  private confirmHold(h: Hold): void {
+    this.pendingHold = null;
+    const e = h.e;
+    if (h.ringOver) {
+      this.accept({ ...e, verdict: 'accept', reason: 'ok' }, true);
+      return;
+    }
+    const sig = h.wrongString ? 'wrong-string' : 'silent';
+    const key = `${e.target}|${sig}`;
+    const st = this.stuck.get(key) ?? { n: 0, onset: -Infinity };
+    if (e.onsetTime - st.onset > SAME_STRUM_SEC) st.n++; // a second verdict for the same strike is not another strum
+    st.onset = e.onsetTime;
+    this.stuck.set(key, st);
+    const hint = this.hintFor(e);
+    if (st.n >= this.stuckAfter) {
+      hint.accepted = true;
+      this.accept({ ...e, verdict: 'accept', reason: 'ok' }, true);
+      this.handlers.onHint?.(hint);
+    } else if (h.wrongString) {
+      this.handlers.onHint?.(hint);
+    }
+  }
+
+  private hintFor(e: Extract<VerifyEvent, { type: 'verdict' }>): StringHint {
     const suspects = (e.suspectStrings ?? [])
       .filter((s) => s.string >= 0)
       .map((s) => ({ string: 6 - s.string, kind: s.kind, confidence: s.confidence }));
-    const hint: StringHint = { chord: e.target, suspects };
-    if (this.builtInAgrees(e)) this.handlers.onHint(hint);
-    else this.pendingHint = { hint, onset: e.onsetTime };
+    return { chord: e.target, suspects };
+  }
+
+  /** Every hard suspect of this strum is a note the previous accepted chord left ringing, and the strike follows that chord closely. */
+  /** A strike that follows a different accepted chord within RING_OVER_SEC, so that chord may still be sounding. */
+  private followsClosely(e: Extract<VerifyEvent, { type: 'verdict' }>): boolean {
+    const prev = this.lastAccepted;
+    return !!prev && prev !== e.target && !!this.shapes?.[prev] && e.onsetTime > this.lastAcceptOnset && e.onsetTime - this.lastAcceptOnset <= RING_OVER_SEC;
+  }
+
+  private ringingOver(e: Extract<VerifyEvent, { type: 'verdict' }>): boolean {
+    const prev = this.lastAccepted;
+    if (!prev || prev === e.target || !this.shapes?.[prev] || e.onsetTime - this.lastAcceptOnset > RING_OVER_SEC || e.onsetTime <= this.lastAcceptOnset) return false;
+    let ringing: number[];
+    try { ringing = voicingFromFrets(this.shapes[prev]!, this.offset); } catch { return false; }
+    const sus = e.suspectStrings ?? [];
+    if (!sus.length) return false;
+    return sus.every((s) => (s.kind === 'extra' ? ringing.includes(s.midi) : s.kind === 'wrong-note' && s.altMidi !== undefined && ringing.includes(s.altMidi)));
+  }
+
+  /** The built-in detector's own chord event for the target sits at this strike (the strum flag alone only says something was strummed). */
+  private legacyAgreesTarget(e: Extract<VerifyEvent, { type: 'verdict' }>): boolean {
+    return this.legacyChordName === e.target && this.legacyChordAt >= e.onsetTime - STRIKE_SLACK_SEC && this.legacyChordAt <= e.onsetTime + PARK_SEC;
   }
 
   /** The built-in detector saw this strike: a strum flag near its onset, or its own chord event for the target (it can emit one with no flag). */
@@ -282,9 +366,12 @@ export class EngineChordDetector {
     return this.legacyChordName === e.target && this.legacyChordAt >= e.onsetTime - STRIKE_SLACK_SEC && this.legacyChordAt <= e.onsetTime + PARK_SEC;
   }
 
-  private accept(e: Extract<VerifyEvent, { type: 'verdict' }>): void {
+  private accept(e: Extract<VerifyEvent, { type: 'verdict' }>, forgiven = false): void {
+    // A clean accept clears the chord's held-back count; an accept granted by the stuck rule keeps it (the escape stays on).
+    if (!forgiven) for (const k of [...this.stuck.keys()]) if (k.startsWith(e.target + '|')) this.stuck.delete(k);
     this.held = e.target;
     this.lastAccepted = e.target;
+    this.lastAcceptOnset = e.onsetTime;
     this.heldOnset = e.onsetTime;
     this.emit({ chord: e.target, confidence: e.confidence });
   }
@@ -306,6 +393,8 @@ export class EngineChordDetector {
     }
     this.legacyChordName = e.chord;
     this.legacyChordAt = this.streamSec;
+    const ph = this.pendingHold;
+    if (ph && this.builtInAgrees(ph.e) && (ph.wrongString || this.legacyAgreesTarget(ph.e))) this.confirmHold(ph);
     const pk = this.parked;
     if (pk && this.builtInAgrees(pk)) {
       this.parked = null;
@@ -324,10 +413,11 @@ export class EngineChordDetector {
       // A fresh strum is a fresh question: whatever was held belongs to the one before. A verdict that arrived ahead of the
       // flag (its strike began within the slack of this strum) is this strum's own answer and stays.
       this.lastStrumAt = this.streamSec;
-      const ph = this.pendingHint;
+      const ph = this.pendingHold;
       if (ph) {
-        this.pendingHint = null;
-        if (strumFits(this.streamSec, ph.onset)) this.handlers.onHint?.(ph.hint);
+        this.pendingHold = null;
+        if (strumFits(this.streamSec, ph.e.onsetTime) && (ph.wrongString || this.legacyAgreesTarget(ph.e))) this.confirmHold(ph);
+        else if (!ph.wrongString && strumFits(this.streamSec, ph.e.onsetTime)) this.pendingHold = ph; // wait for the built-in chord event
       }
       if (this.heldOnset < this.streamSec - STRIKE_SLACK_SEC) {
         this.held = null;
