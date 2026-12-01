@@ -1,4 +1,4 @@
-// VENDORED from github.com/acarsondave/ear-engine @ f64af191c0ab. Do not edit: run scripts/sync-ear-engine.mjs.
+// VENDORED from github.com/acarsondave/ear-engine @ 6e8d4545b5e0. Do not edit: run scripts/sync-ear-engine.mjs.
 /**
  * Daily Fret-style chroma (ported from its Chromagram, browser-safe): log-compressed magnitude spectrum of a Hamming-windowed
  * segment zero-padded to 8192 points, then per pitch class the peak magnitude around its fundamental and 2nd harmonic over
