@@ -1,4 +1,4 @@
-// VENDORED from github.com/acarsondave/ear-engine @ f64af191c0ab. Do not edit: run scripts/sync-ear-engine.mjs.
+// VENDORED from github.com/acarsondave/ear-engine @ 6e8d4545b5e0. Do not edit: run scripts/sync-ear-engine.mjs.
 import type { AbstainReason, PitchFrame } from '../events';
 import { hzToMidi } from '../music';
 import { FFT, nextPow2 } from './fft';

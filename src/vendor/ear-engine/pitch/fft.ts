@@ -1,4 +1,4 @@
-// VENDORED from github.com/acarsondave/ear-engine @ f64af191c0ab. Do not edit: run scripts/sync-ear-engine.mjs.
+// VENDORED from github.com/acarsondave/ear-engine @ 6e8d4545b5e0. Do not edit: run scripts/sync-ear-engine.mjs.
 /**
  * In-place radix-2 complex FFT with precomputed twiddles and bit-reversal table.
  * No allocation after construction. Size must be a power of two.
