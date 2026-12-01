@@ -21,7 +21,7 @@ if (existsSync(dir + '/.git')) {
   check('--check passes at the pinned ref', byTag.status === 0, byTag.stdout.trim());
   const bySha = run(vendor.sha);
   check('--check passes when the same commit is named by sha instead of tag (compares the resolved sha)', bySha.status === 0, bySha.stdout.trim());
-  const other = run('realtime-2');
+  const other = run(vendor.sha + '~1'); // the previous engine commit: chords exist there too, but the bytes differ
   check('--check fails against a different commit', other.status === 1 && /DRIFT/.test(other.stdout), other.stdout.trim().slice(0, 80));
 } else console.log('  skip  no local ear-engine checkout at ' + dir);
 
