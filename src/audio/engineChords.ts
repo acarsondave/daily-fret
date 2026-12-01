@@ -9,8 +9,8 @@
 //   accept  -> onChord({chord: target}); level frames carry chord = target until the next strike. A STRIKE accept only
 //              counts once the built-in detector has flagged a strum at that moment (see "phantom strikes" below)
 //   reject  -> level frames carry ENGINE_OTHER ('some other chord': never the target, never a real name)
-//   partial -> not accepted yet (chord null). Only exists with per-string voicings; the pool uses any-voicing targets,
-//              so it is recorded for diagnostics and never drawn
+//   partial -> not accepted yet (chord null). Only exists with per-string voicings (the StringVeto: reason 'wrong-string'), i.e.
+//              when the drill passes `shapes`; then it also raises onHint (which string looks wrong), once per strum
 //   unclear -> not heard yet (chord null). NEVER becomes ENGINE_OTHER, so it can never count against the player
 // With no target (a drill that takes whichever chord opens), the original detector's chord events pass through.
 //
@@ -25,6 +25,11 @@
 // strike accept is parked until a built-in strum lands within STRIKE_SLACK_SEC of its onset and dropped PARK_SEC after the
 // onset if none does. A 'sustain' accept (a chord ringing with no strike seen) is not gated.
 //
+// Shapes (quality drills): Chord Perfect and Chord Rotation pass the fret shapes they DISPLAY (capo-aware through the offset), so the
+// verifier checks that exact voicing and can veto a strum with a wrong or unwanted string. One-Minute Changes (a speed drill) passes
+// none: any voicing of the chord counts and the veto is off (it costs ~5 points of accept on fast, sloppy changes and a change
+// that is a little off is still a change). The pool's rivals are always any-voicing.
+//
 // Verifier pool: the target's rivals are the drill's chords PLUS the standard open chords (A Am C D Dm E Em F G), capo-transposed.
 // With only the drill's two chords, any third chord (Em played in an Am/C drill) is forced into one of the two. The built-in
 // detector keeps the drill's own restrictTo.
@@ -37,7 +42,7 @@
 
 import { ChordVerifier, type VerifyEvent, type StrumVerdict } from '../vendor/ear-engine/chords/verify';
 import { targetFromName, type ChordTarget } from '../vendor/ear-engine/chords/voicings';
-import { ChordDetector, FRAME_SIZE, type ChordEvent, type DetectorOptions, type LevelEvent } from './detector';
+import { ChordDetector, FRAME_SIZE, type ChordEvent, type DetectorOptions, type LevelEvent, type StringHint } from './detector';
 import { diag } from './diagnostics';
 
 /** The level-event chord label for "a strum landed and it was not the target". Not a chord name. */
@@ -45,11 +50,16 @@ export const ENGINE_OTHER = '?';
 
 export type EngineVerdict = StrumVerdict & { target: string };
 
+/** Fret shapes by chord name, low E first, -1 = muted (the drill's displayed shapes; see data/chordShapes). */
+export type Shapes = Readonly<Record<string, readonly number[]>>;
+
 export interface EngineChordOptions extends DetectorOptions {
   /** The chord the drill is waiting for. Null/absent = the original detector's chord events pass through. */
   target?: string | null;
-  /** Every verdict, for diagnostics or a hint. Not required for counting. */
+  /** Every verdict, for diagnostics. Not required for counting. */
   onVerdict?: (v: EngineVerdict) => void;
+  /** Displayed fret shapes to verify exactly (quality drills). Absent/null = any voicing, string veto off. */
+  shapes?: Shapes | null;
 }
 
 /** A verdict about a strike this far from the built-in strum flag still belongs to that strum (the flag and the verdict trail the strike by different amounts). */
@@ -69,6 +79,14 @@ export function engineTarget(name: string, capo: number): ChordTarget {
   return t.pcs.length > 2 ? { ...t, optionalPcs: [t.pcs[2]!] } : t;
 }
 
+/** Pool target with the displayed voicing, for the chord the drill waits for. The fifth is not optional here: the shape names every string. */
+export function shapeTarget(name: string, capo: number, frets: readonly number[]): ChordTarget {
+  return targetFromName(name, { capo, frets });
+}
+
+/** String names for hints, 6 = low E ... 1 = high e (what a player calls them). */
+export const STRING_NAMES: Readonly<Record<number, string>> = { 6: 'low E', 5: 'A', 4: 'D', 3: 'G', 2: 'B', 1: 'high e' };
+
 export class EngineChordDetector {
   private readonly legacy: ChordDetector;
   private readonly sampleRate: number;
@@ -79,6 +97,9 @@ export class EngineChordDetector {
   private pool: ChordTarget[] = [];
   private verifier: ChordVerifier | null = null;
   private disposed = false;
+  private shapes: Shapes | null;
+  private shapesKey: string;
+  private pendingHint: { hint: StringHint; onset: number } | null = null;
 
   private held: string | null = null; // chord label carried on level frames
   private streamSec = 0;
@@ -100,6 +121,8 @@ export class EngineChordDetector {
     this.offset = opts.offset ?? 0;
     this.restrictTo = opts.restrictTo && opts.restrictTo.length ? opts.restrictTo : null;
     this.targetName = opts.target ?? null;
+    this.shapes = opts.shapes ?? null;
+    this.shapesKey = JSON.stringify(this.shapes);
     this.legacy = new ChordDetector({
       ...opts,
       onChord: (e) => this.legacyChord(e),
@@ -129,13 +152,32 @@ export class EngineChordDetector {
     if (this.targetName && !this.restrictTo.includes(this.targetName)) this.targetName = null;
     this.verifier = new ChordVerifier({
       sampleRate: this.sampleRate,
-      target: this.pool.find((t) => t.name === this.targetName),
+      target: this.targetFor(this.targetName),
       pool: this.pool,
+      // Without displayed shapes there is no voicing for the veto to check; say so rather than lean on the target shape.
+      ...(this.shapes ? {} : { stringVeto: false as const }),
     });
     this.resetHold();
   }
 
+  /** The verifier's target for a chord: the displayed shape when the drill gave one, else the pool's any-voicing target. */
+  private targetFor(name: string | null): ChordTarget | undefined {
+    if (!name) return undefined;
+    const frets = this.shapes?.[name];
+    return frets ? shapeTarget(name, this.offset, frets) : this.pool.find((t) => t.name === name);
+  }
+
+  /** Displayed shapes of the drill (null: any voicing, veto off). Call before setTarget; rebuilds the verifier only when they changed. */
+  setShapes(shapes: Shapes | null): void {
+    const key = JSON.stringify(shapes ?? null);
+    if (key === this.shapesKey) return;
+    this.shapes = shapes;
+    this.shapesKey = key;
+    this.rebuild();
+  }
+
   private resetHold(): void {
+    this.pendingHint = null;
     this.held = null;
     this.heldOnset = -Infinity;
     this.parked = null;
@@ -161,7 +203,7 @@ export class EngineChordDetector {
   /** The drill moved on (or has no preference: null). Anything in flight was aimed at the old chord and is dropped. */
   setTarget(name: string | null): void {
     this.targetName = name && this.restrictTo?.includes(name) && this.pool.some((t) => t.name === name) ? name : null;
-    this.verifier?.setTarget(this.pool.find((t) => t.name === this.targetName) ?? null);
+    this.verifier?.setTarget(this.targetFor(this.targetName) ?? null);
     this.retargetAt = this.streamSec;
     this.resetHold();
   }
@@ -179,6 +221,8 @@ export class EngineChordDetector {
         this.parked = null;
         this.phantomDrops++;
       }
+      const ph = this.pendingHint;
+      if (ph && this.streamSec > ph.onset + PARK_SEC) this.pendingHint = null;
     }
     this.legacy.processFrame(frame);
   }
@@ -203,10 +247,22 @@ export class EngineChordDetector {
       }
       this.accept(e);
     } else if (current) {
+      if (e.verdict === 'partial' && e.reason === 'wrong-string') this.hint(e);
       this.heldOnset = e.onsetTime;
       // reject is the only verdict that means "that was something else"; partial and unclear are "not yet".
       this.held = e.verdict === 'reject' ? ENGINE_OTHER : null;
     }
+  }
+
+  /** An almost-right strum: tell the drill which string, once the built-in detector agrees a strum happened. */
+  private hint(e: Extract<VerifyEvent, { type: 'verdict' }>): void {
+    if (!this.handlers.onHint) return;
+    const suspects = (e.suspectStrings ?? [])
+      .filter((s) => s.string >= 0)
+      .map((s) => ({ string: 6 - s.string, kind: s.kind, confidence: s.confidence }));
+    const hint: StringHint = { chord: e.target, suspects };
+    if (this.builtInAgrees(e)) this.handlers.onHint(hint);
+    else this.pendingHint = { hint, onset: e.onsetTime };
   }
 
   /** The built-in detector saw this strike: a strum flag near its onset, or its own chord event for the target (it can emit one with no flag). */
@@ -246,6 +302,11 @@ export class EngineChordDetector {
       // A fresh strum is a fresh question: whatever was held belongs to the one before. A verdict that arrived ahead of the
       // flag (its strike began within the slack of this strum) is this strum's own answer and stays.
       this.lastStrumAt = this.streamSec;
+      const ph = this.pendingHint;
+      if (ph) {
+        this.pendingHint = null;
+        if (strumFits(this.streamSec, ph.onset)) this.handlers.onHint?.(ph.hint);
+      }
       if (this.heldOnset < this.streamSec - STRIKE_SLACK_SEC) {
         this.held = null;
         this.heldOnset = -Infinity;

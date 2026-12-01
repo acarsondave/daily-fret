@@ -1,4 +1,4 @@
-// VENDORED from github.com/acarsondave/ear-engine @ 0fc28b57910c. Do not edit: run scripts/sync-ear-engine.mjs.
+// VENDORED from github.com/acarsondave/ear-engine @ acf95591282b. Do not edit: run scripts/sync-ear-engine.mjs.
 /**
  * Guitar voicings and chord spelling for the verifier. Pure, browser-safe.
  *
@@ -70,6 +70,10 @@ export interface ChordTarget {
   root: number;
   /** Sounding string pitches (MIDI), low to high. Absent = any voicing. */
   voicing?: number[];
+  /** String index (0 = low E ... 5 = high E) of each `voicing` entry, same order; set by targetFromName. Lets the verdict name the suspect string. */
+  strings?: number[];
+  /** Capo fret the voicing was built with (open-string pitches of strings the shape leaves silent are STANDARD_TUNING + capo). */
+  capo?: number;
   /** Pitch classes the player may legitimately omit (e.g. the fifth). */
   optionalPcs?: number[];
 }
@@ -80,6 +84,10 @@ export function targetFromName(name: string, opts: { capo?: number; anyVoicing?:
   const frets = opts.frets ?? GUITAR_SHAPES[name];
   const capo = opts.capo ?? 0;
   const t: ChordTarget = { name, pcs: sp.pcs.map((p) => (p + capo) % 12), root: (sp.root + capo) % 12 };
-  if (frets && !opts.anyVoicing) t.voicing = voicingFromFrets(frets, capo);
+  if (frets && !opts.anyVoicing) {
+    t.voicing = voicingFromFrets(frets, capo);
+    t.strings = frets.map((f, i) => (f >= 0 ? i : -1)).filter((i) => i >= 0);
+    t.capo = capo;
+  }
   return t;
 }

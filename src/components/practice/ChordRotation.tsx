@@ -19,6 +19,8 @@ import { useMicLoss, useSignalMeter } from './signalQuality';
 import { useUnheardShare } from './runSignal';
 import { sfx } from '../../audio/sfx';
 import { diag } from '../../audio/diagnostics';
+import { useStringHint } from '../../hooks/useStringHint';
+import { displayedShapes } from '../../lib/stringHint';
 import type { DrillConfig } from '../../types';
 
 const AUTO_ADVANCE_SECONDS = 5;
@@ -107,6 +109,7 @@ export function ChordRotation({
   const templates = useLearnedTemplates();
   const capo = useCapoOffset();
   const sharedMic = !!detector;
+  const { hint, onHint, clearHint } = useStringHint();
   const { status, route, error, start, stop, setHandlers, setTarget } = detector ?? own;
 
   // The ordered ring to cycle. Falls back to the classic anchor set.
@@ -261,10 +264,11 @@ export function ChordRotation({
     if (!blind) {
       const live = await start(
         {
-          onChord: (ev) => handleChord(ev.chord),
+          onChord: (ev) => { clearHint(); handleChord(ev.chord); },
+          onHint,
           onLevel: (ev) => pushSignal(ev),
         },
-        { restrictTo: ring, templates, offset: capo },
+        { restrictTo: ring, templates, offset: capo, shapes: displayedShapes(ring) },
       );
       if (!live) return;
       diag.mark(`rotation start ${ring.join('>')} (${duration}s)`);
@@ -367,6 +371,7 @@ export function ChordRotation({
         <div className="drill-cue">
           {/* The ring with the chord to play *next* lit, so a lit name always reads
               as "play this now" through the whole rotation. */}
+          {hint && !onTimer && <div className="practice-mode is-chord ct-motion-hint ct-string-hint" role="status">{hint}</div>}
           <div className="rot-ring rot-ring-live">
             {ring.map((c, i) => (
               <Fragment key={`${c}-${i}`}>

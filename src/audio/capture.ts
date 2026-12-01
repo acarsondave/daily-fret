@@ -3,7 +3,7 @@
 // which the tuner shares.
 
 import { ChordDetector, DETECTOR_CONSTANTS, type DetectorHandlers } from './detector';
-import { EngineChordDetector } from './engineChords';
+import { EngineChordDetector, type Shapes } from './engineChords';
 import { engineChordsOn } from '../lib/engineChords';
 import { MicStream, type MicRouteState } from './micStream';
 import type { LearnedTemplates } from './chords';
@@ -14,6 +14,11 @@ export interface CaptureHandlers extends DetectorHandlers {
   restrictTo?: string[];
   /** The chord the drill is waiting for; lets the engine verify it. Absent = no preference. */
   target?: string | null;
+  /**
+   * Fret shapes (low E first, -1 muted) the drill DISPLAYS, by chord name. With one, the engine checks that exact voicing and
+   * names a wrong or unwanted string; a chord with no entry (or no map at all) is accepted in any voicing. Speed drills pass none.
+   */
+  shapes?: Shapes | null;
   templates?: LearnedTemplates; // per-chord learned overrides from calibration
   deviceId?: string; // specific mic to capture from; omitted = system default
   /**
@@ -81,9 +86,10 @@ export class ChordCapture {
           onChord: handlers.onChord,
           onOnset: handlers.onOnset,
           onLevel: handlers.onLevel,
+          onHint: handlers.onHint,
         };
         this.detector = engine
-          ? new EngineChordDetector({ ...detectorOptions, target: handlers.target })
+          ? new EngineChordDetector({ ...detectorOptions, target: handlers.target, shapes: handlers.shapes })
           : new ChordDetector(detectorOptions);
       },
       onFrame: (frame) => this.detector?.processFrame(frame),
@@ -96,6 +102,11 @@ export class ChordCapture {
 
   setRestrict(chords: string[] | null): void {
     this.detector?.setRestrict(chords);
+  }
+
+  /** The shapes the drill displays (null: any voicing). Set before setTarget. A no-op on the built-in detector. */
+  setShapes(shapes: Shapes | null): void {
+    if (this.detector instanceof EngineChordDetector) this.detector.setShapes(shapes);
   }
 
   /** Tell the engine which chord the drill now waits for (null: none). A no-op on the built-in detector. */
