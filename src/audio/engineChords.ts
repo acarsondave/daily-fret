@@ -13,8 +13,11 @@
 //   unclear -> not heard yet (chord null). NEVER becomes ENGINE_OTHER, so it can never count against the player
 // With no target (a drill that takes whichever chord opens), the original detector's chord events pass through.
 //
-// The original ChordDetector keeps running underneath: it owns the level meter, the noise floor and the chroma
-// that passive calibration feeds on. Only the chord decision and the strum flag come from the engine.
+// The original ChordDetector keeps running underneath: it owns the level meter, the noise floor, the chroma that passive
+// calibration feeds on, and the STRUM flag (with its attack rise and level) that the placement counter's double-count
+// protections were tuned on. The verifier's own strike detector fires on swells inside a ringing chord (a lift that
+// leaves open strings sounding made Chord Perfect read 14 for 12 in the browser suite), so only the chord decision
+// comes from the engine; a placement still needs a strum the built-in detector agrees is one.
 //
 // Capo: the same offset as ChordDetector. The sounding chord is the shape transposed up by the capo fret, so the
 // targets are built with that transposition (targetFromName's `capo`).
@@ -36,8 +39,8 @@ export interface EngineChordOptions extends DetectorOptions {
   onVerdict?: (v: EngineVerdict) => void;
 }
 
-// Frames of RMS remembered so a strum event (which arrives ~0.12-0.28 s after the strike) can report how hard it hit.
-const RECENT_FRAMES = 16;
+/** A verdict about a strike this far before the built-in strum flag still belongs to that strum (flag lags the strike). */
+const STRIKE_SLACK_SEC = 0.25;
 /**
  * A 'sustain' accept (a chord ringing with no strike seen) is held this long, in stream seconds, before it counts.
  * The verifier's sustain check runs on a timer and can land a few milliseconds before a strike that it has not yet
@@ -67,13 +70,9 @@ export class EngineChordDetector {
 
   private held: string | null = null; // chord label carried on level frames
   private heldConfidence = 0;
-  private strumPending = false;
   private streamSec = 0;
   private pendingSustain: Extract<VerifyEvent, { type: 'verdict' }> | null = null;
-  private strumRms = 0;
-  private lastStrumAt = -Infinity; // stream seconds of the newest strike seen
-  private readonly recent = new Float32Array(RECENT_FRAMES);
-  private recentHead = 0;
+  private lastStrumAt = -Infinity; // stream seconds of the newest strum the built-in detector flagged
   private readonly level: LevelEvent = {
     rms: 0, noiseFloor: 0, salience: 0, chroma: null, chord: null, margin: 0, strum: false, strumRms: 0, strumRise: 0,
   };
@@ -121,7 +120,6 @@ export class EngineChordDetector {
   private resetHold(): void {
     this.held = null;
     this.heldConfidence = 0;
-    this.strumPending = false;
     this.pendingSustain = null;
   }
 
@@ -150,10 +148,6 @@ export class EngineChordDetector {
   /** Feed exactly one mono block of samples (FRAME_SIZE, like ChordDetector). */
   processFrame(frame: Float32Array): void {
     if (this.disposed || frame.length !== FRAME_SIZE) return;
-    let sumSq = 0;
-    for (let i = 0; i < frame.length; i++) sumSq += frame[i]! * frame[i]!;
-    this.recent[this.recentHead] = Math.sqrt(sumSq / frame.length);
-    this.recentHead = (this.recentHead + 1) % RECENT_FRAMES;
     this.streamSec += frame.length / this.sampleRate;
 
     if (this.verifier) {
@@ -170,15 +164,7 @@ export class EngineChordDetector {
 
   private onEvent(e: VerifyEvent): void {
     if (e.type === 'strum') {
-      this.lastStrumAt = e.time;
       if (this.pendingSustain && e.time >= this.pendingSustain.time - SUSTAIN_CANCEL_SEC) this.pendingSustain = null;
-      this.strumPending = true;
-      let peak = 0;
-      for (let i = 0; i < RECENT_FRAMES; i++) if (this.recent[i]! > peak) peak = this.recent[i]!;
-      this.strumRms = peak;
-      // A fresh strike is a fresh question: whatever was held belongs to the one before.
-      this.held = null;
-      this.heldConfidence = 0;
       return;
     }
     // A verdict aimed at a chord the drill has already moved on from says nothing about the one it waits for now.
@@ -193,7 +179,7 @@ export class EngineChordDetector {
   private deliver(e: Extract<VerifyEvent, { type: 'verdict' }>): void {
     if (e.target !== this.targetName) return;
     this.handlers.onVerdict?.(e);
-    const current = e.source === 'sustain' || e.onsetTime >= this.lastStrumAt - 1e-6;
+    const current = e.source === 'sustain' || e.onsetTime >= this.lastStrumAt - STRIKE_SLACK_SEC;
     if (e.verdict === 'accept') {
       if (current) {
         this.held = e.target;
@@ -218,6 +204,12 @@ export class EngineChordDetector {
       out(l);
       return;
     }
+    if (l.strum) {
+      // A fresh strum is a fresh question: whatever was held belongs to the one before.
+      this.lastStrumAt = this.streamSec;
+      this.held = null;
+      this.heldConfidence = 0;
+    }
     const lv = this.level;
     lv.rms = l.rms;
     lv.noiseFloor = l.noiseFloor;
@@ -225,10 +217,9 @@ export class EngineChordDetector {
     lv.chroma = l.chroma;
     lv.chord = l.chroma === null ? null : this.held;
     lv.margin = lv.chord !== null && lv.chord === this.targetName ? this.heldConfidence : 0;
-    lv.strum = this.strumPending;
-    lv.strumRms = this.strumPending ? this.strumRms : 0;
-    lv.strumRise = 0;
-    this.strumPending = false;
+    lv.strum = l.strum;
+    lv.strumRms = l.strumRms;
+    lv.strumRise = l.strumRise;
     out(lv);
   }
 
