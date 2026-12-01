@@ -5,7 +5,6 @@
   "license": "Apache-2.0",
   "files": [
     "checks.ts",
-    "chords/chords.ts",
     "chords/chroma.ts",
     "chords/salience.ts",
     "chords/verify-model.ts",

@@ -1,0 +1,42 @@
+# Engine chords (ear-engine ChordVerifier in the Coached chord drills)
+
+Branch `work/engine-chords`. Vendor: ear-engine `chords-1` (dfcd124), `src/vendor/ear-engine/chords/`.
+
+## What runs
+- `src/audio/engineChords.ts`: `EngineChordDetector`, a drop-in for `ChordDetector` (same options, `processFrame`, `setOffset`,
+  `setRestrict`, same `ChordEvent`/`LevelEvent`). The built-in detector keeps running underneath for the level meter, noise
+  floor and chroma (so `usePassiveRefine`/signal meter are untouched); only the chord decision and the strum flag come from
+  `ChordVerifier`, with target = the drill's expected chord and pool = `restrictTo`.
+- Drills set the target: Chord Perfect (each block's chord), One-Minute Changes and Chord Rotation (the *next* chord, once the
+  opening chord has been heard; before that there is no target and the built-in events pass through). Onboarding ChordsScreen
+  has no target, so it is unchanged.
+- Verdict mapping: accept -> `onChord` + level frames carry the target; reject -> level chord `'?'` (a strum that was something
+  else); partial / unclear -> chord `null` ("not yet", never counted as wrong). No new UI: nothing draws `partial`.
+- Capo: `offset` becomes `targetFromName(..., { capo })`; tested at capo 2 and 3 (offset 0 does not accept a capo'd shape).
+- A `source:'sustain'` accept is held 0.2 s and dropped if a strike arrives right behind its window (the verifier's sustain
+  timer can fire just before an undetected strike and judge mostly the old sound; seen in the unit test).
+- Per frame the adapter allocates nothing but what ChordVerifier itself returns; `dispose()` (called from `ChordCapture.stop`)
+  drops handlers and verifier.
+
+## Flag
+`src/lib/engineChords.ts`: `ENGINE_CHORDS_DEFAULT = true`; `localStorage['df.engineChords'] = '0'|'1'` overrides.
+Rollback = set the default false (or the key to '0'). Chosen at mic-start, logged in the diagnostics export
+('chord path: ...').
+
+## OR-fusion decision: engine only
+Tested headlessly (ear-engine bench, DF 9-chord pool, leave-one-player-out GuitarSet, DF detector *uncalibrated*; script kept
+out of the repo): accept if either path accepts.
+
+| set | accept engine / DF / OR | false-accept (wrong targets) engine / DF / OR |
+|---|---|---|
+| pure strums (n=244) | 0.975 / 0.885 / 0.988 | 0.0041 / 0.0092 / **0.0128** |
+| all incl. comping (n=505) | 0.695 / 0.703 / 0.820 | 0.0173 / 0.0304 / **0.0421** |
+
+(pooled numbers; per-player means in the bench are 0.962 vs 0.860 pure.) OR stays under 0.015 only on pure strums and
+triples FA on comping (per-player up to 0.056). Rule was "<= 0.015", so: no fusion. Limitation: DF was measured uncalibrated;
+a per-guitar-calibrated DF was not measurable on that data.
+
+## Known limits
+- `partial` and per-string `missing/weak` are unused (weak P/R 0.42/0.65).
+- Comping/all set accept is 0.68-0.70 for both paths; no gain there, only fewer false accepts.
+- `unclear` strums just don't count; a player on a very quiet guitar sees "not heard yet".
