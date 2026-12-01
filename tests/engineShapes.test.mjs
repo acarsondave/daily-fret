@@ -78,7 +78,7 @@ try {
     const sh = displayedShapes(POOL, 'two-finger');
     const wrong = [...shown('C')]; wrong[2] += 1; // D string fretted one too high
     const w = perfect('C', wrong, { shapes: sh });
-    check('a wrong fret is held back with a hint (the stuck rule lets it through only after 3: see P1a)', w.n <= 10 && w.hints.length >= 8, `passed ${w.n}/12, ${w.hints.length} hints`);
+    check('a wrong fret is held back with a hint (never let through by the stuck rule)', w.n <= 3 && w.hints.length >= 8, `passed ${w.n}/12, ${w.hints.length} hints`);
     const extra = [...shown('C')]; extra[0] = 0; // low E rings open under C (Am with it is a listed alternative grip)
     const x = perfect('C', extra, { shapes: sh });
     check('an extra low string is held back with a hint', x.n <= 10 && x.hints.length >= 8, `passed ${x.n}/12, ${x.hints.length} hints`);
@@ -142,7 +142,7 @@ try {
     check('re-strumming one chord is never a change (0 transitions)', restrum === 0, `${restrum} transitions`);
   }
 
-  console.log('m6 P1a: a learner stuck on the same fault is let through after 3 held-back strums (hint stays)');
+  console.log('m6 P1a: a learner stuck on the same fault is let through after 3 held-back strums when the fault is a ringing chord tone (hint stays)');
   {
     const sh = displayedShapes(ALL, 'two-finger');
     const INV = { C: [0, 3, 2, 0, 1, 0], D: [-1, 0, 0, 2, 3, 2], Dm: [-1, 0, 0, 2, 3, 1] };
@@ -153,7 +153,7 @@ try {
     }
     const wrong = [...shown('C')]; wrong[2] += 1;
     const w = perfect('C', wrong, { shapes: displayedShapes(POOL, 'two-finger') });
-    check('a wrong FRET (not a ringing chord tone) still escapes only after 3 held-back strums', w.n >= 8 && w.n <= 10, `${w.n}/12`);
+    check('a wrong FRET (not a ringing chord tone) is never let through by the stuck rule', w.n <= 3 && w.hints.length >= 8, `${w.n}/12`);
     check("'Got it' copy names the string and says next time", stringHintText({ chord: 'C', accepted: true, suspects: [{ string: 6, kind: 'extra', confidence: 0.95 }] }) === 'Got it · next time mute the low E string'
       && stringHintText({ chord: 'C', accepted: true, suspects: [] }) === 'Got it · check your strings next time');
   }
@@ -172,7 +172,7 @@ try {
     const rg = perfect('G', [3, X, 0, 0, 3, 3], { pool: ['G', 'C', 'D', 'Em', 'Am'], shapes: rot });
     check('Rotation (full G shown) accepts 3x0033 too', rg.n >= 11 && rg.hints.length === 0, `${rg.n}/12`);
     const bad = perfect('G', [3, 2, 0, 0, 0, 4], { pool: ALL, shapes: sh });
-    check('a wrong fret on a G string is still not an alternative (hinted, escapes only after 3)', bad.n <= 10 && bad.hints.length >= 6, `${bad.n}/12`);
+    check('a wrong fret on a G string is still not an alternative (hinted, never let through)', bad.n <= 3 && bad.hints.length >= 6, `${bad.n}/12`);
   }
 
   console.log('m6 P2a: whole-guitar detune (tuning tolerance)');
