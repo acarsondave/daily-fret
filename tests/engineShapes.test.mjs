@@ -214,6 +214,32 @@ try {
     const stuck = run((c) => (c === 'C' ? [0, 3, 2, 0, 1, 0] : getChordShape(c).frets), 1.5, 25);
     check('rotation with C bass ringing: >= 2/3 of changes still count', stuck.changes >= 16, `${stuck.changes}/24, ${stuck.hints.length} hints`);
   }
+
+  console.log('m7 P0: Chord Rotation never credits a wrong (parallel / off-ring) chord');
+  {
+    const run = (ring, bad, wrong, repSec = 1.0, strums = 17) => {
+      const shapes = displayedShapes(ring);
+      const order = []; { let i = 0, d = 1; order.push(ring[0]); while (order.length < strums) { let n = i + d; if (n >= ring.length || n < 0) { d = -d; n = i + d; } i = n; order.push(ring[i]); } }
+      const badIdx = new Set(order.map((c, i) => (c === bad ? i : -1)).filter((i) => i >= 0));
+      const out = new Float32Array(Math.ceil((0.4 + order.length * repSec + 1.2) * SAMPLE_RATE));
+      order.forEach((c, r) => renderStrum(out, Math.round((0.4 + r * repSec) * SAMPLE_RATE), (c === bad ? getChordShape(wrong).frets : getChordShape(c).frets), { amp: 0.5, dampAt: Math.min(0.9, repSec - 0.1), seed: 7 + r }));
+      addRoom(out, 0.0015, 7);
+      let last = '', idx = 0, dir = 1, credits = 0, det;
+      const step = () => { let n = idx + dir; if (n >= ring.length || n < 0) { dir = -dir; n = idx + dir; } idx = n; det.setTarget(ring[idx]); };
+      det = new EngineChordDetector({ sampleRate: SAMPLE_RATE, restrictTo: ring, offset: 0, target: null, shapes, onChord: (e) => {
+        if (last === '') { const at = ring.indexOf(e.chord); if (at < 0) return; last = e.chord; idx = at; dir = at >= ring.length - 1 ? -1 : 1; step(); return; }
+        if (e.chord !== ring[idx]) return;
+        if (badIdx.has(Math.floor((now - T0 - 450) / (repSec * 1000)))) credits++;
+        last = e.chord; step();
+      } });
+      feed(det, out);
+      return { credits, bad: badIdx.size };
+    };
+    for (const [ring, bad, wrong] of [[['C', 'G', 'Am', 'F'], 'Am', 'A'], [['G', 'C', 'D', 'Em'], 'D', 'Dm'], [['G', 'C', 'D', 'Em'], 'Em', 'E'], [['D', 'A', 'E'], 'D', 'G'], [['C', 'G', 'Am', 'F'], 'F', 'Dm']]) {
+      const r = run(ring, bad, wrong);
+      check(`ring ${ring.join('')}: ${wrong} played for ${bad} earns 0 changes`, r.credits === 0, `${r.credits}/${r.bad} credited`);
+    }
+  }
 } finally {
   Date.now = realNow;
 }

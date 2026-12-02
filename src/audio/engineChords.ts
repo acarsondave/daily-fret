@@ -287,8 +287,9 @@ export class EngineChordDetector {
       this.heldOnset = e.onsetTime;
       // reject is the only verdict that means "that was something else"; partial and unclear are "not yet".
       this.held = e.verdict === 'reject' ? ENGINE_OTHER : null;
-      // After the held label is set: a held-back strum the stuck rule accepts overrides it.
-      if (e.source === 'strike' && !wrongString && e.reason !== 'too-quiet' && e.reason !== 'too-short' && this.followsClosely(e)) {
+      // After the held label is set: a held-back strum the stuck rule accepts overrides it. A 'reject' never takes the ring-over path: the
+      // ring-restricted built-in detector maps an off-ring chord (A for Am, Dm for D) onto the nearest ring chord, so its agreement proves nothing.
+      if (e.source === 'strike' && !wrongString && e.verdict !== 'reject' && e.reason !== 'too-quiet' && e.reason !== 'too-short' && this.followsClosely(e)) {
         // Voicing mode counts the previous chord's still-ringing notes against the new one. Inside the ring-over window the built-in
         // detector's agreement (it reads pitch classes, so it is not fooled) is enough.
         this.holdBack({ e, wrongString, ringOver: true });
@@ -347,7 +348,6 @@ export class EngineChordDetector {
     return { chord: e.target, suspects };
   }
 
-  /** Every hard suspect of this strum is a note the previous accepted chord left ringing, and the strike follows that chord closely. */
   /** A strike that follows a different accepted chord within RING_OVER_SEC, so that chord may still be sounding. */
   private followsClosely(e: Extract<VerifyEvent, { type: 'verdict' }>): boolean {
     const prev = this.lastAccepted;
