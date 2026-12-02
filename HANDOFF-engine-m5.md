@@ -1,13 +1,10 @@
-> NEXT, after m5 lands: owner brief at /root/.hermes/state/keeper/daily-fret/OWNER-BRIEF-2026-12-01-repos-readme-seo.md (repo cleanup, READMEs, SEO, footer link). Read it before you report back to the owner.
+> NEXT, after the engine is perfected: owner brief /root/.hermes/state/keeper/daily-fret/OWNER-BRIEF-2026-12-01-repos-readme-seo.md (repo cleanup, READMEs, SEO, footer link), then the UI rebuild. Read before reporting to the owner.
 
-# Engine m6 in Daily Fret (branch work/engine-m5, NOT pushed/merged)
+# Engine m7 in Daily Fret (branch work/engine-m5, NOT pushed/merged)
 
-Vendored ear-engine chords-3 (= m6 6e8d454, pushed) via sync-ear-engine.mjs; `sync-ear-engine.mjs chords-3 --check` OK.
-- Drills pass the DISPLAYED shapes (displayedShapes, capo via offset): string veto on. Wrong string -> no accept + "Almost · ..." hint.
-- m6 fixes: tuning search (+-30 c all chords); alt grips (ALTERNATE_SHAPES: G 320003 3x0003 320033 3x0033, C x32010 332010, D xx0232 200232,
-  A x02220 002220, Am x02210 002210); stuck rule (src/audio/engineChords.ts holdBack/confirmHold: 3 held-back strums of a ringing chord tone,
-  2 in Rotation -> accepted, hint "Got it · next time mute the low E string"; wrong fret / wrong chord never); Rotation ring-over (RING_OVER_SEC 1.3 s);
-  always-mounted sr-only role=status live region (ChordTrainer, ChordRotation).
-- One-Minute Changes passes no shapes -> any voicing, veto off (stuck rule inactive).
-- Tests: tests/engineShapes.test.mjs (run via `npm test`; plain node fails on extensionless imports). Harnesses: ~/.hermes/cache/scratch/{m5review,df-m5}.
-Open: one-fret errors on high e / two lowest strings are weak (wrong-fret pass 14.9%, exp3); inversion with open E under D/Dm is (correctly) not forgiven; quick-corpus accept -0.9 pt vs m5; strumTiming/chordPerfect flag-0/xp timing flake under load.
+Vendors ear-engine chords-3 (6e8d454); `sync-ear-engine.mjs chords-3 --check` OK. No ear-engine change in m7.
+- Drills pass DISPLAYED shapes (string veto on; wrong string -> no accept + "Almost" hint). One-Minute Changes: no shapes, veto + stuck rule off.
+- m6: tuning search, ALTERNATE_SHAPES, stuck rule (3 held-back strums; 2 in Rotation), Rotation ring-over 1.3 s, sr-only live region. Detail: docs/engine-chords.md.
+- m7 (commits 6500382, f20c346, a8a4cc5): ring-over never accepts a `reject` (P0, tests in engineShapes); ring-over wrong-note only on previous shape's open strings (P1); `stuckAfter` explicit from ChordRotation; live region re-announces repeated hints.
+- Tests: `npm test` (plain node fails on extensionless imports). Harnesses: ~/.hermes/cache/scratch/{m6review,m7}.
+Open (P2, measured and left): weak string 97-101 vs main 106, nylon sloppy 95 vs 98 (Em 1/6): accepting `unclear/ambiguous` fixes part but lifts confusable credit (Dmaj7 2->8/12). Inversion-with-open-bass shortfall untested here. Flake under load: strumTiming/chordPerfect.
