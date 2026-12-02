@@ -313,7 +313,7 @@ console.log('\nreused detector: a chord still ringing across Again is not re-emi
         feedC(d, buf.subarray(cut, playAt));
         const pre = seen.filter((c) => c === a || c === b);
         feedC(d, buf.subarray(playAt));
-        check(`${kind} ${a}<->${b}: the ringing ${b} is not emitted before the first strum, and no extra change`, pre.length === 0 && n <= 5, `pre-strum ${pre.join(',') || '-'}, ${n}/5 changes`);
+        check(`${kind} ${a}<->${b}: the ringing ${b} is not emitted before the first strum, and no extra change`, pre.length === 0 && n >= 4 && n <= 5, `pre-strum ${pre.join(',') || '-'}, ${n}/5 changes`);
       }
     }
   } finally {
