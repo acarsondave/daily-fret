@@ -324,7 +324,8 @@ export class EngineChordDetector {
   }
 
   private recordVerdict(e: Extract<VerifyEvent, { type: 'verdict' }>, escape?: 'stuck' | 'ringover', dropped?: 'other-target' | 'pre-retarget' | 'phantom'): void {
-    this.lastVerdictAt = this.streamSec;
+    // Only a real strike the engine could read counts as proof of a working mic: sustain re-checks fire on steady fan/hum noise.
+    if (e.source === 'strike' && e.verdict !== 'unclear' && dropped !== 'phantom') this.lastVerdictAt = this.streamSec;
     diag.verdict({ target: e.target, verdict: e.verdict, reason: e.reason, confidence: e.confidence, latencySec: e.latencySec, source: e.source, suspects: e.suspectStrings, missing: e.missing, escape, dropped });
   }
 
