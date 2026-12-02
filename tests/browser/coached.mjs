@@ -71,7 +71,7 @@ write(`${DIR}/quiet.wav`, [
 ]);
 
 /** Seed the account, silence the coach so the count-in is a fixed three seconds. */
-async function launch(account, { audio = null } = {}) {
+async function launch(account, { audio = null, engine = null } = {}) {
   const args = [
     '--use-fake-ui-for-media-stream',
     '--use-fake-device-for-media-stream',
@@ -84,6 +84,7 @@ async function launch(account, { audio = null } = {}) {
     permissions: ['microphone'],
   });
   const page = await ctx.newPage();
+  if (engine === '0' || engine === '1') await page.addInitScript((v) => localStorage.setItem('df.engineChords', v), engine);
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e).slice(0, 200)));
 
@@ -287,7 +288,9 @@ const unheardAccount = () => ({
 
 console.log('\nA run taken through a microphone that could not hear it is not filed\n');
 {
-  const { browser, page, errors } = await launch(unheardAccount(), { audio: 'unreadable.wav' });
+  // Built-in detector only: "strong signal, nothing recognised" is the reading `unreadable` names. With the ear engine on, the
+  // engine's verdicts on that same D take prove the microphone is being read (see the next block).
+  const { browser, page, errors } = await launch(unheardAccount(), { audio: 'unreadable.wav', engine: '0' });
   await openCoached(page);
   await page.waitForSelector('.om-ring-live', { timeout: 30000 });
   await page.waitForSelector('.om-results', { timeout: 60000 });
@@ -317,6 +320,24 @@ console.log('\nA run taken through a microphone that could not hear it is not fi
   check('and no run was appended to its history either',
     !!log && (log.drillRuns?.['pair:Am|Em'] === undefined),
     JSON.stringify(log?.drillRuns));
+  check('no page errors', errors.length === 0, errors.join(' | '));
+  await browser.close();
+}
+
+console.log('\nA working microphone is never unreadable: engine verdicts are evidence the signal is being read\n');
+{
+  // The same take with the ear engine on. It rejects the D strums (wrong chord for an Am/Em drill) with confidence: the mic
+  // is working, the player is wrong, so the run is a bad run and is filed (owner's session: 'unreadable for 97%' with engine verdicts throughout).
+  const { browser, page, errors } = await launch(unheardAccount(), { audio: 'unreadable.wav', engine: '1' });
+  await openCoached(page);
+  await page.waitForSelector('.om-ring-live', { timeout: 30000 });
+  await page.waitForSelector('.om-results', { timeout: 60000 });
+  check('the ring keeps it as a result', (await page.locator('.om-ring.is-unfiled').count()) === 0);
+  await page.waitForSelector('.coach-rest-ring, .coach-summary-list', { timeout: 40000 });
+  await page.waitForTimeout(500);
+  const log = await todayLog(page);
+  console.log('    today:', JSON.stringify(log?.drillResults));
+  check('and the day records it', typeof log?.drillResults?.['pair:Am|Em'] === 'number', JSON.stringify(log?.drillResults));
   check('no page errors', errors.length === 0, errors.join(' | '));
   await browser.close();
 }
