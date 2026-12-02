@@ -133,5 +133,49 @@ console.log('\nretarget and teardown\n');
   check('a wrong-sized frame is ignored', true);
 }
 
+console.log('\nreused detector: the verifier is rebuilt mid-stream (coached session, drill after drill)\n');
+{
+  /** `reps` strums of `chord`, 2 s apart, one second of lead-in. */
+  const strums = (chord, reps) => {
+    const out = new Float32Array(Math.round((1 + reps * 2) * SAMPLE_RATE));
+    for (let r = 0; r < reps; r++) renderStrum(out, Math.round((0.6 + r * 2) * SAMPLE_RATE), VOICINGS[chord], { amp: 0.5, dampAt: 1.6, seed: 31 + r });
+    addRoom(out, 0.0015, 5);
+    return out;
+  };
+  const feed = (d, pcm) => { for (let i = 0; i + FRAME_SIZE <= pcm.length; i += FRAME_SIZE) d.processFrame(pcm.subarray(i, i + FRAME_SIZE)); };
+  for (const order of ['restrict-first', 'target-first']) {
+    const accepted = [];
+    const d = new EngineChordDetector({ sampleRate: SAMPLE_RATE, restrictTo: ['A'], target: 'A', onChord: (e) => accepted.push(e.chord) });
+    feed(d, strums('A', 10)); // ~20 s: the streamSec is far past 0 when the next drill arrives
+    const a = accepted.filter((c) => c === 'A').length;
+    check(`${order}: A drill counts`, a >= 5, `${a} accepts`);
+    accepted.length = 0;
+    if (order === 'restrict-first') { d.setRestrict(['G', 'C']); d.setTarget('G'); } else { d.setTarget('G'); d.setRestrict(['G', 'C']); }
+    feed(d, strums('G', 10));
+    const g = accepted.filter((c) => c === 'G').length;
+    check(`${order}: the next drill (G) still counts after the rebuild`, g >= 5, `${g} accepts, accepted ${accepted.join(',')}`);
+  }
+}
+
+console.log('\ndiagnostics: verdict records\n');
+{
+  const { diag } = await import('../src/audio/diagnostics.ts');
+  diag.start({ label: 't', sampleRate: SAMPLE_RATE, restrictTo: ['G', 'C'], constants: {} });
+  const d = new EngineChordDetector({ sampleRate: SAMPLE_RATE, restrictTo: ['G', 'C'], target: 'G', onChord: () => {} });
+  const pcm = take('G');
+  for (let i = 0; i + FRAME_SIZE <= pcm.length; i += FRAME_SIZE) d.processFrame(pcm.subarray(i, i + FRAME_SIZE));
+  d.setTarget('C');
+  d.setOffset(2);
+  const s = diag.peek();
+  check('verdicts are recorded', s.verdicts.length > 0, JSON.stringify(s.verdicts[0]));
+  const v = s.verdicts[0];
+  check('a record has every field', v.length === s.verdictFields.length && v[1] === 'G' && ['accept', 'partial', 'reject', 'unclear'].includes(v[2]));
+  check('capo change is marked', s.marks.some((m) => m.label.startsWith('capo/offset 0 -> 2')));
+  check('build is stamped', typeof s.build === 'string' && s.build.length > 0);
+  console.log('  example verdict record:', JSON.stringify(v));
+  console.log('  example accept record:', JSON.stringify(s.verdicts.find((x) => x[2] === 'accept') ?? null));
+  console.log('  fields:', JSON.stringify(s.verdictFields));
+}
+
 console.log(failures === 0 ? '\nALL PASS\n' : `\n${failures} FAILURE(S)\n`);
 process.exit(failures ? 1 : 0);

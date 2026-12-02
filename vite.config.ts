@@ -1,9 +1,18 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
+import { execSync } from 'node:child_process'
+import { readFileSync } from 'node:fs'
+
+// Stamped into diagnostics exports so a report says which build produced it.
+const gitSha = (() => {
+  try { return execSync('git rev-parse --short HEAD', { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim() } catch { return 'nogit' }
+})()
+const appBuild = `${JSON.parse(readFileSync('./package.json', 'utf8')).version}+${gitSha} ${new Date().toISOString().slice(0, 16)}Z`
 
 // https://vite.dev/config/
 export default defineConfig({
+  define: { __APP_BUILD__: JSON.stringify(appBuild) },
   plugins: [
     react(),
     // The app has to open with no connection. Everything the routine depends on
