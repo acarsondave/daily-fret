@@ -242,6 +242,23 @@ export class ChordDetector {
     this.offset = offset;
   }
 
+  /**
+   * A drill starts on a detector that is already listening. The chord it last emitted, the frames that were voting for it, an
+   * open onset candidate and the ambiguity run all describe the previous drill: kept, a first strum of the same chord is
+   * swallowed as "no change" and a half-voted history leaks in. The signal itself (noiseFloor, the RMS ring, the chromagram)
+   * is the stream's and stays.
+   */
+  beginDrill(): void {
+    this.lastEmittedChord = null;
+    this.chordHistory = [];
+    this.onsetSinceEmit = true;
+    this.lastEmitAt = 0;
+    this.candidateFrames = 0;
+    this.strumPending = false;
+    this.ambiguousChord = null;
+    this.ambiguousRun = 0;
+  }
+
   setRestrict(chords: string[] | null): void {
     this.restrictTo = chords && chords.length ? chords : null;
     diag.mark(this.restrictTo ? `restrict: ${this.restrictTo.join(', ')}` : 'restrict: open');

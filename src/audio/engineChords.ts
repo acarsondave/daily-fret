@@ -118,7 +118,7 @@ export class EngineChordDetector {
   private verifier: ChordVerifier | null = null;
   private disposed = false;
   private shapes: Shapes | null;
-  private readonly stuckAfter: number;
+  private stuckAfter: number;
   private shapesKey: string;
   private pendingHold: Hold | null = null; // a held-back strike waiting for the built-in detector to confirm there was a strum
   private readonly stuck = new Map<string, { n: number; onset: number }>(); // consecutive held-back strums per chord + reason (see holdBack)
@@ -178,7 +178,7 @@ export class EngineChordDetector {
   private rebuild(): void {
     this.verifier = null;
     this.pool = [];
-    this.stuck.clear();
+    this.resetDrillState();
     if (!this.restrictTo) return;
     try {
       const names = [...new Set([...this.restrictTo, ...STANDARD_CHORDS])];
@@ -192,10 +192,6 @@ export class EngineChordDetector {
     // The drill may name its chord before it names the pool (or the other way round): honour the newest request either way.
     this.targetName = this.wantedTarget && this.restrictTo.includes(this.wantedTarget) ? this.wantedTarget : null;
     this.verifierBase = this.streamSec;
-    // An accept from the previous drill says nothing about this one: without this the phantom gate's "a change from the last
-    // accept" bypass let the next drill's first re-strums of one chord count as changes (review 2026-12-02, P1).
-    this.lastAccepted = null;
-    this.lastAcceptOnset = -Infinity;
     this.verifier = new ChordVerifier({
       sampleRate: this.sampleRate,
       target: this.targetFor(this.targetName),
@@ -203,7 +199,41 @@ export class EngineChordDetector {
       // Without displayed shapes there is no voicing for the veto to check; say so rather than lean on the target shape.
       ...(this.shapes ? {} : { stringVeto: false as const }),
     });
-    this.resetHold();
+  }
+
+  /**
+   * Everything that describes ONE drill and must not leak into the next (review 2026-12-02, P1: an accept from the previous
+   * drill let the phantom gate's "a change from the last accept" bypass count the next drill's first re-strums of one chord as
+   * changes). rebuild() and beginDrill() both go through here. Per-stream state stays: streamSec, verifierBase, lastEmitAt,
+   * lastStrumAt, phantomDrops, level, the handlers and the legacy detector's audio buffers.
+   */
+  private resetDrillState(): void {
+    this.stuck.clear(); // held-back counts per chord + reason
+    this.lastAccepted = null;
+    this.lastAcceptOnset = -Infinity;
+    this.retargetAt = this.streamSec; // evidence from before this point belongs to the previous drill
+    this.resetHold(); // pendingHold, queuedChord, held, heldOnset, parked, legacyChordName/At
+  }
+
+  /**
+   * A drill starts on this capture (also when nothing it names changed, so no rebuild follows: a coached "Again" or a repeated
+   * segment). Forgets the previous drill's state and drops its checks still in flight; the stream and the verifier's audio
+   * buffers carry on. Call before the setters.
+   */
+  beginDrill(): void {
+    this.legacy.beginDrill();
+    this.resetDrillState();
+    const v = this.verifier;
+    if (v) {
+      // ChordVerifier.setTarget(same) is a no-op, so cycle it: that cancels the strikes the old drill left in flight.
+      v.setTarget(null);
+      v.setTarget(this.targetFor(this.targetName) ?? null);
+    }
+  }
+
+  /** Held-back strums of one chord before the stuck rule lets it through; undefined = the default. A drill's own setting, so a reuse start must re-apply it. */
+  setStuckAfter(n: number | undefined): void {
+    this.stuckAfter = n ?? STUCK_AFTER;
   }
 
   /** The verifier's target for a chord: the displayed shape when the drill gave one, else the pool's any-voicing target. */
