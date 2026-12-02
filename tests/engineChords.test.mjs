@@ -5,7 +5,7 @@
 // disposed detector goes quiet. The browser suite (tests/browser/chordPerfect.mjs)
 // runs the same on both flag states through the real drills.
 
-import { EngineChordDetector, ENGINE_OTHER } from '../src/audio/engineChords.ts';
+import { EngineChordDetector, ENGINE_OTHER, STUCK_AFTER, STUCK_AFTER_ROTATION } from '../src/audio/engineChords.ts';
 import { FRAME_SIZE } from '../src/audio/detector.ts';
 import { applyDrillOptions } from '../src/audio/captureReuse.ts';
 import { engineChordsOn, ENGINE_CHORDS_DEFAULT } from '../src/lib/engineChords.ts';
@@ -214,6 +214,80 @@ console.log('\nreused detector: One-Minute Changes after a Chord Perfect drill (
   } finally {
     Date.now = realNow;
   }
+}
+
+console.log('\nreused detector: a drill that starts again with the same options (coached "Again", repeated segment) starts clean\n');
+{
+  const realNow = Date.now;
+  let clock = 1e12;
+  Date.now = () => clock;
+  const feed = (d, pcm) => { for (let i = 0; i + FRAME_SIZE <= pcm.length; i += FRAME_SIZE) { clock += (FRAME_SIZE / SAMPLE_RATE) * 1000; d.processFrame(pcm.subarray(i, i + FRAME_SIZE)); } };
+  const omc = (a, b, getDet, st) => (e) => {
+    const c = e.chord;
+    if (c !== a && c !== b) return;
+    if (st.last !== '' && c !== st.last && clock - st.lastAt >= 130) { st.n++; st.lastAt = clock; }
+    st.last = c;
+    getDet().setTarget(c === a ? b : a);
+  };
+  const seq = (chords, gap = 2.0) => {
+    const out = new Float32Array(Math.round((1 + chords.length * gap) * SAMPLE_RATE));
+    chords.forEach((c, r) => renderStrum(out, Math.round((0.6 + r * gap) * SAMPLE_RATE), VOICINGS[c], { amp: 0.5, dampAt: 1.6, seed: 11 + r }));
+    addRoom(out, 0.0015, 5);
+    return out;
+  };
+  try {
+    // Run 1 ends on `a`; "Again" reapplies the identical options (no setter rebuilds); the player re-strums only `a`.
+    for (const [a, b] of [['G', 'Em'], ['D', 'G'], ['E', 'Am']]) {
+      const hooks = {};
+      const opts = { restrictTo: [a, b], target: null, offset: 0 };
+      const d = new EngineChordDetector({ sampleRate: SAMPLE_RATE, offset: 0, restrictTo: [a, b], target: null, onChord: (e) => hooks.onChord?.(e) });
+      const st1 = { last: '', lastAt: 0, n: 0 };
+      hooks.onChord = omc(a, b, () => d, st1);
+      feed(d, seq([a, b, a, b, a, b, a]));
+      feed(d, addRoom(new Float32Array(6 * SAMPLE_RATE), 0.0015, 5));
+      check(`${a}<->${b} run 1 ends on ${a} with real changes counted`, d.lastAccepted === a && st1.n >= 3, `lastAccepted ${d.lastAccepted}, ${st1.n} changes`);
+      applyDrillOptions(d, opts); // Again
+      check(`${a}<->${b} Again: the previous accept is forgotten`, d.lastAccepted === null && d.lastAcceptOnset === -Infinity);
+      const st = { last: '', lastAt: 0, n: 0 };
+      hooks.onChord = omc(a, b, () => d, st);
+      feed(d, chordPerfectTake(a, 20, { repSec: 1.0, ringSec: 0.85, liftRing: true }));
+      check(`${a}<->${b} Again, re-strumming only ${a}: 0 counted changes`, st.n === 0, `${st.n} counted`);
+    }
+  } finally {
+    Date.now = realNow;
+  }
+
+  // Per-drill state cleared with no rebuild at all: stuck counts, held chord, parked/pending strikes, the retarget fence.
+  const d = new EngineChordDetector({ sampleRate: SAMPLE_RATE, restrictTo: ['G', 'Em'], target: 'G', onChord: () => {} });
+  d.stuck.set('G|silent', { n: 2, onset: 5 });
+  d.held = 'G'; d.heldOnset = 5; d.lastAccepted = 'G'; d.lastAcceptOnset = 5; d.queuedChord = { chord: 'G', confidence: 1 };
+  d.pendingHold = {}; d.parked = {}; d.legacyChordName = 'G'; d.legacyChordAt = 5;
+  const verifier = d.verifier;
+  applyDrillOptions(d, { restrictTo: ['G', 'Em'], target: 'G' });
+  check('same options: no rebuild (the verifier is the same object)', d.verifier === verifier);
+  check('same options: stuck counts, held label, queued accept and held-back strikes are cleared',
+    d.stuck.size === 0 && d.held === null && d.heldOnset === -Infinity && d.queuedChord === null && d.pendingHold === null && d.parked === null
+    && d.legacyChordName === null && d.legacyChordAt === -Infinity);
+}
+
+console.log('\nreused detector: the built-in detector also starts a drill clean\n');
+{
+  const { ChordDetector } = await import('../src/audio/detector.ts');
+  const d = new ChordDetector({ sampleRate: SAMPLE_RATE, restrictTo: ['G', 'Em'] });
+  d.lastEmittedChord = 'G'; d.chordHistory = ['G', 'G']; d.onsetSinceEmit = false; d.ambiguousChord = 'G'; d.ambiguousRun = 3; d.candidateFrames = 2; d.strumPending = true;
+  d.beginDrill();
+  check('lastEmittedChord, vote history, arming and ambiguity run are reset',
+    d.lastEmittedChord === null && d.chordHistory.length === 0 && d.onsetSinceEmit === true && d.ambiguousChord === null && d.ambiguousRun === 0 && d.candidateFrames === 0 && d.strumPending === false);
+}
+
+console.log('\nreused detector: stuckAfter is per drill (Rotation after Chord Perfect / One-Minute Changes)\n');
+{
+  const d = new EngineChordDetector({ sampleRate: SAMPLE_RATE, restrictTo: ['G', 'Em'], target: 'G', onChord: () => {} });
+  check('default is STUCK_AFTER (3)', d.stuckAfter === STUCK_AFTER && STUCK_AFTER === 3);
+  applyDrillOptions(d, { restrictTo: ['G', 'Em'], target: 'G', stuckAfter: STUCK_AFTER_ROTATION });
+  check('a reuse start applies the Rotation threshold (2)', d.stuckAfter === 2, `stuckAfter ${d.stuckAfter}`);
+  applyDrillOptions(d, { restrictTo: ['G', 'Em'], target: 'G' });
+  check('the next drill without one goes back to the default', d.stuckAfter === STUCK_AFTER, `stuckAfter ${d.stuckAfter}`);
 }
 
 console.log('\ndiagnostics: verdict records\n');

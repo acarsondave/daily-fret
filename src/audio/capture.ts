@@ -98,6 +98,16 @@ export class ChordCapture {
     });
   }
 
+  /** A drill starts on this running capture: forget the previous drill's per-drill state (both detectors). */
+  beginDrill(): void {
+    this.detector?.beginDrill();
+  }
+
+  /** Per-drill stuck threshold (undefined = default). A no-op on the built-in detector, which has no stuck rule. */
+  setStuckAfter(n: number | undefined): void {
+    if (this.detector instanceof EngineChordDetector) this.detector.setStuckAfter(n);
+  }
+
   setOffset(offset: number): void {
     this.detector?.setOffset(offset);
   }
