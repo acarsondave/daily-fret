@@ -15,7 +15,7 @@ import type { SignalQuality } from './signalQuality';
 import { MicGate } from './MicGate';
 import { earEngineOn } from '../../lib/earEngine';
 import { usePitchDetector } from '../../hooks/usePitchDetector';
-import { playPlucks } from '../../audio/pluck';
+import { playPlucks, type PluckHandle } from '../../audio/pluck';
 import { midiToHz, midiToName } from '../../audio/tuning';
 import { sfx } from '../../audio/sfx';
 import { RecallSession, type RecallState } from '../../lib/recall';
@@ -62,13 +62,21 @@ interface Props {
   onSessionStart?: () => void;
 }
 
-/** Sound the question: both notes, in the order its direction says. Returns seconds, or null with no audio. */
-function sound(q: IntervalQuestion, only?: 'root' | 'target' | 'both'): number | null {
+/**
+ * Sound the question: both notes, in the order its direction says. Whatever this drill was still sounding is faded out
+ * first, so a repeated tap restarts the phrase instead of stacking copies. Returns seconds, or null with no audio.
+ */
+function sound(voice: { current: PluckHandle | null }, q: IntervalQuestion, only?: 'root' | 'target' | 'both'): number | null {
+  voice.current?.stop();
+  voice.current = null;
   const [root, target] = [midiToHz(q.rootMidi), midiToHz(q.targetMidi)];
-  if (only === 'root') return playPlucks([{ hz: root, at: 0 }]);
-  if (only === 'target') return playPlucks([{ hz: target, at: 0 }]);
-  if (q.direction === 'harmonic') return playPlucks([{ hz: root, at: 0, gain: 0.35 }, { hz: target, at: 0, gain: 0.35 }]);
-  return playPlucks([{ hz: root, at: 0 }, { hz: target, at: GAP }]);
+  let h: PluckHandle | null;
+  if (only === 'root') h = playPlucks([{ hz: root, at: 0 }]);
+  else if (only === 'target') h = playPlucks([{ hz: target, at: 0 }]);
+  else if (q.direction === 'harmonic') h = playPlucks([{ hz: root, at: 0, gain: 0.35 }, { hz: target, at: 0, gain: 0.35 }]);
+  else h = playPlucks([{ hz: root, at: 0 }, { hz: target, at: GAP }]);
+  voice.current = h;
+  return h ? h.seconds : null;
 }
 
 const noteLabel = (midi: number) => {
@@ -106,6 +114,8 @@ export function IntervalEar({
   // The microphone is not believed until this time: the first note, or a replay
   // of it, is coming out of the speaker and would be heard as the answer.
   const mutedUntil = useRef(0);
+  // The phrase this drill is sounding now, if any: a new sound stops it first, and leaving the drill stops it.
+  const voice = useRef<PluckHandle | null>(null);
   const [muted, setMuted] = useState(false);
   const [quality, setQuality] = useState<SignalQuality>('silent');
   const pitchRef = useRef(pitch);
@@ -134,6 +144,8 @@ export function IntervalEar({
     stopClock();
     stopListening();
     if (hold.current) clearTimeout(hold.current);
+    voice.current?.stop();
+    voice.current = null;
     void closeMic();
     const s = sessionRef.current;
     const acc = s?.accuracy ?? { right: 0, asked: 0, percent: 0 };
@@ -167,7 +179,7 @@ export function IntervalEar({
       const text = `${INTERVALS[q.interval].short} ${DIRECTION_WORD[q.direction].toLowerCase()} from ${noteLabel(q.rootMidi)}`;
       if (!missedRef.current.includes(text)) missedRef.current = [...missedRef.current, text];
       missedIntervalRef.current ??= q.interval;
-      sound(q);
+      sound(voice, q);
     } else sfx.tick();
     hold.current = setTimeout(() => askNextRef.current(), correct ? RIGHT_MS : REVEAL_MS);
   }, []);
@@ -197,7 +209,7 @@ export function IntervalEar({
 
   const playQuestion = useCallback((q: IntervalQuestion) => {
     const m = modeRef.current;
-    const seconds = sound(q, m === 'sing' ? 'root' : 'both') ?? 0;
+    const seconds = sound(voice, q, m === 'sing' ? 'root' : 'both') ?? 0;
     const lead = seconds ? (m === 'sing' ? 1.3 : q.direction === 'harmonic' ? 1.4 : GAP + 1.0) : 0;
     stopListening();
     if (m === 'sing') mutedUntil.current = nowMs() + lead * 1000 + SETTLE_MS;
@@ -277,6 +289,8 @@ export function IntervalEar({
       stopClock();
       stopListening();
       if (hold.current) clearTimeout(hold.current);
+      voice.current?.stop();
+      voice.current = null;
     };
     // Mount only.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -402,7 +416,7 @@ export function IntervalEar({
           onClick={() => {
             const q = questionRef.current;
             if (!q) return;
-            const seconds = sound(q, mode === 'sing' ? 'root' : 'both');
+            const seconds = sound(voice, q, mode === 'sing' ? 'root' : 'both');
             // The microphone would hear the speaker: go deaf until it is over.
             if (mode === 'sing') mutedUntil.current = nowMs() + (seconds ?? 0) * 1000 + SETTLE_MS;
           }}

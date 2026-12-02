@@ -57,16 +57,38 @@ export interface PluckNote {
   gain?: number;
 }
 
+/** A phrase that is sounding (or about to). */
+export interface PluckHandle {
+  /** How long the whole phrase lasts, in seconds. */
+  seconds: number;
+  /** Fade the phrase out over ~30 ms and release its nodes. Safe to call twice, and after the phrase has ended. */
+  stop(): void;
+}
+
+/** Fade-out applied by stop(), long enough to avoid a click and short enough to feel instant. */
+export const PLUCK_FADE_SEC = 0.03;
+
 /**
- * Sound notes through the app's output context. Returns how long the whole
- * phrase lasts in seconds, or null when no audio output exists.
+ * Sound notes through the app's output context. Returns a handle (how long the phrase lasts, and stop()), or null when no
+ * audio output exists. Every node is disconnected when its note ends or is stopped, so nothing is left in the graph.
  */
-export function playPlucks(notes: readonly PluckNote[]): number | null {
+export function playPlucks(notes: readonly PluckNote[]): PluckHandle | null {
   const ctx = getOutputContext();
   if (!ctx) return null;
   if (ctx.state !== 'running') resumeOutputAudio(true);
   const t0 = ctx.currentTime + 0.05;
   let end = 0;
+  const voices: { src: AudioBufferSourceNode; gain: GainNode; startsAt: number; released: boolean }[] = [];
+  const release = (v: (typeof voices)[number]) => {
+    if (v.released) return;
+    v.released = true;
+    try {
+      v.src.disconnect();
+      v.gain.disconnect();
+    } catch {
+      // Already disconnected.
+    }
+  };
   for (const n of notes) {
     const seconds = n.seconds ?? 1.6;
     const buffer = ctx.createBuffer(1, Math.round(seconds * ctx.sampleRate), ctx.sampleRate);
@@ -76,8 +98,34 @@ export function playPlucks(notes: readonly PluckNote[]): number | null {
     const gain = ctx.createGain();
     gain.gain.value = n.gain ?? 0.5;
     src.connect(gain).connect(ctx.destination);
-    src.start(t0 + n.at);
+    const voice = { src, gain, startsAt: t0 + n.at, released: false };
+    voices.push(voice);
+    src.onended = () => release(voice);
+    src.start(voice.startsAt);
     end = Math.max(end, n.at + seconds);
   }
-  return end;
+  return {
+    seconds: end,
+    stop() {
+      const now = ctx.currentTime;
+      for (const v of voices) {
+        if (v.released) continue;
+        try {
+          if (now < v.startsAt) {
+            // Not sounding yet: cancel it outright.
+            v.src.stop(0);
+            release(v);
+            continue;
+          }
+          const g = v.gain.gain;
+          g.cancelScheduledValues(now);
+          g.setValueAtTime(g.value, now);
+          g.linearRampToValueAtTime(0, now + PLUCK_FADE_SEC);
+          v.src.stop(now + PLUCK_FADE_SEC + 0.005); // onended then releases the nodes
+        } catch {
+          release(v); // already stopped: nothing more will fire, so release here
+        }
+      }
+    },
+  };
 }
