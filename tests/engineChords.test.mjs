@@ -277,7 +277,48 @@ console.log('\nreused detector: the built-in detector also starts a drill clean\
   d.lastEmittedChord = 'G'; d.chordHistory = ['G', 'G']; d.onsetSinceEmit = false; d.ambiguousChord = 'G'; d.ambiguousRun = 3; d.candidateFrames = 2; d.strumPending = true;
   d.beginDrill();
   check('lastEmittedChord, vote history, arming and ambiguity run are reset',
-    d.lastEmittedChord === null && d.chordHistory.length === 0 && d.onsetSinceEmit === true && d.ambiguousChord === null && d.ambiguousRun === 0 && d.candidateFrames === 0 && d.strumPending === false);
+    d.lastEmittedChord === null && d.chordHistory.length === 0 && d.onsetSinceEmit === false && d.lastEmitAt === Number.POSITIVE_INFINITY && d.ambiguousChord === null && d.ambiguousRun === 0 && d.candidateFrames === 0 && d.strumPending === false);
+}
+
+console.log('\nreused detector: a chord still ringing across Again is not re-emitted into the new drill\n');
+{
+  const { ChordDetector } = await import('../src/audio/detector.ts');
+  const realNow = Date.now;
+  let clock = 1e12;
+  Date.now = () => clock;
+  const feedC = (d, pcm) => { for (let i = 0; i + FRAME_SIZE <= pcm.length; i += FRAME_SIZE) { clock += (FRAME_SIZE / SAMPLE_RATE) * 1000; d.processFrame(pcm.subarray(i, i + FRAME_SIZE)); } };
+  const fa = (s) => Math.round((s * SAMPLE_RATE) / FRAME_SIZE) * FRAME_SIZE;
+  const legacyCap = (d) => ({ beginDrill: () => d.beginDrill(), setStuckAfter() {}, setOffset: (o) => d.setOffset(o), setRestrict: (r) => d.setRestrict(r), setShapes() {}, setTarget() {} });
+  try {
+    for (const [a, b] of [['G', 'Em'], ['C', 'G']]) {
+      for (const kind of ['engine', 'legacy']) {
+        let h = null;
+        const Det = kind === 'engine' ? EngineChordDetector : ChordDetector;
+        const d = new Det({ sampleRate: SAMPLE_RATE, offset: 0, restrictTo: [a, b], onChord: (e) => h?.(e) });
+        const cap = kind === 'engine' ? d : legacyCap(d);
+        const lastT = 0.6 + 3 * 1.5, delta = 1.5;
+        const strums = [a, b, a, b].map((c, i) => ({ c, t: 0.6 + i * 1.5, ring: i < 3 ? 1.3 : null }))
+          .concat([a, b, a, b, a, b].map((c, i) => ({ c, t: lastT + delta + 1.0 + i * 1.5, ring: 1.3 })));
+        const len = lastT + delta + 1.0 + 6 * 1.5 + 1;
+        const buf = new Float32Array(Math.round(len * SAMPLE_RATE));
+        strums.forEach((s, i) => renderStrum(buf, Math.round(s.t * SAMPLE_RATE), VOICINGS[s.c], { amp: 0.5, dampAt: s.ring ?? null, seed: 17 + i }));
+        addRoom(buf, 0.0015, 5);
+        let last = '', lastAt = 0, n = 0, seen = [];
+        h = (e) => { const c = e.chord; seen.push(c); if (c !== a && c !== b) return; if (last !== '' && c !== last && clock - lastAt >= 130) { n++; lastAt = clock; } last = c; d.setTarget?.(c === a ? b : a); };
+        const cut = fa(lastT + delta);
+        feedC(d, buf.subarray(0, cut));
+        applyDrillOptions(cap, { restrictTo: [a, b], target: null, offset: 0 }); // Again while b rings
+        last = ''; lastAt = 0; n = 0; seen = [];
+        const playAt = fa(lastT + delta + 1.0);
+        feedC(d, buf.subarray(cut, playAt));
+        const pre = seen.filter((c) => c === a || c === b);
+        feedC(d, buf.subarray(playAt));
+        check(`${kind} ${a}<->${b}: the ringing ${b} is not emitted before the first strum, and no extra change`, pre.length === 0 && n <= 5, `pre-strum ${pre.join(',') || '-'}, ${n}/5 changes`);
+      }
+    }
+  } finally {
+    Date.now = realNow;
+  }
 }
 
 console.log('\nreused detector: stuckAfter is per drill (Rotation after Chord Perfect / One-Minute Changes)\n');

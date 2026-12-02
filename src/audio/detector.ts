@@ -251,8 +251,10 @@ export class ChordDetector {
   beginDrill(): void {
     this.lastEmittedChord = null;
     this.chordHistory = [];
-    this.onsetSinceEmit = true;
-    this.lastEmitAt = 0;
+    // A drill's first emit needs a fresh strum: a chord still ringing from the last
+    // drill must not be re-emitted into this one (it read as a change on Again).
+    this.onsetSinceEmit = false;
+    this.lastEmitAt = Number.POSITIVE_INFINITY;
     this.candidateFrames = 0;
     this.strumPending = false;
     this.ambiguousChord = null;
