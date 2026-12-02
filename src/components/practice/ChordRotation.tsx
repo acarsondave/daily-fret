@@ -19,6 +19,7 @@ import { useMicLoss, useSignalMeter } from './signalQuality';
 import { useUnheardShare } from './runSignal';
 import { sfx } from '../../audio/sfx';
 import { diag } from '../../audio/diagnostics';
+import { STUCK_AFTER_ROTATION } from '../../audio/engineChords';
 import { useStringHint } from '../../hooks/useStringHint';
 import { displayedShapes } from '../../lib/stringHint';
 import type { DrillConfig } from '../../types';
@@ -109,7 +110,7 @@ export function ChordRotation({
   const templates = useLearnedTemplates();
   const capo = useCapoOffset();
   const sharedMic = !!detector;
-  const { hint, onHint, clearHint } = useStringHint();
+  const { hint, live, onHint, clearHint } = useStringHint();
   const { status, route, error, start, stop, setHandlers, setTarget } = detector ?? own;
 
   // The ordered ring to cycle. Falls back to the classic anchor set.
@@ -268,7 +269,7 @@ export function ChordRotation({
           onHint,
           onLevel: (ev) => pushSignal(ev),
         },
-        { restrictTo: ring, templates, offset: capo, shapes: displayedShapes(ring) },
+        { restrictTo: ring, templates, offset: capo, shapes: displayedShapes(ring), stuckAfter: STUCK_AFTER_ROTATION },
       );
       if (!live) return;
       diag.mark(`rotation start ${ring.join('>')} (${duration}s)`);
@@ -372,7 +373,7 @@ export function ChordRotation({
           {/* The ring with the chord to play *next* lit, so a lit name always reads
               as "play this now" through the whole rotation. */}
           {/* Always mounted: a live region that appears together with its text is often not announced. Only its text changes. */}
-          <div className="sr-only" role="status" aria-live="polite" data-testid="string-hint-live">{hint && !onTimer ? hint : ''}</div>
+          <div className="sr-only" role="status" aria-live="polite" data-testid="string-hint-live">{hint && !onTimer ? live : ''}</div>
           {hint && !onTimer && <div className="practice-mode is-chord ct-motion-hint ct-string-hint" aria-hidden="true">{hint}</div>}
           <div className="rot-ring rot-ring-live">
             {ring.map((c, i) => (

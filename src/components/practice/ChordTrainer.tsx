@@ -108,7 +108,7 @@ export function ChordTrainer({
   const capo = useCapoOffset();
   const passive = usePassiveRefine();
   const sharedMic = !!detector;
-  const { hint, onHint, clearHint } = useStringHint();
+  const { hint, live, onHint, clearHint } = useStringHint();
   const { status, route, error, start, stop, setHandlers, setTarget } = detector ?? own;
 
   const duration = config?.durationSec ?? 60;
@@ -479,7 +479,7 @@ export function ChordTrainer({
               belongs to the first block a player ever runs on these shapes and
               to no other. Text that survives past first use is furniture. */}
           {/* Always mounted: a live region that appears together with its text is often not announced. Only its text changes. */}
-          <div className="sr-only" role="status" aria-live="polite" data-testid="string-hint-live">{hint && !onTimer ? hint : ''}</div>
+          <div className="sr-only" role="status" aria-live="polite" data-testid="string-hint-live">{hint && !onTimer ? live : ''}</div>
           {hint && !onTimer ? (
             <div className="practice-mode is-chord ct-motion-hint ct-string-hint" aria-hidden="true">{hint}</div>
           ) : showMotionHint && (

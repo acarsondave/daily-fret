@@ -19,6 +19,8 @@ export interface CaptureHandlers extends DetectorHandlers {
    * names a wrong or unwanted string; a chord with no entry (or no map at all) is accepted in any voicing. Speed drills pass none.
    */
   shapes?: Shapes | null;
+  /** Held-back strums of one chord before the engine lets it through (see STUCK_AFTER). Chord Rotation meets a chord once per lap and passes STUCK_AFTER_ROTATION. */
+  stuckAfter?: number;
   templates?: LearnedTemplates; // per-chord learned overrides from calibration
   deviceId?: string; // specific mic to capture from; omitted = system default
   /**
@@ -89,7 +91,7 @@ export class ChordCapture {
           onHint: handlers.onHint,
         };
         this.detector = engine
-          ? new EngineChordDetector({ ...detectorOptions, target: handlers.target, shapes: handlers.shapes })
+          ? new EngineChordDetector({ ...detectorOptions, target: handlers.target, shapes: handlers.shapes, stuckAfter: handlers.stuckAfter })
           : new ChordDetector(detectorOptions);
       },
       onFrame: (frame) => this.detector?.processFrame(frame),
