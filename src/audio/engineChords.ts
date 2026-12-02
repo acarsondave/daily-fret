@@ -78,6 +78,8 @@ const strumFits = (strumAt: number, onset: number): boolean => strumAt >= onset 
  * the later event is held back until the gap has passed instead of being swallowed, which cost one count per such pair.
  */
 const MIN_EMIT_GAP_SEC = 0.14;
+/** A verdict this recent counts as the engine hearing the microphone (LevelEvent.engineHeard). */
+const ENGINE_HEARD_SEC = 3;
 /** The same chord held back this many times in a row (no clean accept between), for the same reason, is accepted from then on (with the hint kept). */
 export const STUCK_AFTER = 3;
 export const STUCK_AFTER_ROTATION = 2;
@@ -145,6 +147,7 @@ export class EngineChordDetector {
   private legacyChordAt = -Infinity;
   /** Strike accepts dropped as phantoms (diagnostics / tests). */
   phantomDrops = 0;
+  private lastVerdictAt = -Infinity; // stream seconds of the newest verdict of any kind (kept or dropped): proof the engine is hearing strums
   private lastStrumAt = -Infinity; // stream seconds of the newest strum the built-in detector flagged
   private readonly level: LevelEvent = {
     rms: 0, noiseFloor: 0, salience: 0, chroma: null, chord: null, margin: 0, strum: false, strumRms: 0, strumRise: 0,
@@ -321,6 +324,7 @@ export class EngineChordDetector {
   }
 
   private recordVerdict(e: Extract<VerifyEvent, { type: 'verdict' }>, escape?: 'stuck' | 'ringover', dropped?: 'other-target' | 'pre-retarget' | 'phantom'): void {
+    this.lastVerdictAt = this.streamSec;
     diag.verdict({ target: e.target, verdict: e.verdict, reason: e.reason, confidence: e.confidence, latencySec: e.latencySec, source: e.source, suspects: e.suspectStrings, missing: e.missing, escape, dropped });
   }
 
@@ -489,6 +493,7 @@ export class EngineChordDetector {
 
   private compose(l: LevelEvent): void {
     const out = this.handlers.onLevel;
+    l.engineHeard = this.streamSec - this.lastVerdictAt <= ENGINE_HEARD_SEC;
     if (!this.engineActive) {
       out?.(l);
       return;
@@ -530,6 +535,7 @@ export class EngineChordDetector {
     lv.strum = l.strum;
     lv.strumRms = l.strumRms;
     lv.strumRise = l.strumRise;
+    lv.engineHeard = l.engineHeard;
     out(lv);
   }
 

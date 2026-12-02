@@ -154,6 +154,13 @@ export interface LevelEvent {
    * the bar for every drill that does not.
    */
   strumRise: number;
+  /**
+   * The ear engine returned a verdict (accept or reject, any target) within the last couple of seconds.
+   *
+   * Evidence that the microphone is being read, independent of whether the built-in detector's chord label matched this frame.
+   * Optional: only the engine adapter sets it.
+   */
+  engineHeard?: boolean;
 }
 
 /** A strum the engine held back because one string looked wrong or unwanted (strings numbered 6 = low E ... 1 = high e). */
