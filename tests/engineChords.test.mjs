@@ -154,6 +154,10 @@ console.log('\nreused detector: the verifier is rebuilt mid-stream (coached sess
     feed(d, strums('G', 10));
     const g = accepted.filter((c) => c === 'G').length;
     check(`${order}: the next drill (G) still counts after the rebuild`, g >= 5, `${g} accepts, accepted ${accepted.join(',')}`);
+    // The previous drill's last accept must not survive into the next drill: it opened the phantom gate's change bypass
+    // (review 2026-12-02 P1; the behavioural repro is a re-strummed opening chord counted as changes in the next OMC).
+    d.setRestrict(['Em', 'C']);
+    check(`${order}: a new drill forgets the previous drill's last accept`, d.lastAccepted === null && d.lastAcceptOnset === -Infinity);
   }
 }
 

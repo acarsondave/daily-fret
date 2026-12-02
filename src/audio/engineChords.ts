@@ -192,6 +192,10 @@ export class EngineChordDetector {
     // The drill may name its chord before it names the pool (or the other way round): honour the newest request either way.
     this.targetName = this.wantedTarget && this.restrictTo.includes(this.wantedTarget) ? this.wantedTarget : null;
     this.verifierBase = this.streamSec;
+    // An accept from the previous drill says nothing about this one: without this the phantom gate's "a change from the last
+    // accept" bypass let the next drill's first re-strums of one chord count as changes (review 2026-12-02, P1).
+    this.lastAccepted = null;
+    this.lastAcceptOnset = -Infinity;
     this.verifier = new ChordVerifier({
       sampleRate: this.sampleRate,
       target: this.targetFor(this.targetName),
