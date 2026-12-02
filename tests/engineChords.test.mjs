@@ -7,8 +7,9 @@
 
 import { EngineChordDetector, ENGINE_OTHER } from '../src/audio/engineChords.ts';
 import { FRAME_SIZE } from '../src/audio/detector.ts';
+import { applyDrillOptions } from '../src/audio/captureReuse.ts';
 import { engineChordsOn, ENGINE_CHORDS_DEFAULT } from '../src/lib/engineChords.ts';
-import { SAMPLE_RATE, VOICINGS, renderStrum, addRoom, silence } from './browser/tone.mjs';
+import { SAMPLE_RATE, VOICINGS, renderStrum, addRoom, silence, chordPerfectTake } from './browser/tone.mjs';
 
 let failures = 0;
 const check = (label, ok, detail) => {
@@ -158,6 +159,60 @@ console.log('\nreused detector: the verifier is rebuilt mid-stream (coached sess
     // (review 2026-12-02 P1; the behavioural repro is a re-strummed opening chord counted as changes in the next OMC).
     d.setRestrict(['Em', 'C']);
     check(`${order}: a new drill forgets the previous drill's last accept`, d.lastAccepted === null && d.lastAcceptOnset === -Infinity);
+  }
+}
+
+console.log('\nreused capture: the next drill\'s capo reaches the detector (review 2026-12-02)\n');
+{
+  const feed = (d, pcm) => { for (let i = 0; i + FRAME_SIZE <= pcm.length; i += FRAME_SIZE) d.processFrame(pcm.subarray(i, i + FRAME_SIZE)); };
+  const accepted = [];
+  // One detector for two drills, as useChordDetector keeps one capture. Drill 1: no capo.
+  const d = new EngineChordDetector({ sampleRate: SAMPLE_RATE, offset: 0, restrictTo: ['Em', 'Am'], target: 'Em', onChord: (e) => accepted.push(e.chord) });
+  feed(d, take('Em', { reps: 4 }));
+  const first = accepted.filter((c) => c === 'Em').length;
+  check('drill 1 (capo 0) counts', first >= 2, `${first} accepts`);
+  accepted.length = 0;
+  // Drill 2 reuses it with a capo on 2, through the same function the hook's reuse path calls; audio is transposed +2.
+  applyDrillOptions(d, { restrictTo: ['Em', 'Am'], target: 'Em', offset: 2 });
+  check('the reuse path moved the detector to the new capo', d.offset === 2, `offset ${d.offset}`);
+  feed(d, take('Em', { capo: 2, reps: 4 }));
+  const second = accepted.filter((c) => c === 'Em').length;
+  check('drill 2 (capo 2, audio +2) is judged with the new offset', second >= 2, `${second} accepts`);
+  // And back: an omitted offset means no capo, so a drill that starts without one is not left transposed.
+  applyDrillOptions(d, { restrictTo: ['Em', 'Am'], target: 'Em' });
+  check('a drill without an offset resets to capo 0', d.offset === 0, `offset ${d.offset}`);
+}
+
+console.log('\nreused detector: One-Minute Changes after a Chord Perfect drill (re-strummed opening chord is not a change)\n');
+{
+  const realNow = Date.now;
+  let clock = 1e12;
+  Date.now = () => clock;
+  const feed = (d, pcm) => { for (let i = 0; i + FRAME_SIZE <= pcm.length; i += FRAME_SIZE) { clock += (FRAME_SIZE / SAMPLE_RATE) * 1000; d.processFrame(pcm.subarray(i, i + FRAME_SIZE)); } };
+  // One-Minute Changes' handleChord, as the drill runs it: count a flip between a and b, then aim at the other.
+  const omc = (a, b, getDet, st) => (e) => {
+    const c = e.chord;
+    if (c !== a && c !== b) return;
+    if (st.last !== '' && c !== st.last && clock - st.lastAt >= 130) { st.n++; st.lastAt = clock; }
+    st.last = c;
+    getDet().setTarget(c === a ? b : a);
+  };
+  try {
+    // [a, b, the chord the previous drill ended on]. The player only ever strums `a`, lifting the fingers after each.
+    for (const [a, b, prev] of [['G', 'Em', 'C'], ['D', 'G', 'A'], ['E', 'Am', 'C']]) {
+      const hooks = {};
+      const pool = [prev, prev === 'C' ? 'G' : 'C'];
+      const d = new EngineChordDetector({ sampleRate: SAMPLE_RATE, offset: 0, restrictTo: pool, target: prev, onChord: (e) => hooks.onChord?.(e) });
+      feed(d, chordPerfectTake(prev, 8, { seed: 41 }));
+      feed(d, addRoom(new Float32Array(6 * SAMPLE_RATE), 0.0015, 5)); // the between-drills announcement
+      applyDrillOptions(d, { restrictTo: [a, b], target: null });
+      const st = { last: '', lastAt: 0, n: 0 };
+      hooks.onChord = omc(a, b, () => d, st);
+      feed(d, chordPerfectTake(a, 20, { repSec: 1.0, ringSec: 0.85, liftRing: true }));
+      check(`${prev} drill, then OMC ${a}<->${b} re-strumming only ${a}: 0 counted changes`, st.n === 0, `${st.n} counted`);
+    }
+  } finally {
+    Date.now = realNow;
   }
 }
 
