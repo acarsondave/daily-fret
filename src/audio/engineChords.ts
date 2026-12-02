@@ -215,6 +215,7 @@ export class EngineChordDetector {
     if (key === this.shapesKey) return;
     this.shapes = shapes;
     this.shapesKey = key;
+    diag.mark(`shapes: ${shapes ? Object.entries(shapes).map(([n, f]) => `${n}=${f.map((x) => (x < 0 ? 'x' : x)).join(f.some((x) => x > 9) ? '-' : '')}`).join(' ') : 'none'}`);
     this.rebuild();
   }
 
@@ -231,6 +232,7 @@ export class EngineChordDetector {
   setOffset(offset: number): void {
     this.legacy.setOffset(offset);
     if (offset === this.offset) return;
+    diag.mark(`capo/offset ${this.offset} -> ${offset}`);
     this.offset = offset;
     this.rebuild();
   }
@@ -264,6 +266,7 @@ export class EngineChordDetector {
       const pk = this.parked;
       if (pk && this.streamSec > pk.onsetTime + PARK_SEC) {
         this.parked = null;
+        this.recordVerdict(pk, undefined, 'phantom');
         this.phantomDrops++;
       }
       const ph = this.pendingHold;
@@ -278,12 +281,18 @@ export class EngineChordDetector {
     const e = b === 0 ? raw : { ...raw, onsetTime: raw.onsetTime + b, time: raw.time + b, changeAt: raw.changeAt === null ? null : raw.changeAt + b };
     // A verdict aimed at a chord the drill has already moved on from says nothing about the one it waits for now, and neither
     // does a strike that began before the switch (the verifier cancels those too; this keeps the adapter safe on its own).
-    if (e.target !== this.targetName || e.onsetTime < this.retargetAt - RETARGET_GRACE_SEC) return;
+    if (e.target !== this.targetName) return this.recordVerdict(e, undefined, 'other-target');
+    if (e.onsetTime < this.retargetAt - RETARGET_GRACE_SEC) return this.recordVerdict(e, undefined, 'pre-retarget');
     this.deliver(e);
+  }
+
+  private recordVerdict(e: Extract<VerifyEvent, { type: 'verdict' }>, escape?: 'stuck' | 'ringover', dropped?: 'other-target' | 'pre-retarget' | 'phantom'): void {
+    diag.verdict({ target: e.target, verdict: e.verdict, reason: e.reason, confidence: e.confidence, latencySec: e.latencySec, source: e.source, suspects: e.suspectStrings, missing: e.missing, escape, dropped });
   }
 
   private deliver(e: Extract<VerifyEvent, { type: 'verdict' }>): void {
     this.handlers.onVerdict?.(e);
+    this.recordVerdict(e);
     const current = e.source === 'sustain' || e.onsetTime >= this.lastStrumAt - STRIKE_SLACK_SEC;
     if (e.verdict === 'accept') {
       if (e.source === 'strike' && !this.builtInAgrees(e) && !(this.lastAccepted !== null && this.lastAccepted !== e.target)) {
@@ -331,6 +340,7 @@ export class EngineChordDetector {
     this.pendingHold = null;
     const e = h.e;
     if (h.ringOver) {
+      this.recordVerdict({ ...e, verdict: 'accept', reason: 'ok' }, 'ringover');
       this.accept({ ...e, verdict: 'accept', reason: 'ok' }, true);
       return;
     }
@@ -349,6 +359,7 @@ export class EngineChordDetector {
     const hint = this.hintFor(e);
     if (forgivable && st.n >= this.stuckAfter) {
       hint.accepted = true;
+      this.recordVerdict({ ...e, verdict: 'accept', reason: 'ok' }, 'stuck');
       this.accept({ ...e, verdict: 'accept', reason: 'ok' }, true);
       this.handlers.onHint?.(hint);
     } else if (h.wrongString) {
