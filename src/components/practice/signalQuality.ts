@@ -33,8 +33,16 @@ export type SignalQuality =
 export function classifyLevel(ev: LevelEvent | null): Exclude<SignalQuality, 'unreadable' | 'lost'> {
   if (!ev || ev.chroma === null) return 'silent';
   if (ev.rms > 0.6) return 'loud';
-  if (ev.salience < CHROMA_SALIENCE_MIN) return 'weak';
+  // Low chord salience on a clearly strong signal is a chord that is smeared or ringing out, not a microphone that is too quiet.
+  // Calling it 'weak' made a working mic (rms ~10x its noise floor) count as unheard for the share of the run it spent between
+  // strums, so level is judged on level: salience only decides 'weak' when the signal is not clearly above the room.
+  if (ev.salience < CHROMA_SALIENCE_MIN && !isStrongSignal(ev)) return 'weak';
   return 'good';
+}
+
+/** Clearly above both the strum floor and the room's own noise: the microphone is delivering a real signal. */
+export function isStrongSignal(ev: Pick<LevelEvent, 'rms' | 'noiseFloor'>): boolean {
+  return ev.rms >= Math.max(MIN_STRUM_RMS, ev.noiseFloor * 4);
 }
 
 /**
@@ -51,6 +59,35 @@ const UNREADABLE_WINDOW_MS = 2500;
 const UNREADABLE_MATCH_SHARE = 0.05;
 /** Frames of real tonal signal needed before the window is allowed an opinion. */
 const UNREADABLE_MIN_FRAMES = 60;
+/**
+ * The rolling "is anything being recognised" window, apart from React so it can be tested.
+ *
+ * Returns the frame's own level when that is not 'good'; for a good frame, 'unreadable' only when a full window of tonal
+ * frames shows no evidence of being read at all. Evidence is a matched chord label OR the ear engine having returned a
+ * verdict (`engineHeard`): the engine adapter's frames carry the engine's chord only while a verdict is held, so between
+ * strums a perfectly working microphone legitimately shows no label, and judging it on labels alone filed no runs
+ * (owner's session, build 6371381: 'unreadable for 97%' with engine verdicts accepted throughout).
+ */
+export class UnreadableWindow {
+  private frames: { at: number; matched: boolean }[] = [];
+
+  push(ev: LevelEvent | null, now: number): Exclude<SignalQuality, 'lost'> {
+    const level = classifyLevel(ev);
+    const frames = this.frames;
+    if (level === 'good' && ev) frames.push({ at: now, matched: ev.chord !== null || ev.engineHeard === true });
+    const cutoff = now - UNREADABLE_WINDOW_MS;
+    while (frames.length && frames[0].at < cutoff) frames.shift();
+    if (level !== 'good') return level;
+    if (frames.length < UNREADABLE_MIN_FRAMES) return 'good';
+    const matched = frames.reduce((n, f) => n + (f.matched ? 1 : 0), 0);
+    return matched / frames.length < UNREADABLE_MATCH_SHARE ? 'unreadable' : 'good';
+  }
+
+  clear(): void {
+    this.frames.length = 0;
+  }
+}
+
 /**
  * With no frame for this long the detector has stopped feeding us.
  *
@@ -139,35 +176,14 @@ function useQualityDwell() {
  */
 export function useSignalMeter(route?: MicRouteState | null) {
   const { quality, set, reset } = useQualityDwell();
-  // A rolling window of recent frames that carried enough tone to be matchable,
-  // and whether each one actually matched.
-  const framesRef = useRef<{ at: number; matched: boolean }[]>([]);
+  const windowRef = useRef(new UnreadableWindow());
   const lastPushRef = useRef(0);
 
   const push = useCallback(
     (ev: LevelEvent | null) => {
       const now = Date.now();
       lastPushRef.current = now;
-      const level = classifyLevel(ev);
-
-      // Only frames the detector had a fair chance at count towards the verdict.
-      // Judging it on quiet or clipped frames would blame the detector for a
-      // microphone problem the meter is already reporting as weak or loud.
-      const frames = framesRef.current;
-      if (level === 'good' && ev) frames.push({ at: now, matched: ev.chord !== null });
-      const cutoff = now - UNREADABLE_WINDOW_MS;
-      while (frames.length && frames[0].at < cutoff) frames.shift();
-
-      if (level !== 'good') {
-        set(level);
-        return;
-      }
-      if (frames.length < UNREADABLE_MIN_FRAMES) {
-        set('good');
-        return;
-      }
-      const matched = frames.reduce((n, f) => n + (f.matched ? 1 : 0), 0);
-      set(matched / frames.length < UNREADABLE_MATCH_SHARE ? 'unreadable' : 'good');
+      set(windowRef.current.push(ev, now));
     },
     [set],
   );
@@ -177,14 +193,14 @@ export function useSignalMeter(route?: MicRouteState | null) {
   useEffect(() => {
     const id = window.setInterval(() => {
       if (!lastPushRef.current || Date.now() - lastPushRef.current < STALE_MS) return;
-      framesRef.current.length = 0;
+      windowRef.current.clear();
       set('silent');
     }, 500);
     return () => clearInterval(id);
   }, [set]);
 
   const clear = useCallback(() => {
-    framesRef.current.length = 0;
+    windowRef.current.clear();
     lastPushRef.current = 0;
     reset();
   }, [reset]);
