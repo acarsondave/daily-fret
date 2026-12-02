@@ -81,7 +81,9 @@ export function OneMinuteChanges({
   const templates = useLearnedTemplates();
   const capo = useCapoOffset();
   const sharedMic = !!detector;
-  const { status, route, error, start, stop, setHandlers, setTarget } = detector ?? own;
+  const { status, route, error, start, stop, setHandlers, setTarget, setOffset } = detector ?? own;
+  // A capo changed in settings while the mic is open reaches the detector now, not at the next start().
+  useEffect(() => { setOffset(capo); }, [capo, setOffset]);
 
   // Selectable chords for this drill — the task's comfortable set, falling back
   // to the full list. The initial pair prefers the remembered pair when it fits.

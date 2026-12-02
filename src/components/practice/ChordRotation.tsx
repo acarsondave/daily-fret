@@ -111,7 +111,9 @@ export function ChordRotation({
   const capo = useCapoOffset();
   const sharedMic = !!detector;
   const { hint, live, onHint, clearHint } = useStringHint();
-  const { status, route, error, start, stop, setHandlers, setTarget } = detector ?? own;
+  const { status, route, error, start, stop, setHandlers, setTarget, setOffset } = detector ?? own;
+  // A capo changed in settings while the mic is open reaches the detector now, not at the next start().
+  useEffect(() => { setOffset(capo); }, [capo, setOffset]);
 
   // The ordered ring to cycle. Falls back to the classic anchor set.
   const ring = rotationRing(config?.chords);
