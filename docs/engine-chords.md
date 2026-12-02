@@ -49,14 +49,21 @@ a per-guitar-calibrated DF was not measurable on that data.
 ## m6 review fixes (chords-3)
 - **Stuck learner.** A strum held back for a ringing chord tone (every suspect is an extra string that is a tone of the target: C/Am/D/Dm over an
   open bass string) is counted after 3 such strums in a row on that chord (2 in Chord Rotation, which meets a chord once per lap); the hint stays,
-  reading "Got it · next time mute the low E string". A wrong fret / wrong chord is never forgiven. A silent hold (no named fault, verdict not
-  `reject`, built-in detector agrees) counts toward the same rule, reset by any named non-chord-tone fault. (Letting `reject`s through counted wrong
+  reading "Got it · next time mute the low E string". A wrong fret / wrong chord is never forgiven. A silent hold (no named wrong string; verdict `partial` — including a
+  partial whose only finding is missing/weak strings — or `unclear`, never `reject`; built-in detector reads the target) counts toward the same rule, reset by any named non-chord-tone fault. (Letting `reject`s through counted wrong
   chords: exp2 0 -> 53, exp1 8 -> 200.)
 - **Alternative grips** accepted without hint (ear-engine `ALTERNATE_SHAPES`, chord tones + right bass only): G 320003 3x0003 320033 3x0033;
   C x32010 332010; D xx0232 200232; A x02220 002220; Am x02210 002210. Same in Chord Perfect and Rotation.
 - **Tuning.** The engine searches a global offset (+-40 c); all open chords pass at +-30 c.
 - **Rotation pace.** A suspect that is a note of the previous accepted chord is ignored for RING_OVER_SEC (1.3 s) after a change.
 - **a11y.** Always-mounted `role=status aria-live=polite` sr-only region; only its text changes.
+
+## m7 review fixes
+- **Never reject -> accept.** The Rotation ring-over path no longer takes a `reject` (it let parallel chords through: A for Am, Dm for D, E for Em,
+  G for D, Dm for F; rotadv wrong-chord credits 42/350 -> 0/350). Regression tests in `engineShapes.test.mjs`.
+- **Ring-over is narrower.** A wrong-note suspect counts as the old chord ringing only on an OPEN string of the previous shape (a fretted note dies with the finger).
+- `stuckAfter` is passed explicitly (Chord Rotation: `STUCK_AFTER_ROTATION`), not inferred from `target == null`. Hint live region alternates a zero-width space so a repeated hint is re-announced.
+- **Not fixed (measured, rejected):** accepting `unclear/ambiguous` when the built-in detector reads the target recovers weak-string D/G (97 -> 101/108 vs main 106) but raises confusable credit (D maj7 2 -> 8 of 12). Silent hold-backs in Chord Perfect with a weak string / nylon stay a known cost of the veto.
 
 ## Known limits
 - `partial` and per-string `missing/weak` are unused (weak P/R 0.42/0.65).
