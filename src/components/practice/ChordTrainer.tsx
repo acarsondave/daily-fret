@@ -109,7 +109,9 @@ export function ChordTrainer({
   const passive = usePassiveRefine();
   const sharedMic = !!detector;
   const { hint, live, onHint, clearHint } = useStringHint();
-  const { status, route, error, start, stop, setHandlers, setTarget } = detector ?? own;
+  const { status, route, error, start, stop, setHandlers, setTarget, setOffset } = detector ?? own;
+  // A capo changed in settings while the mic is open reaches the detector now, not at the next start().
+  useEffect(() => { setOffset(capo); }, [capo, setOffset]);
 
   const duration = config?.durationSec ?? 60;
   const [pool, setPool] = useState<string[]>(() => trainerPool(config?.chords));

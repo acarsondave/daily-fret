@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ChordCapture } from '../audio/capture';
+import { applyDrillOptions } from '../audio/captureReuse';
 import type { MicRouteState } from '../audio/micStream';
 import type { DetectorHandlers } from '../audio/detector';
 import type { Shapes } from '../audio/engineChords';
@@ -37,9 +38,7 @@ export function useChordDetector() {
     handlersRef.current = handlers;
     optionsRef.current = options;
     if (captureRef.current?.running) {
-      captureRef.current.setRestrict(options?.restrictTo ?? null);
-      captureRef.current.setShapes(options?.shapes ?? null);
-      captureRef.current.setTarget(options?.target ?? null);
+      applyDrillOptions(captureRef.current, options);
       setStatus('running');
       return true;
     }
@@ -106,6 +105,12 @@ export function useChordDetector() {
     captureRef.current?.setTarget(chord);
   }, []);
 
+  // A capo changed while a drill runs (the settings UI). Remembered in the options too, so a device switch restarts with it.
+  const setOffset = useCallback((offset: number) => {
+    if (optionsRef.current) optionsRef.current = { ...optionsRef.current, offset };
+    captureRef.current?.setOffset(offset);
+  }, []);
+
   const stop = useCallback(async () => {
     const capture = captureRef.current;
     captureRef.current = null;
@@ -121,7 +126,7 @@ export function useChordDetector() {
     };
   }, []);
 
-  return { status, route, error, start, stop, setHandlers, setRestrict, setTarget, switchDevice };
+  return { status, route, error, start, stop, setHandlers, setRestrict, setTarget, setOffset, switchDevice };
 }
 
 export type ChordDetectorApi = ReturnType<typeof useChordDetector>;
