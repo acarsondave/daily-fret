@@ -132,6 +132,15 @@ export class EngineChordDetector {
   private lastAcceptOnset = -Infinity; // strike onset (stream s) of that accept
   private parked: Extract<VerifyEvent, { type: 'verdict' }> | null = null; // strike accept waiting for a built-in strum
   private retargetAt = -Infinity;
+  /**
+   * Adapter stream time (s) at which the current verifier was built. The verifier keeps its own clock from 0, so every
+   * verdict time is shifted by this before it meets the adapter's clock (streamSec, retargetAt, lastStrumAt). Without it, a
+   * verifier rebuilt mid-session (a coached session's next drill changes the chords) reports times far behind the adapter's
+   * and every verdict was dropped as "older than the retarget": the 1 Dec 2026 coached session counted 0 after its first drill.
+   */
+  private verifierBase = 0;
+  /** The chord the drill last asked for, kept even while it is not (yet) in the pool, so a later setRestrict can honour it. */
+  private wantedTarget: string | null = null;
   private legacyChordName: string | null = null; // newest chord label the built-in detector emitted, and when (stream s)
   private legacyChordAt = -Infinity;
   /** Strike accepts dropped as phantoms (diagnostics / tests). */
@@ -147,6 +156,7 @@ export class EngineChordDetector {
     this.offset = opts.offset ?? 0;
     this.restrictTo = opts.restrictTo && opts.restrictTo.length ? opts.restrictTo : null;
     this.targetName = opts.target ?? null;
+    this.wantedTarget = this.targetName;
     // Chord Rotation meets each chord about once per lap, so counting three on one chord would take most of a session: it passes
     // STUCK_AFTER_ROTATION. Every other drill takes the default; nothing is inferred from the constructor's shape.
     this.stuckAfter = opts.stuckAfter ?? STUCK_AFTER;
@@ -179,7 +189,9 @@ export class EngineChordDetector {
       this.pool = [];
       return;
     }
-    if (this.targetName && !this.restrictTo.includes(this.targetName)) this.targetName = null;
+    // The drill may name its chord before it names the pool (or the other way round): honour the newest request either way.
+    this.targetName = this.wantedTarget && this.restrictTo.includes(this.wantedTarget) ? this.wantedTarget : null;
+    this.verifierBase = this.streamSec;
     this.verifier = new ChordVerifier({
       sampleRate: this.sampleRate,
       target: this.targetFor(this.targetName),
@@ -233,6 +245,7 @@ export class EngineChordDetector {
 
   /** The drill moved on (or has no preference: null). Anything in flight was aimed at the old chord and is dropped. */
   setTarget(name: string | null): void {
+    this.wantedTarget = name;
     this.targetName = name && this.restrictTo?.includes(name) && this.pool.some((t) => t.name === name) ? name : null;
     this.verifier?.setTarget(this.targetFor(this.targetName) ?? null);
     this.retargetAt = this.streamSec;
@@ -259,8 +272,10 @@ export class EngineChordDetector {
     this.legacy.processFrame(frame);
   }
 
-  private onEvent(e: VerifyEvent): void {
-    if (e.type === 'strum') return; // the built-in detector owns the strum flag
+  private onEvent(raw: VerifyEvent): void {
+    if (raw.type === 'strum') return; // the built-in detector owns the strum flag
+    const b = this.verifierBase;
+    const e = b === 0 ? raw : { ...raw, onsetTime: raw.onsetTime + b, time: raw.time + b, changeAt: raw.changeAt === null ? null : raw.changeAt + b };
     // A verdict aimed at a chord the drill has already moved on from says nothing about the one it waits for now, and neither
     // does a strike that began before the switch (the verifier cancels those too; this keeps the adapter safe on its own).
     if (e.target !== this.targetName || e.onsetTime < this.retargetAt - RETARGET_GRACE_SEC) return;
