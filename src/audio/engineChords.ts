@@ -361,7 +361,12 @@ export class EngineChordDetector {
     try { ringing = voicingFromFrets(this.shapes[prev]!, this.offset); } catch { return false; }
     const sus = e.suspectStrings ?? [];
     if (!sus.length) return false;
-    return sus.every((s) => (s.kind === 'extra' ? ringing.includes(s.midi) : s.kind === 'wrong-note' && s.altMidi !== undefined && ringing.includes(s.altMidi)));
+    // A wrong-note suspect counts as the old chord ringing only on an OPEN string of the old shape: a fretted note dies the moment the
+    // finger moves, so the same note on a string the player fretted wrong (a lifted finger, one fret off) is a fault of the new strum.
+    const prevShape = this.shapes[prev]!;
+    return sus.every((s) => (s.kind === 'extra'
+      ? ringing.includes(s.midi)
+      : s.kind === 'wrong-note' && s.altMidi !== undefined && ringing.includes(s.altMidi) && prevShape[s.string] === 0));
   }
 
   /**
