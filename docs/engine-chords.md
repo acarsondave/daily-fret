@@ -1,6 +1,6 @@
 # Engine chords (ear-engine ChordVerifier in the Coached chord drills)
 
-Branch `work/engine-chords`. Vendor: ear-engine `chords-2` (verifier fixes below; `sync --check` works without EAR_ENGINE_DIR once the tag is on origin), `src/vendor/ear-engine/chords/`.
+Branch `work/engine-chords`. Vendor: ear-engine m8 `34cef36` (was chords-2 at this doc's writing, chords-3 then 6e8d454) (verifier fixes below; `sync --check` works without EAR_ENGINE_DIR once the tag is on origin), `src/vendor/ear-engine/chords/`.
 
 ## What runs
 - `src/audio/engineChords.ts`: `EngineChordDetector`, a drop-in for `ChordDetector` (same options, `processFrame`, `setOffset`,

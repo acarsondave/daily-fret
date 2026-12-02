@@ -1,4 +1,4 @@
-// VENDORED from github.com/acarsondave/ear-engine @ 6e8d4545b5e0. Do not edit: run scripts/sync-ear-engine.mjs.
+// VENDORED from github.com/acarsondave/ear-engine @ 34cef360740f. Do not edit: run scripts/sync-ear-engine.mjs.
 /** Strum detection + evidence extraction (samples -> StrumEvidence). Split from verify.ts so the bench can fingerprint evidence-producing code. See verify.ts for the pipeline overview. */
 import { FFT } from '../pitch/fft';
 import { DfChroma } from './chroma';
