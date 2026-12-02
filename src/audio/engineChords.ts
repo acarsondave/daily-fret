@@ -147,9 +147,9 @@ export class EngineChordDetector {
     this.offset = opts.offset ?? 0;
     this.restrictTo = opts.restrictTo && opts.restrictTo.length ? opts.restrictTo : null;
     this.targetName = opts.target ?? null;
-    // A drill that starts without a target (Chord Rotation: the target follows the player round the ring) meets each chord about once per
-    // lap, so counting three on one chord would take most of a session: it escapes after two.
-    this.stuckAfter = opts.stuckAfter ?? (opts.target == null ? STUCK_AFTER_ROTATION : STUCK_AFTER);
+    // Chord Rotation meets each chord about once per lap, so counting three on one chord would take most of a session: it passes
+    // STUCK_AFTER_ROTATION. Every other drill takes the default; nothing is inferred from the constructor's shape.
+    this.stuckAfter = opts.stuckAfter ?? STUCK_AFTER;
     this.shapes = opts.shapes ?? null;
     this.shapesKey = JSON.stringify(this.shapes);
     this.legacy = new ChordDetector({

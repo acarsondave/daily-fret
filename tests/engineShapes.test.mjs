@@ -2,7 +2,7 @@
 // stays any-voicing, capo shifts the shapes, the hint copy maps to the right string, and the D<->G lift ring at 0.6 s still counts.
 // Numbers asserted come from the reviewer harness (see HANDOFF-engine-m5.md).
 
-import { EngineChordDetector } from '../src/audio/engineChords.ts';
+import { EngineChordDetector, STUCK_AFTER_ROTATION } from '../src/audio/engineChords.ts';
 import { FRAME_SIZE } from '../src/audio/detector.ts';
 import { PlacementCounter } from '../src/audio/placement.ts';
 import { getChordShape } from '../src/data/chordShapes.ts';
@@ -199,7 +199,7 @@ try {
       let last = '', lastAt = 0, idx = 0, dir = 1, changes = 0, det;
       const hints = [];
       const step = () => { let n = idx + dir; if (n >= ringOf.length || n < 0) { dir = -dir; n = idx + dir; } idx = n; det.setTarget(ringOf[idx]); };
-      det = new EngineChordDetector({ sampleRate: SAMPLE_RATE, restrictTo: ringOf, offset: 0, target: null, shapes, onHint: (h) => hints.push(h), onChord: (e) => {
+      det = new EngineChordDetector({ sampleRate: SAMPLE_RATE, restrictTo: ringOf, offset: 0, target: null, shapes, stuckAfter: STUCK_AFTER_ROTATION, onHint: (h) => hints.push(h), onChord: (e) => {
         const chord = e.chord;
         if (last === '') { const at = ringOf.indexOf(chord); if (at < 0) return; last = chord; lastAt = now; idx = at; dir = at >= ringOf.length - 1 ? -1 : 1; step(); return; }
         if (chord !== ringOf[idx]) return;
@@ -226,7 +226,7 @@ try {
       addRoom(out, 0.0015, 7);
       let last = '', idx = 0, dir = 1, credits = 0, det;
       const step = () => { let n = idx + dir; if (n >= ring.length || n < 0) { dir = -dir; n = idx + dir; } idx = n; det.setTarget(ring[idx]); };
-      det = new EngineChordDetector({ sampleRate: SAMPLE_RATE, restrictTo: ring, offset: 0, target: null, shapes, onChord: (e) => {
+      det = new EngineChordDetector({ sampleRate: SAMPLE_RATE, restrictTo: ring, offset: 0, target: null, shapes, stuckAfter: STUCK_AFTER_ROTATION, onChord: (e) => {
         if (last === '') { const at = ring.indexOf(e.chord); if (at < 0) return; last = e.chord; idx = at; dir = at >= ring.length - 1 ? -1 : 1; step(); return; }
         if (e.chord !== ring[idx]) return;
         if (badIdx.has(Math.floor((now - T0 - 450) / (repSec * 1000)))) credits++;
