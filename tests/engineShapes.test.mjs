@@ -59,7 +59,7 @@ try {
     const s = displayedShapes(['G', 'C', 'Zz'], 'two-finger');
     check('shapes are the displayed frets, unknown chords left out', JSON.stringify(s.G) === JSON.stringify(shown('G')) && !('Zz' in s) && 'C' in s);
     check('default grip is the default diagram (rotation)', JSON.stringify(displayedShapes(['G']).G) === JSON.stringify(getChordShape('G').frets));
-    const h = (string, kind, confidence) => ({ chord: 'C', suspects: [{ string, kind, confidence }] });
+    const h = (string, kind, confidence) => ({ chord: 'Em', suspects: [{ string, kind, confidence }] });
     check('extra string, confident -> names it', stringHintText(h(6, 'extra', 0.95)) === 'Almost · mute the low E string');
     check('wrong note, confident -> names it', stringHintText(h(2, 'wrong-note', 0.95)) === 'Almost · check the B string');
     check('high e is named high e', stringHintText(h(1, 'missing', 1)).endsWith('high e string'));
@@ -154,7 +154,7 @@ try {
     const wrong = [...shown('C')]; wrong[2] += 1;
     const w = perfect('C', wrong, { shapes: displayedShapes(POOL, 'two-finger') });
     check('a wrong FRET (not a ringing chord tone) is never let through by the stuck rule', w.n <= 3 && w.hints.length >= 8, `${w.n}/12`);
-    check("'Got it' copy names the string and says next time", stringHintText({ chord: 'C', accepted: true, suspects: [{ string: 6, kind: 'extra', confidence: 0.95 }] }) === 'Got it · next time mute the low E string'
+    check("'Got it' copy names the string and says next time", stringHintText({ chord: 'Em', accepted: true, suspects: [{ string: 6, kind: 'extra', confidence: 0.95 }] }) === 'Got it · next time mute the low E string'
       && stringHintText({ chord: 'C', accepted: true, suspects: [] }) === 'Got it · check your strings next time');
   }
 

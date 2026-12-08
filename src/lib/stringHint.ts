@@ -11,7 +11,31 @@ export const HINT_NAME_AT = 0.9;
 /** How long the hint stays up unless the next placement or chord clears it first. */
 export const HINT_SHOW_MS = 2600;
 
+/** Suspect strings 6 and 5 (low E, A) ringing when the chord's shape starts on a higher string: the strum began too low. */
+const STRUM_START_SUSPECTS = new Set([5, 6]);
+/** From this confidence a "start the strum lower down" extra is believed (a named string, HINT_NAME_AT, is a stricter bar). */
+export const STRUM_START_AT = 0.5;
+
+/**
+ * The string a chord's displayed shape starts on, when it mutes the strings below it and the engine heard an unwanted low E / A:
+ * the player's strum began on a muted string (Dm, D, and any chord whose bass is the D or A string). Null = not this fault.
+ * 7 Dec 2026: Dm kept failing with 5:extra / 6:extra (the strum started on the A or low E string).
+ */
+export function strumStartString(h: StringHint): number | null {
+  const shape = getChordShape(h.chord);
+  if (!shape) return null;
+  const first = shape.frets.findIndex((f) => f >= 0); // index 0 = string 6
+  if (first < 1) return null; // starts on the low E: nothing below it to blame
+  const lowExtra = h.suspects.some((x) => x.kind === 'extra' && STRUM_START_SUSPECTS.has(x.string) && x.string > 6 - first && x.confidence >= STRUM_START_AT);
+  return lowExtra ? 6 - first : null;
+}
+
 export function stringHintText(h: StringHint): string {
+  const startAt = strumStartString(h);
+  if (startAt !== null) {
+    const from = STRING_NAMES[startAt];
+    return h.accepted ? `Got it · next time start the strum from the ${from} string` : `Start the strum from the ${from} string`;
+  }
   const top = h.suspects[0];
   const name = top && top.confidence >= HINT_NAME_AT ? STRING_NAMES[top.string] : undefined;
   if (h.accepted) {

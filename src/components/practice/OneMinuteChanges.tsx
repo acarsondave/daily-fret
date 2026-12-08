@@ -139,6 +139,8 @@ export function OneMinuteChanges({
   // Running blind: the clock runs and the cues change, nothing is counted. The
   // ref is what the audio-free timer callbacks read; the state is what draws.
   const [onTimer, setOnTimer] = useState(false);
+  // The engine has heard strums for a few seconds without answering (see EngineChordDetector's watchdog): say we are still listening.
+  const [listening, setListening] = useState(false);
   const onTimerRef = useRef(false);
 
   const lastChordRef = useRef('');
@@ -255,6 +257,7 @@ export function OneMinuteChanges({
     unheard.reset();
     prevBestRef.current = pairBest;
     onSessionStart?.(from, to);
+    setListening(false);
     setView('playing');
 
     // Restrict detection to just the two target chords — removes third-chord
@@ -266,8 +269,11 @@ export function OneMinuteChanges({
         {
           onChord: (ev) => handleChord(ev.chord),
           onLevel: (ev) => pushSignal(ev),
+          onStall: setListening,
         },
-        { restrictTo: [from, to], templates, offset: capo },
+        // `opening`: the verifier listens for either chord of the pair from the first strum. Waiting for the built-in detector to
+        // name the first chord left the drill dead on an input it could not read (7 Dec 2026: 0 verdicts over 75 onsets).
+        { restrictTo: [from, to], templates, offset: capo, opening: [from, to] },
       );
       if (!live) return; // denied / failed — the mic gate view takes over
       diag.mark(`one-minute start ${from}->${to} (${duration}s)`);
@@ -438,6 +444,7 @@ export function OneMinuteChanges({
             <HourglassIcon size={26} /> {timeLeft}
           </div>
           {!onTimer && <SignalMeter quality={signal} />}
+          {!onTimer && listening && <div className="ct-listening" role="status" data-testid="listening-hint">Listening…</div>}
         </div>
       </div>
     );
