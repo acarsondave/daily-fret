@@ -6,6 +6,7 @@ import { metronome } from '../../audio/metronome';
 import { diag, DIAG_CODE } from '../../audio/diagnostics';
 import { sfx } from '../../audio/sfx';
 import { fitBeatGrid, type BeatGrid } from '../../lib/strumTiming';
+import { DrillClock, onsetsBeforeDeal, type HeardOnset } from '../../lib/strumClock';
 import {
   MIN_PATTERN_PASSES,
   BEATS_PER_BAR,
@@ -49,6 +50,8 @@ const AUTO_ADVANCE_SECONDS = 5;
 const CLICK_GRACE_SECONDS = 7;
 /** How often the run checks where it is in the bar. Slot changes drive the drawing. */
 const TICK_MS = 40;
+/** How far back a deal opening can reach for strums it was too late to see. */
+const HEARD_KEPT_SECONDS = 2;
 
 type View = 'deck' | 'playing' | 'results';
 
@@ -198,7 +201,9 @@ export function StrumPatterns({
    * on one into the other. A click is the one event both clocks see, so it is
    * where they are tied together.
    */
-  const clockRef = useRef<{ analyser: number; wall: number } | null>(null);
+  const clockRef = useRef(new DrillClock());
+  /** Strums heard lately, on both clocks, for a deal that opens just after them. */
+  const heardRef = useRef<HeardOnset[]>([]);
   const dealRef = useRef<LiveDeal | null>(null);
   const collectedRef = useRef<Map<string, SlotOutcome[]>>(new Map());
   const dealsRef = useRef<PatternDeal[]>([]);
@@ -284,7 +289,6 @@ export function StrumPatterns({
 
   const handleClick = (at: number) => {
     clicksRef.current.push(at);
-    clockRef.current = { analyser: at, wall: performance.now() };
     diag.timing(DIAG_CODE.CLICK_HEARD, 0);
     const grid = fitBeatGrid(clicksRef.current, periodRef.current);
     if (grid) {
@@ -301,6 +305,9 @@ export function StrumPatterns({
   };
 
   const handleStrum = (at: number) => {
+    const heard = heardRef.current;
+    heard.push({ at, wall: performance.now() });
+    while (heard.length > 0 && at - heard[0].at > HEARD_KEPT_SECONDS) heard.shift();
     const deal = dealRef.current;
     const grid = gridRef.current;
     if (!deal || !grid || deal.originBeat === null) {
@@ -315,7 +322,15 @@ export function StrumPatterns({
       originBeat: deal.originBeat,
       passes,
     });
-    diag.timing(DIAG_CODE.STRUM_TIMED, 0);
+    // The offset this strum scored on its own, so an export shows how the take went.
+    const alone = matchPattern({
+      onsets: [at],
+      grid,
+      pattern: deal.pattern,
+      originBeat: deal.originBeat,
+      passes,
+    }).find((o) => o.offsetMs !== undefined);
+    diag.timing(DIAG_CODE.STRUM_TIMED, alone?.offsetMs ?? 0);
     setOutcomes(found);
   };
 
@@ -368,12 +383,19 @@ export function StrumPatterns({
 
   /** Deal a card, aligned to the bar of the click the player is hearing. */
   const openDeal = (startBar: number, pattern: Pattern) => {
+    const originBeat = clockRef.current.barLineBeat(
+      gridRef.current,
+      metronome.phase(),
+      startBar,
+      pattern.beatsPerBar,
+      performance.now(),
+    );
     dealRef.current = {
       pattern,
       source: pattern.source,
       startBar,
-      originBeat: originBeatFor(startBar, pattern.beatsPerBar),
-      onsets: [],
+      originBeat,
+      onsets: onsetsBeforeDeal(heardRef.current, gridRef.current, originBeat, pattern.slotsPerBeat),
     };
     nextRef.current = null;
     setCurrent(pattern);
@@ -383,28 +405,6 @@ export function StrumPatterns({
     setPass(0);
     setDealId((n) => n + 1);
   };
-
-  /**
-   * Which beat of the fitted grid a bar of the click starts on.
-   *
-   * The metronome knows where beat one is and the microphone does not: the
-   * analyser hears clicks, not accents. So the bar line is taken from the click
-   * the player is listening to and carried across to the grid through the last
-   * click both clocks saw. Getting this wrong rotates the pattern and scores a
-   * good take as a total miss, which is exactly the failure a player would
-   * otherwise be blamed for.
-   */
-  function originBeatFor(startBar: number, beatsPerBar: number): number | null {
-    const grid = gridRef.current;
-    const clock = clockRef.current;
-    const phase = metronome.phase();
-    if (!grid || !clock || !phase) return null;
-    const agoSeconds =
-      (phase.position - startBar * beatsPerBar) * phase.secondsPerBeat + phase.sinceSeconds;
-    const wallAtBarLine = performance.now() - agoSeconds * 1000;
-    const analyserAtBarLine = clock.analyser + (wallAtBarLine - clock.wall) / 1000;
-    return Math.round((analyserAtBarLine - grid.origin) / grid.period);
-  }
 
   const finish = () => {
     if (finishedRef.current) return;
@@ -449,7 +449,8 @@ export function StrumPatterns({
     const opening = metronome.getBpm();
     clicksRef.current = [];
     gridRef.current = null;
-    clockRef.current = null;
+    clockRef.current.reset();
+    heardRef.current = [];
     dealRef.current = null;
     collectedRef.current = new Map();
     dealsRef.current = [];
@@ -481,7 +482,10 @@ export function StrumPatterns({
       {
         onStrum: (onset) => handleStrum(onset.at),
         onClick: (onset) => handleClick(onset.at),
-        onLevel: (level) => pushSignal(level),
+        onLevel: (level) => {
+          clockRef.current.frame(level.at, performance.now());
+          pushSignal(level);
+        },
       },
       'strum patterns',
     );
@@ -527,7 +531,8 @@ export function StrumPatterns({
         periodRef.current = 60 / live;
         clicksRef.current = [];
         gridRef.current = null;
-        clockRef.current = null;
+        clockRef.current.reset();
+        heardRef.current = [];
         nextRef.current = null;
         startedAtRef.current = now;
         silentSinceRef.current = null;
@@ -553,7 +558,7 @@ export function StrumPatterns({
       // which needs a real tap and so can only come from a button the player can
       // see.
       const phase = metronome.phase();
-      const heard = gridRef.current !== null && clockRef.current !== null;
+      const heard = gridRef.current !== null && clockRef.current.anchored;
       if (!phase || !heard) {
         if (silentSinceRef.current === null) silentSinceRef.current = now;
         if (now - silentSinceRef.current > CLICK_GRACE_SECONDS * 1000) setDeaf(true);

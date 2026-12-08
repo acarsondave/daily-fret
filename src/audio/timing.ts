@@ -243,6 +243,12 @@ export interface TimingOnset {
 export interface TimingLevel {
   rms: number;
   noiseFloor: number;
+  /**
+   * Analyser time at the end of this frame, in seconds: the same clock as every
+   * onset. Paired with the moment the frame reached the page, it is what ties
+   * the analyser's clock to the page's without going through a detection.
+   */
+  at: number;
 }
 
 export interface TimingHandlers {
@@ -591,7 +597,7 @@ export class TimingAnalyser {
     if (rms < Math.max(this.noiseFloor * 2, SILENCE_RMS)) {
       this.noiseFloor = Math.min(this.noiseFloor * 0.98 + rms * 0.02, NOISE_FLOOR_MAX);
     }
-    this.handlers.onLevel?.({ rms, noiseFloor: this.noiseFloor });
+    this.handlers.onLevel?.({ rms, noiseFloor: this.noiseFloor, at: this.elapsed });
   }
 
   reset(): void {
