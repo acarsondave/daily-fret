@@ -6,6 +6,7 @@
 // teardown on failure, StrictMode double-invoke, iOS suspended contexts, a dead
 // preferred device — are exactly the parts nobody should own twice.
 
+import type { DiagInput } from './diagnostics';
 import { beginMicOpen, clearLiveMic, endMicOpen, registerLiveMic } from './liveMic';
 
 // Served verbatim from /public so addModule always gets a real, same-origin
@@ -84,11 +85,33 @@ function describeFailure(err: unknown): MicError {
   );
 }
 
+/** What the diagnostics export says about the input route (a 48 -> 44.1 kHz change was invisible in the 7 Dec export). */
+function describeInput(stream: MediaStream | null, ctxSampleRate: number): DiagInput {
+  const out: DiagInput = { ctxSampleRate };
+  try {
+    const track = stream?.getAudioTracks()[0];
+    if (track) {
+      out.label = track.label;
+      const st = track.getSettings?.() ?? {};
+      out.channelCount = st.channelCount;
+      const keep: Record<string, number | string | boolean> = {};
+      for (const [k, v] of Object.entries(st)) {
+        if (typeof v === 'number' || typeof v === 'boolean') keep[k] = v;
+        else if (typeof v === 'string' && k !== 'deviceId' && k !== 'groupId') keep[k] = v; // ids identify the user's hardware: left out
+      }
+      out.track = keep;
+    }
+  } catch {
+    /* an export field, never a reason to fail the mic */
+  }
+  return out;
+}
+
 export interface MicStreamHandlers {
   /** Specific mic to capture from; omitted = system default. */
   deviceId?: string;
   /** Fired once the context exists, before any frame arrives. */
-  onReady?: (info: { sampleRate: number }) => void;
+  onReady?: (info: { sampleRate: number; input: DiagInput }) => void;
   onFrame: (frame: Float32Array) => void;
   /** Fired on every route change, and once as soon as the graph is built. */
   onRouteChange?: (state: MicRouteState) => void;
@@ -232,7 +255,7 @@ export class MicStream {
     // The consumer builds its detector here, and that can throw (a sample rate it cannot size for): inside the
     // same teardown as the graph above, or the live mic and this context outlive the failed start.
     try {
-      handlers.onReady?.({ sampleRate: ctx.sampleRate });
+      handlers.onReady?.({ sampleRate: ctx.sampleRate, input: describeInput(this.stream, ctx.sampleRate) });
     } catch (err) {
       await this.teardown();
       throw describeFailure(err);
