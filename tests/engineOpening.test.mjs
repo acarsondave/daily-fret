@@ -249,6 +249,28 @@ console.log('\nwatchdog: strums but no verdict for 3 s -> engine-led fallback + 
   check('a healthy drill never trips the watchdog', quiet.length === 0, `${quiet.length} events`);
 }
 
+console.log('\nwatchdog: one unanswered strum then silence trips once, not every 3 s\n');
+{
+  const stalls = [];
+  const d = new EngineChordDetector({ sampleRate: SAMPLE_RATE, offset: 0, restrictTo: ['G', 'C'], target: null, onStall: (v) => stalls.push(v) });
+  applyDrillOptions(d, { restrictTo: ['G', 'C'], target: null, offset: 0, opening: ['G', 'C'] });
+  let rebuilds = 0;
+  const setOpening = d.setOpening.bind(d);
+  d.setOpening = (c) => { rebuilds++; return setOpening(c); };
+  // The engine says nothing about this one strum (every verifier of the opening is mute for it).
+  const vs = [d.verifier, ...d.opening.extra.map((x) => x.v)];
+  const real = vs.map((v) => v.push.bind(v));
+  vs.forEach((v) => { v.push = () => []; });
+  const one = new Float32Array(Math.round(1.5 * SAMPLE_RATE));
+  renderStrum(one, Math.round(0.3 * SAMPLE_RATE), VOICINGS.G, { amp: 0.5, dampAt: 1, seed: 3 });
+  addRoom(one, 0.0015, 5);
+  feed(d, one);
+  vs.forEach((v, i) => { v.push = real[i]; });
+  feed(d, new Float32Array(20 * SAMPLE_RATE));
+  check('stall reported once', stalls.filter(Boolean).length === 1, JSON.stringify(stalls));
+  check('verifiers rebuilt once in 20 s of silence (not every 3 s)', rebuilds === 1, `${rebuilds}`);
+}
+
 Date.now = realNow;
 if (failures) {
   console.log(`\n${failures} check(s) failed\n`);

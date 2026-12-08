@@ -404,12 +404,13 @@ export class EngineChordDetector {
    * Watchdog. Strums the built-in detector flagged with no engine verdict for STALL_SEC: the engine is not answering (a target it
    * cannot hear, an input it cannot read, a verifier aimed at nothing). Say so ("Listening…"), mark the export, and fall back to
    * engine-led targeting: a drill with no target is given its whole chord set as an opening; one with a target has the verifier
-   * re-aimed from scratch (its in-flight checks cancelled). Re-arms, so a drill that stays dead keeps trying every STALL_SEC.
+   * re-aimed from scratch (its in-flight checks cancelled). Re-arms on the next unanswered strum, so a drill that stays dead keeps trying every STALL_SEC of strumming (and a silent one does not).
    */
   private checkStall(): void {
     const since = this.unansweredSince;
     if (since === null || this.streamSec - since < STALL_SEC) return;
-    this.unansweredSince = this.streamSec;
+    // Re-arm on the NEXT unanswered strum (compose), not on the clock: a stray flag followed by silence must not keep rebuilding verifiers.
+    this.unansweredSince = null;
     if (this.stallMarks < MAX_STALL_MARKS) {
       this.stallMarks++;
       diag.mark(`no-verdict watchdog: strums for ${(this.streamSec - since).toFixed(1)} s with no engine verdict (target ${this.targetName ?? 'none'}${this.opening ? `, opening ${this.opening.chords.join('/')}` : ''}, built-in last read ${this.legacyChordName ?? 'nothing'})`);
