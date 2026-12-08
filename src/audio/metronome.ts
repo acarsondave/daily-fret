@@ -290,6 +290,25 @@ export function phaseAt(
   return { position: position - back, sinceSeconds, secondsPerBeat, beatsPerBar };
 }
 
+/**
+ * The phase of the click as it reaches the ear, from the scheduler's own state.
+ *
+ * `nextNoteTime` is when the next click is queued to start; it reaches the ear
+ * an output latency LATER, and so did every beat before it. (This subtracted
+ * the latency, which put the bar line a whole latency early: 250 ms of Bluetooth
+ * moved it half a beat at 120 BPM.)
+ */
+export function heardPhase(
+  nextNoteTime: number,
+  outputDelay: number,
+  currentTime: number,
+  secondsPerBeat: number,
+  position: number,
+  beatsPerBar: number,
+): ClickPhase | null {
+  return phaseAt(nextNoteTime + outputDelay, currentTime, secondsPerBeat, position, beatsPerBar);
+}
+
 /** Where the audible click is in its bar, as of the moment it was asked. */
 export interface ClickPhase {
   /**
@@ -468,10 +487,9 @@ export class Metronome {
   phase(): ClickPhase | null {
     const ctx = getOutputContext();
     if (!this.running || !ctx || ctx.state !== 'running') return null;
-    // `nextNoteTime` is when the next click is queued to start; it reaches the
-    // ear an output latency later, and so did every beat before it.
-    return phaseAt(
-      this.nextNoteTime - this.outputDelay(ctx),
+    return heardPhase(
+      this.nextNoteTime,
+      this.outputDelay(ctx),
       ctx.currentTime,
       60 / this.bpm,
       this.position,
