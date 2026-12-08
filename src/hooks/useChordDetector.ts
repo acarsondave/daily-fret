@@ -9,7 +9,7 @@ import { getPreferredMicId, setPreferredMicId } from '../audio/micDevice';
 
 export type DetectorStatus = 'idle' | 'requesting' | 'running' | 'error';
 
-type StartOptions = { restrictTo?: string[]; target?: string | null; offset?: number; templates?: LearnedTemplates; shapes?: Shapes | null; stuckAfter?: number };
+type StartOptions = { restrictTo?: string[]; target?: string | null; offset?: number; templates?: LearnedTemplates; shapes?: Shapes | null; stuckAfter?: number; opening?: readonly string[] | null };
 
 // Owns a single ChordCapture instance for a component. Handlers are read
 // through a ref so the latest closures (and component state) are used without
@@ -59,6 +59,8 @@ export function useChordDetector() {
         templates: options?.templates,
         onChord: (e) => handlersRef.current.onChord?.(e),
         onHint: (h) => handlersRef.current.onHint?.(h),
+        onStall: (v) => handlersRef.current.onStall?.(v),
+        opening: options?.opening,
         onOnset: (e) => handlersRef.current.onOnset?.(e),
         onLevel: (e) => handlersRef.current.onLevel?.(e),
         onRouteChange: setRoute,

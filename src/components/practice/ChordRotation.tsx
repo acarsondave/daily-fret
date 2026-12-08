@@ -125,6 +125,7 @@ export function ChordRotation({
   // Which chord in the ring we're cueing the player to land next. The lit name
   // always means "play this now".
   const [targetIdx, setTargetIdx] = useState(0);
+  const [listening, setListening] = useState(false);
   // Mirrored into state as well as a ref: the ref is what the detector callback
   // reads between renders, and this is what the cue is drawn from.
   const [dir, setDir] = useState(1);
@@ -256,6 +257,7 @@ export function ChordRotation({
     dirRef.current = 1;
     setChanges(0);
     setTargetIdx(0);
+    setListening(false);
     setDir(1);
     setTimeLeft(duration);
     resetSignal();
@@ -269,9 +271,11 @@ export function ChordRotation({
         {
           onChord: (ev) => { clearHint(); handleChord(ev.chord); },
           onHint,
+          onStall: setListening,
           onLevel: (ev) => pushSignal(ev),
         },
-        { restrictTo: ring, templates, offset: capo, shapes: displayedShapes(ring), stuckAfter: STUCK_AFTER_ROTATION },
+        // `opening`: the verifier listens for any chord of the ring from the first strum (see OneMinuteChanges).
+        { restrictTo: ring, templates, offset: capo, shapes: displayedShapes(ring), stuckAfter: STUCK_AFTER_ROTATION, opening: ring },
       );
       if (!live) return;
       diag.mark(`rotation start ${ring.join('>')} (${duration}s)`);
@@ -377,6 +381,7 @@ export function ChordRotation({
           {/* Always mounted: a live region that appears together with its text is often not announced. Only its text changes. */}
           <div className="sr-only" role="status" aria-live="polite" data-testid="string-hint-live">{hint && !onTimer ? live : ''}</div>
           {hint && !onTimer && <div className="practice-mode is-chord ct-motion-hint ct-string-hint" aria-hidden="true">{hint}</div>}
+          {!hint && listening && !onTimer && <div className="ct-listening" role="status" data-testid="listening-hint">Listening…</div>}
           <div className="rot-ring rot-ring-live">
             {ring.map((c, i) => (
               <Fragment key={`${c}-${i}`}>

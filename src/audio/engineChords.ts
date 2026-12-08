@@ -62,6 +62,12 @@ export interface EngineChordOptions extends DetectorOptions {
   shapes?: Shapes | null;
   /** Held-back strums of one chord (same reason, no clean accept between) before the next is accepted with a "Got it" hint. Default STUCK_AFTER (3). */
   stuckAfter?: number;
+  /**
+   * A drill whose opening chord is whichever of these the player plays first (One-Minute Changes: its pair; Chord Rotation: its ring).
+   * The verifier listens for ALL of them from the first strum instead of waiting for the built-in detector to name one, and the
+   * first fresh engine STRIKE accept of any of them is the opening (see setOpening). Ignored when `target` is given.
+   */
+  opening?: readonly string[] | null;
 }
 
 /** A verdict about a strike this far from the built-in strum flag still belongs to that strum (the flag and the verdict trail the strike by different amounts). */
@@ -89,8 +95,18 @@ export const STUCK_AFTER_ROTATION = 2;
  * chord has not died yet. 1.3 s covers a rotation at 0.75-1.0 s per chord; slower plays get the full check.
  */
 export const RING_OVER_SEC = 1.3;
+/** Strums flagged by the built-in detector with no engine verdict for this long = a stalled drill (7 Dec: 75 onsets, 0 verdicts). */
+export const STALL_SEC = 3;
+/** A drill logs at most this many watchdog marks (a stalled drill must not flood the export). */
+const MAX_STALL_MARKS = 5;
 /** Two verdicts whose strikes are closer than this are the same strum. */
+/** A rejected strike owns the ring a sustain re-check judges only if no newer built-in strum came more than this after it. */
+const REJECT_OWNS_RING_SEC = 0.22;
+/** A built-in strum this long after the credited strike's onset is a new strum, not the credited strum being detected late (~0.2 s). */
+const NEW_STRUM_AFTER_CREDIT_SEC = 0.3;
 const SAME_STRUM_SEC = 0.4;
+/** The opening of a drill that takes whichever chord of a set the player plays first: one verifier per chord, retired by the first credit. */
+type Opening = { chords: string[]; extra: { chord: string; base: number; v: ChordVerifier }[] };
 type Hold = { e: Extract<VerifyEvent, { type: 'verdict' }>; wrongString: boolean; ringOver?: boolean };
 /** Standard open chords: always in the verifier's pool as rivals, so an off-pool chord is not forced onto the drill's pair. */
 export const STANDARD_CHORDS = ['A', 'Am', 'C', 'D', 'Dm', 'E', 'Em', 'F', 'G'];
@@ -118,6 +134,12 @@ export class EngineChordDetector {
   private targetName: string | null;
   private pool: ChordTarget[] = [];
   private verifier: ChordVerifier | null = null;
+  /**
+   * Set while a drill is waiting for its opening chord (see setOpening). The primary verifier aims at chords[0], the others at
+   * the rest of the set; whichever the player plays first and the engine accepts on a STRIKE is the opening. The drill's own
+   * setTarget() (it has the opening and moves on) clears it.
+   */
+  private opening: Opening | null = null;
   private disposed = false;
   private shapes: Shapes | null;
   private stuckAfter: number;
@@ -145,8 +167,18 @@ export class EngineChordDetector {
   private wantedTarget: string | null = null;
   private legacyChordName: string | null = null; // newest chord label the built-in detector emitted, and when (stream s)
   private legacyChordAt = -Infinity;
+  // Watchdog: strums the built-in detector flagged that no engine verdict answered (see STALL_SEC).
+  private unansweredSince: number | null = null;
+  // The built-in detector's last frames (stream s, chord, salience, margin, rms), so each verdict row can say what it read at that strike.
+  private readonly biRing: { t: number; chord: string | null; salience: number; margin: number; rms: number }[] = [];
+  private lastStrikeVerdictOnset = -Infinity; // stream s of the newest strike the engine gave any verdict on
+  private stalled = false;
+  private stallMarks = 0;
   /** Strike accepts dropped as phantoms (diagnostics / tests). */
   phantomDrops = 0;
+  // Onset (stream s) of the newest strike the engine REJECTED for the current target, until another strike verdict or a retarget
+  // replaces it: the ring after that strike is the rejected chord's ring (see deliver).
+  private strikeRejectOnset = -Infinity;
   private lastVerdictAt = -Infinity; // stream seconds of the newest verdict of any kind (kept or dropped): proof the engine is hearing strums
   private lastStrumAt = -Infinity; // stream seconds of the newest strum the built-in detector flagged
   private readonly level: LevelEvent = {
@@ -171,6 +203,8 @@ export class EngineChordDetector {
       onLevel: (l) => this.compose(l),
     });
     this.rebuild();
+    diag.drillStart({ target: this.targetName, pool: this.restrictTo, opening: null });
+    if (this.targetName === null && opts.opening?.length) this.setOpening(opts.opening);
   }
 
   /** Engine decides only with a target that is in the pool and a verifier that built. */
@@ -195,9 +229,13 @@ export class EngineChordDetector {
     // The drill may name its chord before it names the pool (or the other way round): honour the newest request either way.
     this.targetName = this.wantedTarget && this.restrictTo.includes(this.wantedTarget) ? this.wantedTarget : null;
     this.verifierBase = this.streamSec;
-    this.verifier = new ChordVerifier({
+    this.verifier = this.makeVerifier(this.targetFor(this.targetName));
+  }
+
+  private makeVerifier(target: ChordTarget | undefined): ChordVerifier {
+    return new ChordVerifier({
       sampleRate: this.sampleRate,
-      target: this.targetFor(this.targetName),
+      target,
       pool: this.pool,
       // Without displayed shapes there is no voicing for the veto to check; say so rather than lean on the target shape.
       ...(this.shapes ? {} : { stringVeto: false as const }),
@@ -215,6 +253,12 @@ export class EngineChordDetector {
     this.lastAccepted = null;
     this.lastAcceptOnset = -Infinity;
     this.retargetAt = this.streamSec; // evidence from before this point belongs to the previous drill
+    this.opening = null; // the previous drill's wait for its opening chord (its extra verifiers go with it)
+    this.unansweredSince = null;
+    this.lastStrikeVerdictOnset = -Infinity;
+    this.strikeRejectOnset = -Infinity;
+    this.stalled = false;
+    this.stallMarks = 0;
     this.resetHold(); // pendingHold, queuedChord, held, heldOnset, parked, legacyChordName/At
   }
 
@@ -226,6 +270,7 @@ export class EngineChordDetector {
   beginDrill(): void {
     this.legacy.beginDrill();
     this.resetDrillState();
+    diag.drillStart({ target: this.targetName, pool: this.restrictTo, opening: null });
     const v = this.verifier;
     if (v) {
       // ChordVerifier.setTarget(same) is a no-op, so cycle it: that cancels the strikes the old drill left in flight.
@@ -282,8 +327,43 @@ export class EngineChordDetector {
     if (!same) this.rebuild();
   }
 
+  /**
+   * The drill takes whichever of `chords` the player plays first as its opening (One-Minute Changes: its pair; Chord Rotation: its ring).
+   * Call after setRestrict/setShapes/setTarget(null) of the same start. Why: until now such a drill had no target and only aimed the
+   * verifier after the BUILT-IN detector named a chord; on an input where that detector reads LOW_SALIENCE on every frame (7 Dec 2026,
+   * 44.1 kHz and ~5x hotter) it never did, the verifier never listened, and the drill got 0 verdicts over 75 onsets.
+   *
+   * Now the verifier listens for every chord of the set from the first strum (the primary verifier aims at chords[0], one more per
+   * remaining chord; they exist only until the opening is credited, so the extra cost is one drill-opening's worth of listening).
+   * The opening is the first engine STRIKE accept of any of them, still gated on a built-in strum flag (a swell in a ringing chord is
+   * not a strum). A SUSTAIN accept never opens the drill: that is a chord still ringing from the previous drill or across Again.
+   * The built-in detector's own chord events do not open it either (its ring-restricted matcher snaps off-set chords onto the set).
+   * The drill's own setTarget() ends the opening.
+   */
+  setOpening(chords: readonly string[] | null): void {
+    this.opening = null;
+    const names = (chords ?? []).filter((c, i, a) => a.indexOf(c) === i && !!this.restrictTo?.includes(c) && this.pool.some((t) => t.name === c));
+    if (!names.length || !this.verifier) {
+      diag.drillTarget({ target: this.targetName, opening: null });
+      return;
+    }
+    this.aim(names[0]!);
+    this.opening = {
+      chords: names,
+      extra: names.slice(1).map((chord) => ({ chord, base: this.streamSec, v: this.makeVerifier(this.targetFor(chord)) })),
+    };
+    diag.drillTarget({ target: names[0]!, opening: names });
+  }
+
   /** The drill moved on (or has no preference: null). Anything in flight was aimed at the old chord and is dropped. */
   setTarget(name: string | null): void {
+    this.opening = null;
+    this.aim(name);
+    diag.drillTarget({ target: this.targetName, opening: null });
+  }
+
+  private aim(name: string | null): void {
+    this.strikeRejectOnset = -Infinity;
     this.wantedTarget = name;
     this.targetName = name && this.restrictTo?.includes(name) && this.pool.some((t) => t.name === name) ? name : null;
     this.verifier?.setTarget(this.targetFor(this.targetName) ?? null);
@@ -299,7 +379,14 @@ export class EngineChordDetector {
 
     if (this.verifier) {
       const events = this.verifier.push(frame);
-      for (let i = 0; i < events.length; i++) this.onEvent(events[i]!);
+      for (let i = 0; i < events.length; i++) this.onEvent(events[i]!, this.verifierBase);
+      const op = this.opening;
+      if (op) {
+        for (const x of op.extra) {
+          const xe = x.v.push(frame);
+          for (let i = 0; i < xe.length && this.opening === op; i++) this.onEvent(xe[i]!, x.base);
+        }
+      }
       const pk = this.parked;
       if (pk && this.streamSec > pk.onsetTime + PARK_SEC) {
         this.parked = null;
@@ -308,28 +395,113 @@ export class EngineChordDetector {
       }
       const ph = this.pendingHold;
       if (ph && this.streamSec > ph.e.onsetTime + PARK_SEC) this.pendingHold = null;
+      this.checkStall();
     }
     this.legacy.processFrame(frame);
   }
 
-  private onEvent(raw: VerifyEvent): void {
+  /**
+   * Watchdog. Strums the built-in detector flagged with no engine verdict for STALL_SEC: the engine is not answering (a target it
+   * cannot hear, an input it cannot read, a verifier aimed at nothing). Say so ("Listening…"), mark the export, and fall back to
+   * engine-led targeting: a drill with no target is given its whole chord set as an opening; one with a target has the verifier
+   * re-aimed from scratch (its in-flight checks cancelled). Re-arms, so a drill that stays dead keeps trying every STALL_SEC.
+   */
+  private checkStall(): void {
+    const since = this.unansweredSince;
+    if (since === null || this.streamSec - since < STALL_SEC) return;
+    this.unansweredSince = this.streamSec;
+    if (this.stallMarks < MAX_STALL_MARKS) {
+      this.stallMarks++;
+      diag.mark(`no-verdict watchdog: strums for ${(this.streamSec - since).toFixed(1)} s with no engine verdict (target ${this.targetName ?? 'none'}${this.opening ? `, opening ${this.opening.chords.join('/')}` : ''}, built-in last read ${this.legacyChordName ?? 'nothing'})`);
+    }
+    diag.drillStall();
+    if (!this.stalled) {
+      this.stalled = true;
+      this.handlers.onStall?.(true);
+    }
+    if (this.targetName === null && this.restrictTo) this.setOpening(this.restrictTo);
+    else if (this.opening) this.setOpening(this.opening.chords);
+    else if (this.verifier) {
+      this.verifier.setTarget(null);
+      this.verifier.setTarget(this.targetFor(this.targetName) ?? null);
+    }
+  }
+
+  private onEvent(raw: VerifyEvent, b: number): void {
     if (raw.type === 'strum') return; // the built-in detector owns the strum flag
-    const b = this.verifierBase;
     const e = b === 0 ? raw : { ...raw, onsetTime: raw.onsetTime + b, time: raw.time + b, changeAt: raw.changeAt === null ? null : raw.changeAt + b };
     // A verdict aimed at a chord the drill has already moved on from says nothing about the one it waits for now, and neither
     // does a strike that began before the switch (the verifier cancels those too; this keeps the adapter safe on its own).
-    if (e.target !== this.targetName) return this.recordVerdict(e, undefined, 'other-target');
+    if (e.target !== this.targetName) {
+      // Waiting for the opening: a verdict for another chord of the set is a real answer, not a stale one.
+      if (this.opening?.chords.includes(e.target)) return this.deliverOpening(e);
+      return this.recordVerdict(e, undefined, 'other-target');
+    }
     if (e.onsetTime < this.retargetAt - RETARGET_GRACE_SEC) return this.recordVerdict(e, undefined, 'pre-retarget');
     this.deliver(e);
   }
 
-  private recordVerdict(e: Extract<VerifyEvent, { type: 'verdict' }>, escape?: 'stuck' | 'ringover', dropped?: 'other-target' | 'pre-retarget' | 'phantom'): void {
+  private recordVerdict(e: Extract<VerifyEvent, { type: 'verdict' }>, escape?: 'stuck' | 'ringover', dropped?: 'other-target' | 'pre-retarget' | 'phantom' | 'opening-sustain' | 'sustain-after-reject'): void {
+    if (e.source === 'strike') {
+      // The engine answered a strike (any verdict, even a dropped or unclear one): it is hearing the drill.
+      this.lastStrikeVerdictOnset = Math.max(this.lastStrikeVerdictOnset, e.onsetTime);
+      this.unansweredSince = null;
+      if (this.stalled) {
+        this.stalled = false;
+        this.handlers.onStall?.(false);
+      }
+    }
     // Only a real strike the engine could read counts as proof of a working mic: sustain re-checks fire on steady fan/hum noise.
     if (e.source === 'strike' && e.verdict !== 'unclear' && dropped !== 'phantom') this.lastVerdictAt = this.streamSec;
-    diag.verdict({ target: e.target, verdict: e.verdict, reason: e.reason, confidence: e.confidence, latencySec: e.latencySec, source: e.source, suspects: e.suspectStrings, missing: e.missing, escape, dropped });
+    const builtIn = e.source === 'strike' ? this.builtInAround(e.onsetTime) : null;
+    // A reject while the built-in detector still reads the chord the drill just credited: the player is still on it (an extra strum).
+    const repeat = e.verdict === 'accept' || !builtIn || this.lastAccepted === null ? 0 : builtIn.chord === this.lastAccepted ? 1 : builtIn.chord === null ? 2 : 0;
+    diag.verdict({ target: e.target, verdict: e.verdict, reason: e.reason, confidence: e.confidence, latencySec: e.latencySec, source: e.source, suspects: e.suspectStrings, missing: e.missing, escape, dropped, repeat, builtIn });
+  }
+
+  /** What the built-in detector read around a strike: the most salient frame within 0.25 s after it (null: nothing in the window). */
+  private builtInAround(onset: number): { chord: string | null; salience: number; margin: number; rms: number } | null {
+    let best: (typeof this.biRing)[number] | null = null;
+    for (const f of this.biRing) {
+      if (f.t < onset - STRIKE_SLACK_SEC || f.t > onset + 0.25) continue;
+      if (!best || f.salience > best.salience) best = f;
+    }
+    return best ? { chord: best.chord, salience: best.salience, margin: best.margin, rms: best.rms } : null;
+  }
+
+  /**
+   * A verdict from one of the opening's verifiers that is not aimed at the primary target. The only thing that can come of it is the
+   * opening itself (a strike accept, gated on a built-in strum like every strike accept); a reject only says "not this chord of the set".
+   */
+  private deliverOpening(e: Extract<VerifyEvent, { type: 'verdict' }>): void {
+    if (e.onsetTime < this.retargetAt - RETARGET_GRACE_SEC) return this.recordVerdict(e, undefined, 'pre-retarget');
+    if (e.verdict === 'accept' && e.source === 'sustain') return this.recordVerdict(e, undefined, 'opening-sustain');
+    this.handlers.onVerdict?.(e);
+    this.recordVerdict(e);
+    if (e.verdict !== 'accept') return;
+    if (!this.builtInAgrees(e)) {
+      this.parked = e;
+      return;
+    }
+    this.accept(e);
   }
 
   private deliver(e: Extract<VerifyEvent, { type: 'verdict' }>): void {
+    // A chord already ringing when the drill starts (the previous drill's last chord, across a coached Again) is not an opening.
+    if (this.opening && e.verdict === 'accept' && e.source === 'sustain') return this.recordVerdict(e, undefined, 'opening-sustain');
+    // A sustain re-check judges the ring of the LAST strike, so it must not overturn the engine's own reject of that strike: a Dm
+    // strum aimed at D is rejected, then its decayed ring loses the high-E F first and D (F# on that string) passes the vendored
+    // clear-margin accept with one of its four strings "absent" (poolCleanAbsent 0.3). 7 Dec 2026 D/Dm double credits: D x3 reject,
+    // D sustain accept, Dm strike accept 28-73 ms later. The reject only counts while it is the newest strum
+    // heard: a strike rejected for the previous chord's ring, followed by a real new strum the strike path missed, is still judged by its ring.
+    // A newer strike verdict (any kind) or a retarget ends the rule.
+    if (e.verdict === 'accept' && e.source === 'sustain') {
+      if (this.strikeRejectOnset >= this.lastStrumAt - REJECT_OWNS_RING_SEC) return this.recordVerdict(e, undefined, 'sustain-after-reject');
+      // The same for the chord just credited: the drill has moved to the other chord of the pair, but no new strum has been heard since
+      // the credited strike, so a sustain accept of the new target is the credited chord's own ring (Dm credited, then D "sustains").
+      if (this.lastAccepted !== null && this.lastAccepted !== e.target && this.lastStrumAt - this.lastAcceptOnset < NEW_STRUM_AFTER_CREDIT_SEC) return this.recordVerdict(e, undefined, 'sustain-after-reject');
+    }
+    if (e.source === 'strike') this.strikeRejectOnset = e.verdict === 'reject' ? e.onsetTime : -Infinity;
     this.handlers.onVerdict?.(e);
     this.recordVerdict(e);
     const current = e.source === 'sustain' || e.onsetTime >= this.lastStrumAt - STRIKE_SLACK_SEC;
@@ -495,6 +667,10 @@ export class EngineChordDetector {
   private compose(l: LevelEvent): void {
     const out = this.handlers.onLevel;
     l.engineHeard = this.streamSec - this.lastVerdictAt <= ENGINE_HEARD_SEC;
+    if (l.strum) diag.drillStrum();
+    this.biRing.push({ t: this.streamSec, chord: l.chord, salience: l.salience, margin: l.margin, rms: l.rms });
+    if (this.biRing.length > 40) this.biRing.shift();
+    if (l.strum && this.verifier && this.unansweredSince === null && !strumFits(this.streamSec, this.lastStrikeVerdictOnset)) this.unansweredSince = this.streamSec;
     if (!this.engineActive) {
       out?.(l);
       return;
