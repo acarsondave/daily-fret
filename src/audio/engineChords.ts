@@ -100,6 +100,10 @@ export const STALL_SEC = 3;
 /** A drill logs at most this many watchdog marks (a stalled drill must not flood the export). */
 const MAX_STALL_MARKS = 5;
 /** Two verdicts whose strikes are closer than this are the same strum. */
+/** A rejected strike owns the ring a sustain re-check judges only if no newer built-in strum came more than this after it. */
+const REJECT_OWNS_RING_SEC = 0.22;
+/** A built-in strum this long after the credited strike's onset is a new strum, not the credited strum being detected late (~0.2 s). */
+const NEW_STRUM_AFTER_CREDIT_SEC = 0.3;
 const SAME_STRUM_SEC = 0.4;
 /** The opening of a drill that takes whichever chord of a set the player plays first: one verifier per chord, retired by the first credit. */
 type Opening = { chords: string[]; extra: { chord: string; base: number; v: ChordVerifier }[] };
@@ -172,6 +176,9 @@ export class EngineChordDetector {
   private stallMarks = 0;
   /** Strike accepts dropped as phantoms (diagnostics / tests). */
   phantomDrops = 0;
+  // Onset (stream s) of the newest strike the engine REJECTED for the current target, until another strike verdict or a retarget
+  // replaces it: the ring after that strike is the rejected chord's ring (see deliver).
+  private strikeRejectOnset = -Infinity;
   private lastVerdictAt = -Infinity; // stream seconds of the newest verdict of any kind (kept or dropped): proof the engine is hearing strums
   private lastStrumAt = -Infinity; // stream seconds of the newest strum the built-in detector flagged
   private readonly level: LevelEvent = {
@@ -249,6 +256,7 @@ export class EngineChordDetector {
     this.opening = null; // the previous drill's wait for its opening chord (its extra verifiers go with it)
     this.unansweredSince = null;
     this.lastStrikeVerdictOnset = -Infinity;
+    this.strikeRejectOnset = -Infinity;
     this.stalled = false;
     this.stallMarks = 0;
     this.resetHold(); // pendingHold, queuedChord, held, heldOnset, parked, legacyChordName/At
@@ -355,6 +363,7 @@ export class EngineChordDetector {
   }
 
   private aim(name: string | null): void {
+    this.strikeRejectOnset = -Infinity;
     this.wantedTarget = name;
     this.targetName = name && this.restrictTo?.includes(name) && this.pool.some((t) => t.name === name) ? name : null;
     this.verifier?.setTarget(this.targetFor(this.targetName) ?? null);
@@ -432,7 +441,7 @@ export class EngineChordDetector {
     this.deliver(e);
   }
 
-  private recordVerdict(e: Extract<VerifyEvent, { type: 'verdict' }>, escape?: 'stuck' | 'ringover', dropped?: 'other-target' | 'pre-retarget' | 'phantom' | 'opening-sustain'): void {
+  private recordVerdict(e: Extract<VerifyEvent, { type: 'verdict' }>, escape?: 'stuck' | 'ringover', dropped?: 'other-target' | 'pre-retarget' | 'phantom' | 'opening-sustain' | 'sustain-after-reject'): void {
     if (e.source === 'strike') {
       // The engine answered a strike (any verdict, even a dropped or unclear one): it is hearing the drill.
       this.lastStrikeVerdictOnset = Math.max(this.lastStrikeVerdictOnset, e.onsetTime);
@@ -480,6 +489,19 @@ export class EngineChordDetector {
   private deliver(e: Extract<VerifyEvent, { type: 'verdict' }>): void {
     // A chord already ringing when the drill starts (the previous drill's last chord, across a coached Again) is not an opening.
     if (this.opening && e.verdict === 'accept' && e.source === 'sustain') return this.recordVerdict(e, undefined, 'opening-sustain');
+    // A sustain re-check judges the ring of the LAST strike, so it must not overturn the engine's own reject of that strike: a Dm
+    // strum aimed at D is rejected, then its decayed ring loses the high-E F first and D (F# on that string) passes the vendored
+    // clear-margin accept with one of its four strings "absent" (poolCleanAbsent 0.3). 7 Dec 2026 D/Dm double credits: D x3 reject,
+    // D sustain accept, Dm strike accept 28-73 ms later. The reject only counts while it is the newest strum
+    // heard: a strike rejected for the previous chord's ring, followed by a real new strum the strike path missed, is still judged by its ring.
+    // A newer strike verdict (any kind) or a retarget ends the rule.
+    if (e.verdict === 'accept' && e.source === 'sustain') {
+      if (this.strikeRejectOnset >= this.lastStrumAt - REJECT_OWNS_RING_SEC) return this.recordVerdict(e, undefined, 'sustain-after-reject');
+      // The same for the chord just credited: the drill has moved to the other chord of the pair, but no new strum has been heard since
+      // the credited strike, so a sustain accept of the new target is the credited chord's own ring (Dm credited, then D "sustains").
+      if (this.lastAccepted !== null && this.lastAccepted !== e.target && this.lastStrumAt - this.lastAcceptOnset < NEW_STRUM_AFTER_CREDIT_SEC) return this.recordVerdict(e, undefined, 'sustain-after-reject');
+    }
+    if (e.source === 'strike') this.strikeRejectOnset = e.verdict === 'reject' ? e.onsetTime : -Infinity;
     this.handlers.onVerdict?.(e);
     this.recordVerdict(e);
     const current = e.source === 'sustain' || e.onsetTime >= this.lastStrumAt - STRIKE_SLACK_SEC;

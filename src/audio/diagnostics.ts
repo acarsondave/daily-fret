@@ -57,7 +57,7 @@ type FrameTuple = [number, number, number, number, number, number, number];
 //   suspects ["<guitar string 1=high E..6=low E or ?>:<kind>"], e.g. "5:extra", "3:wrong-note"
 //   missing  MIDI notes of strings the verifier found missing
 //   escape   0, or why the adapter turned a held-back strum into an accept: 'stuck' (stuck-learner rule) | 'ringover'
-//   dropped  0 when the adapter acted on it, else why it did not: 'other-target' | 'pre-retarget' | 'phantom' | 'opening-sustain'
+//   dropped  0 when the adapter acted on it, else why it did not: 'other-target' | 'pre-retarget' | 'phantom' | 'opening-sustain' | 'sustain-after-reject'
 //   repeat   0, 1 = a reject of the chord the drill is NOT waiting for while the built-in detector reads the chord just credited (the player is
 //            still on it: a normal extra strum, not a miss), 2 = same but the built-in detector read nothing (probably a repeat)
 //   biChord / biSalience / biMargin / biRms  what the built-in detector read around this strike (chord or 0, chroma salience, template margin, rms)
@@ -72,7 +72,7 @@ export interface VerdictInput {
   suspects?: Array<{ string: number; kind: string }>;
   missing?: number[];
   escape?: 'stuck' | 'ringover';
-  dropped?: 'other-target' | 'pre-retarget' | 'phantom' | 'opening-sustain';
+  dropped?: 'other-target' | 'pre-retarget' | 'phantom' | 'opening-sustain' | 'sustain-after-reject';
   repeat?: 0 | 1 | 2;
   builtIn?: { chord: string | null; salience: number; margin: number; rms: number } | null;
 }
@@ -589,7 +589,7 @@ export async function downloadDiagnostics(): Promise<boolean> {
     codeLegend: CODE_LEGEND,
     frameFields: FRAME_FIELDS,
     verdictFields: VERDICT_FIELDS,
-    verdictLegend: 'session.verdicts rows are [tMs, target, verdict, reason, confidence, latencyMs, source, suspects, missing, escape, dropped, repeat, biChord, biSalience, biMargin, biRms] on the same clock as frames. verdict = accept|partial|reject|unclear as the ear-engine verifier said it; suspects = "<string 1=high E..6=low E>:<extra|wrong-note|...>"; missing = MIDI notes of missing strings; escape = 0 or "stuck" (stuck-learner rule accepted a held-back strum) or "ringover"; dropped = 0 if the adapter acted on it, else "other-target" | "pre-retarget" (stale after a retarget) | "phantom" (strike accept with no strum) | "opening-sustain" (a chord still ringing from before the drill, not its opening). repeat = 0, 1 (reject while the built-in detector still reads the chord just credited: an extra strum of it) or 2 (same, built-in read nothing). biChord/biSalience/biMargin/biRms = what the built-in detector read in the 0.25 s after the strike (0 = nothing; the strike is a sustain re-check). The five trailing columns are absent in exports before 8 Dec 2026. session.build = app build; marks note capo/offset and shape changes. Sessions recorded before this have no verdicts.',
+    verdictLegend: 'session.verdicts rows are [tMs, target, verdict, reason, confidence, latencyMs, source, suspects, missing, escape, dropped, repeat, biChord, biSalience, biMargin, biRms] on the same clock as frames. verdict = accept|partial|reject|unclear as the ear-engine verifier said it; suspects = "<string 1=high E..6=low E>:<extra|wrong-note|...>"; missing = MIDI notes of missing strings; escape = 0 or "stuck" (stuck-learner rule accepted a held-back strum) or "ringover"; dropped = 0 if the adapter acted on it, else "other-target" | "pre-retarget" (stale after a retarget) | "phantom" (strike accept with no strum) | "opening-sustain" (a chord still ringing from before the drill, not its opening) | "sustain-after-reject" (a ring re-check that would overturn a rejected strike). repeat = 0, 1 (reject while the built-in detector still reads the chord just credited: an extra strum of it) or 2 (same, built-in read nothing). biChord/biSalience/biMargin/biRms = what the built-in detector read in the 0.25 s after the strike (0 = nothing; the strike is a sustain re-check). The five trailing columns are absent in exports before 8 Dec 2026. session.build = app build; marks note capo/offset and shape changes. Sessions recorded before this have no verdicts.',
     note: 'frames are [tMs, code, rms, noiseFloor, salience, margin, chordIdx]; chordIdx indexes chordTable; silences are [startMs, durationMs] spans below the RMS gate; session.input = mic label, channelCount, AudioContext and track sampleRate/getSettings (device ids omitted); session.drills = one record per drill start [t, target, pool, opening, firstStrumMs, firstVerdictMs, verdicts, stalls] (target/opening = what the verifier was handed, firstVerdictMs null = it never answered); session.noise = unclamped rms percentiles of the quiet frames (the frames\' noiseFloor column is clamped to NOISE_FLOOR_MAX); session.frameArchive = frames older than the full-resolution tail are kept thinned (every stride-th), so a long session still shows every drill; timings are [tMs, code, offsetMs] from the strum-timing drill',
     sessions,
   };
