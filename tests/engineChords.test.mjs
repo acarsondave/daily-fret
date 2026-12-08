@@ -288,7 +288,7 @@ console.log('\nreused detector: a chord still ringing across Again is not re-emi
   Date.now = () => clock;
   const feedC = (d, pcm) => { for (let i = 0; i + FRAME_SIZE <= pcm.length; i += FRAME_SIZE) { clock += (FRAME_SIZE / SAMPLE_RATE) * 1000; d.processFrame(pcm.subarray(i, i + FRAME_SIZE)); } };
   const fa = (s) => Math.round((s * SAMPLE_RATE) / FRAME_SIZE) * FRAME_SIZE;
-  const legacyCap = (d) => ({ beginDrill: () => d.beginDrill(), setStuckAfter() {}, setOffset: (o) => d.setOffset(o), setRestrict: (r) => d.setRestrict(r), setShapes() {}, setTarget() {} });
+  const legacyCap = (d) => ({ beginDrill: () => d.beginDrill(), setStuckAfter() {}, setOffset: (o) => d.setOffset(o), setRestrict: (r) => d.setRestrict(r), setShapes() {}, setTarget() {}, setOpening() {} });
   try {
     for (const [a, b] of [['G', 'Em'], ['C', 'G']]) {
       for (const kind of ['engine', 'legacy']) {

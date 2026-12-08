@@ -8,9 +8,10 @@ export interface Retargetable {
   setRestrict(chords: string[] | null): void;
   setShapes(shapes: Shapes | null): void;
   setTarget(chord: string | null): void;
+  setOpening(chords: readonly string[] | null): void;
 }
 
-export type DrillOptions = { restrictTo?: string[]; target?: string | null; offset?: number; shapes?: Shapes | null; stuckAfter?: number };
+export type DrillOptions = { restrictTo?: string[]; target?: string | null; offset?: number; shapes?: Shapes | null; stuckAfter?: number; opening?: readonly string[] | null };
 
 /**
  * Point a capture that is already running at the next drill. The mic (and with it the constructor options) is only opened
@@ -30,4 +31,6 @@ export function applyDrillOptions(capture: Retargetable, options?: DrillOptions)
   capture.setRestrict(options?.restrictTo ?? null);
   capture.setShapes(options?.shapes ?? null);
   capture.setTarget(options?.target ?? null);
+  // Last: it aims the verifier at the opening set, which needs this drill's restrict/shapes/offset in place. A drill that asks for none is left unseeded.
+  capture.setOpening(options?.target ? null : options?.opening ?? null);
 }

@@ -55,13 +55,15 @@ export class TimingCapture {
     await this.mic.start({
       deviceId: handlers.deviceId,
       onRouteChange: handlers.onRouteChange,
-      onReady: ({ sampleRate }) => {
+      onReady: ({ sampleRate, input }) => {
         diag.start({
           label: handlers.label ?? 'timing session',
           sampleRate,
           restrictTo: null,
           constants: TIMING_CONSTANTS,
+          input,
         });
+        void diag.noteDeviceCount();
         this.analyser = new TimingAnalyser({
           sampleRate,
           onStrum: handlers.onStrum,

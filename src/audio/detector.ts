@@ -25,6 +25,16 @@ export const CHROMA_SALIENCE_MIN = 1.2;
 // noise is still stopped by the strum-loudness arming and the restricted margin
 // gate below, which open mode lacks. Drop further if misses persist next export.
 const CHROMA_SALIENCE_MIN_RESTRICTED = 1.15;
+// The restricted floor adapts to the input. A 7 Dec 2026 export (44.1 kHz, ~5x hotter than the 6 Dec session on the same
+// phone) logged LOW_SALIENCE on ~50% of strum frames: the same chords, flatter chroma. A fixed 1.15 then eats real strums and
+// the built-in detector goes silent. So the floor follows the session's own strum-attack frames (the first frames after an accepted strum): 92% of their 75th
+// percentile salience, never above the fixed 1.15 and never below SALIENCE_ADAPT_MIN. Phantom protection is unchanged: strum
+// arming, the margin gate and the template match itself still decide the chord; this only decides whether the chroma is read.
+const SALIENCE_ADAPT_MIN = 1.05;
+const SALIENCE_ADAPT_FRAMES = 40; // strum-attack frames in the ring (5 strums)
+const SALIENCE_ADAPT_WINDOW = 8; // frames after an accepted strum that count (the chord's attack, before the decay flattens it)
+const SALIENCE_ADAPT_MIN_FRAMES = 16; // below this, stay on the fixed floor
+const SALIENCE_ADAPT_FRACTION = 0.92;
 // Reject ambiguous frames more firmly: a ringing/decaying chord drifting toward
 // the other target otherwise registers phantom transitions (false counts).
 const RESTRICTED_MARGIN_MIN = 0.12;
@@ -86,6 +96,7 @@ export const DETECTOR_CONSTANTS: Record<string, number> = {
   CHORD_STABLE_FRAMES,
   CHROMA_SALIENCE_MIN,
   CHROMA_SALIENCE_MIN_RESTRICTED,
+  SALIENCE_ADAPT_MIN,
   RESTRICTED_MARGIN_MIN,
   STRUM_RMS_RATIO,
   MIN_STRUM_RMS,
@@ -178,6 +189,8 @@ export interface DetectorHandlers {
   onHint?: (hint: StringHint) => void;
   onOnset?: (ev: OnsetEvent) => void;
   onLevel?: (ev: LevelEvent) => void;
+  /** Engine only: strums are being heard but the engine has said nothing for 3 s (true), or it answered again (false). Drives a "Listening…" hint. */
+  onStall?: (stalled: boolean) => void;
 }
 
 export interface DetectorOptions extends DetectorHandlers {
@@ -198,6 +211,8 @@ export class ChordDetector {
   private lastEmittedChord: string | null = null;
   private chordHistory: string[] = [];
   private silentFrameCount = 0;
+  private adaptFramesLeft = 0;
+  private readonly loudSalience: number[] = []; // salience of the newest strum-level frames, for the adaptive restricted floor
   private noiseFloor = SILENCE_THRESHOLD;
   // A counted chord must be backed by a fresh strum. After each emission this
   // flips false and only a new onset (or a pause) re-arms it, so a chord's decay
@@ -243,6 +258,15 @@ export class ChordDetector {
     this.offset = opts.offset ?? 0;
     this.restrictTo = opts.restrictTo && opts.restrictTo.length ? opts.restrictTo : null;
     this.learned = opts.templates;
+  }
+
+  /** The restricted-mode salience floor now: the fixed one, lowered to what this input's own strums reach (see SALIENCE_ADAPT_MIN). */
+  restrictedFloor(): number {
+    const n = this.loudSalience.length;
+    if (n < SALIENCE_ADAPT_MIN_FRAMES) return CHROMA_SALIENCE_MIN_RESTRICTED;
+    const sorted = [...this.loudSalience].sort((a, b) => a - b);
+    const p75 = sorted[Math.min(n - 1, Math.floor(n * 0.75))]!;
+    return Math.min(CHROMA_SALIENCE_MIN_RESTRICTED, Math.max(SALIENCE_ADAPT_MIN, p75 * SALIENCE_ADAPT_FRACTION));
   }
 
   setOffset(offset: number): void {
@@ -308,6 +332,7 @@ export class ChordDetector {
   private acceptStrum(): void {
     this.handlers.onOnset?.({ energy: this.candidateRms });
     this.onsetSinceEmit = true;
+    this.adaptFramesLeft = SALIENCE_ADAPT_WINDOW;
     this.strumPending = true;
     this.strumRmsPending = this.candidateRms;
     this.strumRisePending = this.candidateRef > 0 ? this.candidateRms / this.candidateRef : 0;
@@ -359,7 +384,7 @@ export class ChordDetector {
         margin: 0,
       });
 
-      diag.silentFrame();
+      diag.silentFrame(rms);
       this.silentFrameCount += 1;
       this.ambiguousRun = 0;
       this.ambiguousChord = null;
@@ -411,9 +436,14 @@ export class ChordDetector {
     }
     const mean = sum / SEMITONES;
     const salience = mean > 0 ? peak / mean : 0;
-    const salienceFloor = this.restrictTo
-      ? CHROMA_SALIENCE_MIN_RESTRICTED
-      : CHROMA_SALIENCE_MIN;
+    // Only the frames right after an ACCEPTED strum teach the floor: loud steady noise (a fan, hiss) has no strum onsets and must
+    // never lower the bar that keeps it out.
+    if (this.adaptFramesLeft > 0) {
+      this.adaptFramesLeft -= 1;
+      if (mean > 0) this.loudSalience.push(salience);
+      while (this.loudSalience.length > SALIENCE_ADAPT_FRAMES) this.loudSalience.shift();
+    }
+    const salienceFloor = this.restrictTo ? this.restrictedFloor() : CHROMA_SALIENCE_MIN;
     const salient = mean > 0 && salience >= salienceFloor;
 
     const normalized = new Float32Array(SEMITONES);

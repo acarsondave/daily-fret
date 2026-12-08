@@ -21,6 +21,8 @@ export interface CaptureHandlers extends DetectorHandlers {
   shapes?: Shapes | null;
   /** Held-back strums of one chord before the engine lets it through (see STUCK_AFTER). Chord Rotation meets a chord once per lap and passes STUCK_AFTER_ROTATION. */
   stuckAfter?: number;
+  /** Chords the drill takes whichever of first as its opening (One-Minute Changes: its pair; Chord Rotation: its ring). See EngineChordDetector.setOpening. */
+  opening?: readonly string[] | null;
   templates?: LearnedTemplates; // per-chord learned overrides from calibration
   deviceId?: string; // specific mic to capture from; omitted = system default
   /**
@@ -59,7 +61,7 @@ export class ChordCapture {
     await this.mic.start({
       deviceId: handlers.deviceId,
       onRouteChange: handlers.onRouteChange,
-      onReady: ({ sampleRate }) => {
+      onReady: ({ sampleRate, input }) => {
         // Every capture records a diagnostic session (gate outcomes, onsets,
         // emits) so "detection was off today" is answerable from an export
         // instead of memory. See src/audio/diagnostics.ts.
@@ -68,7 +70,9 @@ export class ChordCapture {
           sampleRate,
           restrictTo: handlers.restrictTo ?? null,
           constants: DETECTOR_CONSTANTS,
+          input,
         });
+        void diag.noteDeviceCount();
         // Record whether this session ran on learned templates, so an export can
         // be read as "calibrated vs built-in" when comparing detection quality.
         const learnedChords = handlers.templates ? Object.keys(handlers.templates) : [];
@@ -89,9 +93,10 @@ export class ChordCapture {
           onOnset: handlers.onOnset,
           onLevel: handlers.onLevel,
           onHint: handlers.onHint,
+          onStall: handlers.onStall,
         };
         this.detector = engine
-          ? new EngineChordDetector({ ...detectorOptions, target: handlers.target, shapes: handlers.shapes, stuckAfter: handlers.stuckAfter })
+          ? new EngineChordDetector({ ...detectorOptions, target: handlers.target, shapes: handlers.shapes, stuckAfter: handlers.stuckAfter, opening: handlers.opening })
           : new ChordDetector(detectorOptions);
       },
       onFrame: (frame) => this.detector?.processFrame(frame),
@@ -124,6 +129,11 @@ export class ChordCapture {
   /** Tell the engine which chord the drill now waits for (null: none). A no-op on the built-in detector. */
   setTarget(chord: string | null): void {
     if (this.detector instanceof EngineChordDetector) this.detector.setTarget(chord);
+  }
+
+  /** The opening set of a drill with no target yet (see EngineChordDetector.setOpening). A no-op on the built-in detector. */
+  setOpening(chords: readonly string[] | null): void {
+    if (this.detector instanceof EngineChordDetector) this.detector.setOpening(chords);
   }
 
   async stop(): Promise<void> {
