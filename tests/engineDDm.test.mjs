@@ -79,6 +79,36 @@ console.log('\nD/Dm: per-drill state on a reused detector\n');
   applyDrillOptions(d, { restrictTo: ['D', 'Dm'], target: null, offset: 0, opening: ['D', 'Dm'] }); // next drill on the same detector
   check('the standing reject belongs to the drill that made it (cleared on a reuse start)', before > -Infinity && d.strikeRejectOnset === -Infinity, `before ${before}`);
 }
+// 16 Dec 2026 owner export: D rejected 'wrong-chord' on a laptop mic when the high e (D's only F#) was flat. The vendored third
+// tie-break (ear-engine chords-5) measures that string: nearer F# than F is D (credited, "tune the high e" hint), nearer F is not.
+console.log('\nD with a flat high e (third tie-break)\n');
+{
+  const { PlacementCounter } = await import('../src/audio/placement.ts');
+  const { displayedShapes } = await import('../src/lib/stringHint.ts');
+  const cp = (target, frets, eCents, n = 6) => {
+    const gap = 1.4, out = new Float32Array(Math.round((1 + n * gap + 1.5) * SAMPLE_RATE));
+    for (let i = 0; i < n; i++) frets.forEach((f, k) => {
+      if (f < 0) return;
+      const one = [-1, -1, -1, -1, -1, -1]; one[k] = f;
+      renderStrum(out, Math.round((0.6 + i * gap + k * 0.012) * SAMPLE_RATE), one, { amp: 0.5 / Math.sqrt(4), dampAt: gap - 0.1, seed: 3 + i * 7 + k, globalCents: k === 5 ? eCents : 0, pick: true });
+    });
+    addRoom(out, 0.0015, 5);
+    const pool = ['D', 'C'], counter = new PlacementCounter(), hints = [];
+    counter.begin(target);
+    const d = new EngineChordDetector({ sampleRate: SAMPLE_RATE, offset: 0, restrictTo: pool, target, onHint: (h) => hints.push(h), onLevel: (ev) => counter.frame(ev, clock) });
+    applyDrillOptions(d, { restrictTo: pool, target, offset: 0, shapes: displayedShapes(pool, 'two-finger') });
+    feed(d, out);
+    return { n: counter.count, hints };
+  };
+  const D = [-1, -1, 0, 2, 3, 2], DM = [-1, -1, 0, 2, 3, 1];
+  const flat = cp('D', D, -45);
+  check('D with the high e 45 cents flat: counted >= 5/6 in Chord Perfect', flat.n >= 5, `${flat.n}/6`);
+  check('... and the hint says to tune the high e', flat.hints.some((h) => h.accepted && h.suspects[0]?.kind === 'detuned' && h.suspects[0].string === 1), JSON.stringify(flat.hints[0]));
+  for (const c of [0, 40]) {
+    const dm = cp('D', DM, c);
+    check(`Dm (high e F ${c ? '+' + c + ' cents' : 'in tune'}) is never counted as D`, dm.n === 0, `${dm.n}/6`);
+  }
+}
 
 Date.now = realNow;
 if (failures) {

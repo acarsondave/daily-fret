@@ -19,6 +19,8 @@ check('Dm with a wrong-note on the D string keeps the old wording', stringHintTe
 check('Dm with a high extra (string 2) keeps the old wording', stringHintText(h('Dm', [[2, 'extra', 0.95]])) === 'Almost · mute the B string');
 check('C with 5:extra (the A string is in C) is not a start fault', strumStartString(h('C', [[5, 'extra', 0.9]])) === null);
 check('no suspects keeps the generic line', stringHintText(h('Dm', [])) === 'Almost · check your strings');
+// 16 Dec 2026: D credited with its high e measured flat (engine third tie-break) asks for a tune-up, not a fret check
+check('D credited with the high e out of tune -> tune hint', stringHintText(h('D', [[1, 'detuned', 1]], true)) === 'Got it · tune the high e string', stringHintText(h('D', [[1, 'detuned', 1]], true)));
 
 if (failures) { console.log(`\n${failures} check(s) failed\n`); process.exit(1); }
 console.log('\nall checks passed\n');

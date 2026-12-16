@@ -41,6 +41,8 @@ export function stringHintText(h: StringHint): string {
   if (h.accepted) {
     // Counted anyway: the player has hit the same fault repeatedly. Say what to fix, not that they failed.
     if (!name) return 'Got it · check your strings next time';
+    // counted, but the engine measured this string out of tune (nearer the right note than the next one): ask for a tune-up
+    if (top!.kind === 'detuned') return `Got it · tune the ${name} string`;
     return top!.kind === 'extra' ? `Got it · next time mute the ${name} string` : `Got it · next time check the ${name} string`;
   }
   if (!name) return 'Almost · check your strings';

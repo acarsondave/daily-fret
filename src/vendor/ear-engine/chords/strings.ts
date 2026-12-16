@@ -1,4 +1,4 @@
-// VENDORED from github.com/acarsondave/ear-engine @ 34cef360740f. Do not edit: run scripts/sync-ear-engine.mjs.
+// VENDORED from github.com/acarsondave/ear-engine @ 0555b047bd32. Do not edit: run scripts/sync-ear-engine.mjs.
 /**
  * String-level wrong-note / extra-string analysis for a KNOWN voicing (browser-safe, no Node imports).
  *
