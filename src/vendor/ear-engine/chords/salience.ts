@@ -1,4 +1,4 @@
-// VENDORED from github.com/acarsondave/ear-engine @ 34cef360740f. Do not edit: run scripts/sync-ear-engine.mjs.
+// VENDORED from github.com/acarsondave/ear-engine @ 0555b047bd32. Do not edit: run scripts/sync-ear-engine.mjs.
 /**
  * Harmonic-aware pitch salience for chord verification: a non-negative least-squares fit of a short magnitude
  * spectrum by a dictionary of guitar-note harmonic combs (one atom per semitone, MIDI 36..88) plus two

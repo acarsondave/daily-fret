@@ -1,7 +1,7 @@
 {
   "repo": "github.com/acarsondave/ear-engine",
-  "ref": "34cef36",
-  "sha": "34cef360740f6e0eb2807ae77047d31aebc63ef7",
+  "ref": "chords-5",
+  "sha": "0555b047bd3249ebf571f0d10c50f6fada049952",
   "license": "Apache-2.0",
   "files": [
     "checks.ts",
@@ -10,6 +10,7 @@
     "chords/salience.ts",
     "chords/strings-model.ts",
     "chords/strings.ts",
+    "chords/third.ts",
     "chords/verify-model.ts",
     "chords/verify.ts",
     "chords/voicings.ts",

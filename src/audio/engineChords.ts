@@ -637,6 +637,9 @@ export class EngineChordDetector {
     this.lastAcceptOnset = e.onsetTime;
     this.heldOnset = e.onsetTime;
     this.emit({ chord: e.target, confidence: e.confidence });
+    // The engine credited a third string it measured out of tune toward the parallel chord (vendored third tie-break): say which string to tune.
+    const dt = (e.detuned ?? []).filter((d) => d.string >= 0);
+    if (dt.length) this.handlers.onHint?.({ chord: e.target, suspects: dt.map((d) => ({ string: 6 - d.string, kind: 'detuned' as const, confidence: 1 })), accepted: true });
   }
 
   private emit(ev: ChordEvent): void {

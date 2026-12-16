@@ -1,4 +1,4 @@
-// VENDORED from github.com/acarsondave/ear-engine @ 34cef360740f. Do not edit: run scripts/sync-ear-engine.mjs.
+// VENDORED from github.com/acarsondave/ear-engine @ 0555b047bd32. Do not edit: run scripts/sync-ear-engine.mjs.
 /** Strum detection + evidence extraction (samples -> StrumEvidence). Split from verify.ts so the bench can fingerprint evidence-producing code. See verify.ts for the pipeline overview. */
 import { FFT } from '../pitch/fft';
 import { DfChroma } from './chroma';
@@ -21,6 +21,12 @@ export interface StrumEvidence {
   specL?: number;
   /** Daily Fret-style 12-bin chroma of the same window (see chroma.ts). */
   chroma: Float64Array;
+  /** Instrument tuning offset (cents from A=440) the NNLS fit settled on. Absent on `weak` evidence. */
+  tuneCents?: number;
+  /** The analysed window itself (decimated audio at `fs`), so a judge can measure a pitch more finely (verify.ts third tie-break). Absent on `weak` evidence. */
+  seg?: Float32Array;
+  /** Sample rate of `seg` (the listener's internal rate). */
+  fs?: number;
   residual: number;
   noiseShare: number;
   /** Window RMS over the running noise floor, dB. */
@@ -293,7 +299,7 @@ export class StrumListener {
       if (p0 >= 0 && this.n - p0 < this.ring.length && !p.sustain) { pre = new Float32Array(L); for (let i = 0; i < L; i++) pre[i] = this.at(p0 + i); }
     }
     const r = this.sal.analyze(seg, pre);
-    return { ...base, windowSec: L / this.fsInt, act: r.act, spec: r.spec, specL: r.winLen, chroma: this.dfc.analyze(seg, r.tuneCents), residual: r.residual, noiseShare: r.noiseShare, snrDb, weak: snrDb < o.minSnrDb };
+    return { ...base, windowSec: L / this.fsInt, act: r.act, spec: r.spec, specL: r.winLen, chroma: this.dfc.analyze(seg, r.tuneCents), tuneCents: r.tuneCents, seg, fs: this.fsInt, residual: r.residual, noiseShare: r.noiseShare, snrDb, weak: snrDb < o.minSnrDb };
   }
 }
 
