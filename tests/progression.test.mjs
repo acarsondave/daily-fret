@@ -147,8 +147,8 @@ console.log('\nEvidence goes cold\n');
 
 console.log('\nA real history: A/D/E consolidated, minors coming along\n');
 {
-  // Nine sessions, the way they actually accumulate: the pairs he has drilled
-  // for weeks are repeated, the ones he met last week are not.
+  // Nine sessions, the way they actually accumulate: the pairs drilled
+  // for weeks are repeated, the ones met last week are not.
   const st = stand(logs([
     { [pairKey('A','D')]: 32, [pairKey('D','E')]: 28 },
     { [pairKey('A','D')]: 35, [pairKey('D','E')]: 31, [pairKey('A','E')]: 24 },

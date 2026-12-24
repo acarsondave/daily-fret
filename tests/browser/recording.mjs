@@ -298,7 +298,7 @@ const filesOnDisk = (page) =>
   await ctx.close();
 }
 
-// --- the settings surface, at the widths the author practises on -------------
+// --- the settings surface, at the usual widths -------------
 for (const [label, viewport] of [
   ['360x780', { width: 360, height: 780 }],
   ['390x844', { width: 390, height: 844 }],

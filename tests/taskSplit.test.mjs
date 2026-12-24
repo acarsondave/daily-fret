@@ -2,7 +2,7 @@
 //
 // Some tasks bundled several different pieces of work: a changes task over
 // three chords is three separate pairs, and a timed task with two strumming
-// blocks is two patterns. The author wants to practise one set of changes on its
+// blocks is two patterns. A player wants to practise one set of changes on its
 // own, so every such task is split into atomic ones, both for new tasks and for
 // the routines already saved. Nothing recorded against the combined task may be
 // lost: a day that completed it still completed all of its parts.
@@ -23,7 +23,7 @@ import { buildRoutine } from '../src/lib/routineBuilder.ts';
 let failures = 0;
 const check = (l, ok, d) => { if (!ok) failures++; console.log(`  ${ok ? 'ok  ' : 'FAIL'}  ${l}${d ? ' — ' + d : ''}`); };
 
-// The author's own routine, as it was exported on 13 July.
+// A real routine, as it was exported.
 const ROUTINE = {
   id: 'r_10min',
   name: '20-Min Muscle Memory',

@@ -40,7 +40,7 @@ export interface ModulePlan {
   songs: string[];
   /** Chords that join the routine's working vocabulary. */
   addChords: string[];
-  /** Chords the author named as weak; the history is searched for their worst change. */
+  /** Chords named as weak; the history is searched for their worst change. */
   weakChords: string[];
   add: ModuleTask[];
   /**
@@ -73,11 +73,11 @@ export const MODULE_6: ModulePlan = {
   lastLesson: 'b1-608',
   dropChords: ['Dm'],
   keepRiffs: [/come as you are/i, /sunshine/i],
-  // Stand By Me replaced This Year's Love on 2026-10-15, at the author's request.
+  // Stand By Me replaced This Year's Love.
   songs: ['fade-into-you', 'stand-by-me'],
   addChords: ['G'],
   weakChords: ['D'],
-  // Justin's B1-608 twenty minutes, with his blanks filled from the author's own
+  // Justin's B1-608 twenty minutes, with its blanks filled from the player's own
   // numbers: "Perfect Chord You Struggle" is D, and "OMC C to D (or most
   // challenging one)" gains the weakest D change the history holds.
   add: [

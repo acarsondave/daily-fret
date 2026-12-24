@@ -61,7 +61,7 @@ const UNREADABLE_MIN_FRAMES = 60;
  * frames shows no evidence of being read at all. Evidence is a matched chord label OR the ear engine having returned a
  * verdict (`engineHeard`): the engine adapter's frames carry the engine's chord only while a verdict is held, so between
  * strums a perfectly working microphone legitimately shows no label, and judging it on labels alone filed no runs
- * (the author's session, build 6371381: 'unreadable for 97%' with engine verdicts accepted throughout).
+ * (one real session read as unreadable for 97% of its run while the engine kept accepting chords).
  */
 export class UnreadableWindow {
   private frames: { at: number; matched: boolean }[] = [];

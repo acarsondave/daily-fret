@@ -187,7 +187,7 @@ const openShelf = async (page) => {
   check('the day it was told to film, it films', (await library(page))?.recordings?.length === 1,
     String((await library(page))?.recordings?.length));
 
-  // The change the author asked for. A second session on the filming day is a
+  // A second session on the filming day is a
   // second take, not a duplicate.
   //
   // Deliberately without a reload between them. The seed is installed by
@@ -524,7 +524,7 @@ const openShelf = async (page) => {
   await ctx.close();
 }
 
-// --- the widths he practises on ----------------------------------------------
+// --- the usual widths ----------------------------------------------
 {
   console.log('\non a phone\n');
   for (const width of [360, 390, 430]) {

@@ -238,7 +238,7 @@ const sideways = (page) =>
   await browser.close();
 }
 
-// --- the shape of it, on both screens the author practises on ---------------
+// --- the shape of it, on phone and laptop ---------------
 for (const [label, viewport] of [
   ['390x844', { width: 390, height: 844 }],
   ['1366x680', { width: 1366, height: 680 }],

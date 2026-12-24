@@ -162,7 +162,7 @@ export function ChordRotation({
     // A ring has no beginning. Before the first landing, take whichever chord of
     // the ring the player actually plays and cue on from there. Insisting they
     // start on the one the drill happened to list first is a rule with no
-    // musical reason behind it, and a diagnostics export (2026-08-10) shows what
+    // musical reason behind it, and a recorded session shows what
     // it costs: the player opened on A, the cue sat on D, and the drill counted
     // nothing at all for the first 8.7 seconds of a 60-second run while they
     // were playing the whole time.

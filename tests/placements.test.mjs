@@ -177,7 +177,7 @@ const level = (chord, strum, rms = 0.2, rise = 4) => ({
   check('ten strums with no gap in the chord at all count ten', c.count === 10, `${c.count} counted`);
 }
 
-// Both of these come from a real session (diagnostics 2026-08-10) where they
+// Both of these come from a real session, where they
 // were counted as placements. Neither is one: no shape was built, and in both
 // the frames that paid for the strum are the tail of a chord that was already
 // sounding before it.

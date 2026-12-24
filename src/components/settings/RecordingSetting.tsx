@@ -38,10 +38,8 @@ import type { Recording } from '../../media/types';
 /**
  * How often to film, in the order a player should consider them.
  *
- * Weekly leads and is the default because the author asked for it after living
- * with the alternative: filming every coached session is heavy, and twenty
- * takes a week is a landfill nobody opens. The cost line is the honest reason
- * to pick one, so it sits where the quality rows put their megabytes.
+ * Weekly leads and is the default: filming every coached session is heavy, and
+ * nobody watches twenty takes a week. The cost line is the reason to pick one, so it sits where the quality rows put their megabytes.
  */
 const CADENCE_CHOICES: readonly {
   id: RecordingCadence; label: string; cost: string; blurb: string;

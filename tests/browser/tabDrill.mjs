@@ -18,7 +18,7 @@ const check = (label, ok, detail) => {
 
 // --- The riffs ---------------------------------------------------------------
 //
-// Authored here because a riff's tab lives in the author's own practice notes,
+// Authored here because a riff's tab lives in a player's own practice notes,
 // not in this repository. Each one is a case the renderer has actually had to
 // answer for.
 
@@ -31,7 +31,7 @@ const COUNTED = [
   `A|:-${'-'.repeat(FIGURE.length)}-|-${'-'.repeat(FIGURE.length)}-:|`,
 ].join('\n');
 
-// A note left ringing, which is the thing the author had to ask about out loud.
+// A note left ringing, which is the thing readers ask about.
 const TIED = [
   'Let it ring',
   '   1  +  2  +  3  +  4  +',
@@ -227,7 +227,7 @@ const sideways = (page) =>
   // equal-width bars, so it is carried across the second rather than stopping at
   // the barline. Sunshine Of Your Love was authored exactly that way and drew a
   // ruler over its opening with nothing over the rest of itself, which is what
-  // the author saw and reported as an unfinished tab.
+  // looks like an unfinished tab.
   check('the count is numbers on the beats', drawn.counts.join('') === '12341234', drawn.counts.join(''));
   check('and dots on the offbeats', drawn.offbeats === 8, drawn.offbeats);
   // The assertion that matters, and the one that was missing: the ruler reaches

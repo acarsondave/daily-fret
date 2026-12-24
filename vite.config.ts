@@ -27,7 +27,7 @@ export default defineConfig({
       // Registration happens through virtual:pwa-register/react so the waiting
       // build has somewhere to be announced.
       injectRegister: null,
-      includeAssets: ['favicon.svg', 'icons.svg', 'app-icon-192.png', 'app-icon-512.png'],
+      includeAssets: ['favicon.svg', 'app-icon-192.png', 'app-icon-512.png'],
       manifest: {
         name: 'Daily Fret',
         short_name: 'Daily Fret',

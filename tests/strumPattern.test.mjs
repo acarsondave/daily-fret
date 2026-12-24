@@ -127,9 +127,9 @@ console.log('\nA pattern in 6/8\n');
   check('six strokes a bar are expected', summary.expected === 6 * 4, String(summary.expected));
 }
 
-console.log('\nA 6/8 bar strummed on the eighth: the author\'s Fade Into You sheet\n');
+console.log('\nA 6/8 bar strummed on the eighth: the Fade Into You sheet\n');
 {
-  // His UG sheet counts a 6/8 bar "1 & 2 & 3 &": the arm swings once per two
+  // The chord sheet counts a 6/8 bar "1 & 2 & 3 &": the arm swings once per two
   // eighths, down on the first and up on the second. Six slots, one per click.
   const sheet = parsePattern(`${SIX_EIGHT_MARK}D-DUDU`);
   check('six characters after the 6/8 mark are a bar, one slot per click', sheet?.slots.length === 6, String(sheet?.slots.length));
@@ -159,7 +159,7 @@ console.log('\nA 6/8 bar strummed on the eighth: the author\'s Fade Into You she
     });
   }
   const perfect = summarisePattern(matchPattern({ onsets, grid: g, pattern: sheet, originBeat: 0, passes: 4 }), sheet);
-  check('a perfect take of his strum scores 100', perfect.score === 100, String(perfect.score));
+  check('a perfect take of that strum scores 100', perfect.score === 100, String(perfect.score));
   check('five strokes a bar are expected', perfect.expected === 5 * 4, String(perfect.expected));
   // Played as Justin's pattern instead, the stroke on 5 is missing and the
   // strokes on 2+ and 5+ are half a click from anything this bar asks for. The

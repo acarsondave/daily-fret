@@ -29,7 +29,7 @@ export const MIN_KEEP_BYTES = 250 * BYTES_PER_MB;
 export const MAX_KEEP_BYTES = 10 * 1024 * BYTES_PER_MB;
 /**
  * A gigabyte and a half: about two and a quarter hours at the standard preset,
- * which is a fortnight of the author's actual practice, and small enough that a
+ * which is about a fortnight of daily practice, and small enough that a
  * laptop owner would not notice it going missing.
  */
 export const DEFAULT_KEEP_BYTES = 1536 * BYTES_PER_MB;
