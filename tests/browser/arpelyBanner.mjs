@@ -245,18 +245,21 @@ try {
     await ctx.close();
   }
 
-  // The second half of a double press lands on nothing, not on Start.
-  for (const [width, height] of [[1440, 900], [1366, 768]]) for (const gap of [120, 250, 350]) {
+  // The second half of a double press lands on nothing: not on Start, which
+  // slides up on a laptop, and not on the task that was behind the card on a phone.
+  for (const [width, height] of [[1440, 900], [1366, 768], [820, 1180], [414, 896], [390, 844], [375, 667]]) for (const gap of [120, 250, 350]) {
     const { ctx, page } = await open({ viewport: { width, height } });
     const at = await card(page).getByRole('button', { name: 'Stay on Daily Fret' }).boundingBox();
     const [x, y] = [at.x + at.width * 0.75, at.y + at.height / 2];
     await page.mouse.click(x, y);
     await page.waitForTimeout(gap);
-    const under = await page.evaluate(([px, py]) => !!document.elementFromPoint(px, py)?.closest('.ledger-start'), [x, y]);
     await page.mouse.click(x, y);
-    await page.waitForTimeout(700);
-    const listed = await page.locator('.task-row').first().evaluate((e) => { const r = e.getBoundingClientRect(); return e.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)); });
-    check(`${width}x${height}: a double press on Stay ${gap}ms apart starts nothing`, !under && listed);
+    await page.waitForTimeout(900);
+    check(`${width}x${height}: a double press on Stay ${gap}ms apart starts nothing`, (await page.locator('.practice-overlay').count()) === 0 && !(await shown(page)));
+    if (gap === 350) {
+      await page.locator('.task-row').first().click();
+      check(`${width}x${height}: and the next press works`, await page.locator('.practice-overlay').first().waitFor({ timeout: 10000 }).then(() => true, () => false));
+    }
     await ctx.close();
   }
 

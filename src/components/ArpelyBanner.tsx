@@ -11,7 +11,7 @@ import './ArpelyBanner.css';
 const SETTLE_MS = 700;
 /** An installed app is resumed far more often than it is loaded. Coming back after this is opening it. */
 const AWAY_MS = 30 * 60 * 1000;
-/** The page keeps the card's room at least this long after it goes, so the second half of a double press on Stay lands on nothing. */
+/** For this long after the card goes, the second half of a double press on Stay lands on nothing. */
 const ROOM_MS = 500;
 
 type Phase = 'waiting' | 'open' | 'done';
@@ -93,6 +93,23 @@ function giveBackRoom(page: HTMLElement): () => void {
   return stop;
 }
 
+/**
+ * The list is right behind the card, so a second tap on Stay would start whatever
+ * task had been under it. Swallows presses where the card was, and only there.
+ */
+function absorbSecondPress(card: HTMLElement) {
+  const { left, right, top, bottom } = card.getBoundingClientRect();
+  const absorb = (event: MouseEvent) => {
+    // Enter and Space also arrive as clicks; those were aimed at what has focus.
+    if (event.detail === 0) return;
+    if (event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom) return;
+    event.preventDefault();
+    event.stopPropagation();
+  };
+  window.addEventListener('click', absorb, true);
+  setTimeout(() => window.removeEventListener('click', absorb, true), ROOM_MS);
+}
+
 export function ArpelyBanner({ busy, onOpenAccount, onAsking, onReturnFocus }: Props) {
   const online = useOnline();
   // `syncing` before the user is known means a returning account, so the wording
@@ -139,6 +156,7 @@ export function ArpelyBanner({ busy, onOpenAccount, onAsking, onReturnFocus }: P
   }, [asking]);
 
   const stay = useCallback(() => {
+    if (cardRef.current) absorbSecondPress(cardRef.current);
     if (cardRef.current?.contains(document.activeElement)) onReturnFocus();
     close();
   }, [close, onReturnFocus]);
