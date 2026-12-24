@@ -1,16 +1,7 @@
-// One recording, from opening the camera to the file being on disk.
-//
-// The governing rule: the session is the product and the recording is a
-// passenger. Nothing in here is allowed to throw into a drill. Every failure
-// arrives at `onFailure` as a structured RecordingError, the camera is given
-// back, and the drill carries on counting chord changes with a line of text on
-// screen saying what happened to the film.
-//
-// The lifecycle is written out rather than leaned on MediaRecorder's own,
-// because MediaRecorder does not tell you the two things that actually go wrong
-// in a room with a guitar in it: someone knocks the webcam's cable out, and the
-// phone locks. Both look like a recording that is still running and producing
-// nothing.
+// One recording, from opening the camera to the file being on disk. Nothing here may throw into a
+// drill: every failure arrives at `onFailure`, the camera is given back and the drill goes on. The
+// lifecycle is explicit because MediaRecorder doesn't report the two common failures, a camera
+// unplugged and a phone locking.
 
 import { awaitLiveMicTrack } from '../audio/liveMic';
 import { nudgeOutputAudio } from '../audio/outputContext';
@@ -30,14 +21,9 @@ import type {
 } from './types';
 
 /**
- * How long one clip may run.
- *
- * Not a policy about practice length, a bound on a single file. Twelve minutes
- * at Detail is roughly 280 MB, which is about as much as the IndexedDB fallback
- * can hold in memory on a phone without the tab being killed for it. Drills are
- * a minute or two and timed blocks are five, so nothing normal reaches this;
- * what reaches it is a session left open while its owner went to answer the
- * door, and that is exactly the file worth capping.
+ * How long one clip may run. Twelve minutes at Detail is about 280 MB, roughly what the IndexedDB
+ * fallback can hold in memory on a phone. Drills and timed blocks are far shorter, so only a
+ * session left open reaches it.
  */
 export const MAX_CLIP_MS = 12 * 60 * 1000;
 
@@ -208,18 +194,10 @@ export class PracticeRecorder {
       throw new RecordingError('failed', 'The recording was stopped before the camera finished opening.');
     }
 
-    // Opening a camera can take the playback route with it, which silences the
-    // click, the coach and the cues all at once because they share one context.
-    // Some browsers do that without ever firing a statechange, so the side that
-    // knows an input just opened has to say so.
-    //
-    // Here rather than inside attachAudio, because the branch that borrows a
-    // drill's already-open microphone returns before that point and never said
-    // anything — which is every coached drill, the one case where a click is
-    // playing and its silence costs the player the block.
-    //
-    // Nothing is claimed: it only revives asking that something was already
-    // doing.
+    // Opening a camera can take the audio route and silence the click, the coach and the cues,
+    // sometimes without a statechange. So this asks for playback back. It is here and not in
+    // attachAudio because that returns early when it borrows a drill's open microphone, which is
+    // every coached drill.
     nudgeOutputAudio();
     this.events.onLive?.(this.stream);
 
@@ -274,14 +252,8 @@ export class PracticeRecorder {
   }
 
   /**
-   * Guitar audio, from the microphone that is already open where there is one.
-   *
-   * Silent footage is much less useful for review: half of what a technique
-   * check shows is whether the change that looks clean actually sounded clean.
-   * So audio is attached whenever it can be, and its absence is recorded rather
-   * than being a failure. A song play-along has no microphone open and gets its
-   * own; if that request is refused, the clip is filmed silent instead of not
-   * being filmed.
+   * Guitar audio, from the microphone that is already open where there is one. A song play-along
+   * opens its own. If that is refused, the clip is filmed silent and says so.
    */
   private async attachAudio(): Promise<void> {
     const stream = this.stream;
@@ -411,20 +383,10 @@ export class PracticeRecorder {
   }
 
   /**
-   * A running recording ending on its own. Stop() still files the clip; this
-   * records why, and gives the camera back.
-   *
-   * The camera goes back here rather than at the next stop(), and that is the
-   * whole point of this change. `onEnded` below is what takes the "Recording"
-   * pill off the screen, so leaving the tracks live meant the mark disappeared
-   * while the light stayed on for the rest of the block: a phone that locked, a
-   * disk that filled, a clip that reached its length. The one promise this
-   * feature makes is that nobody is ever filmed without knowing it, and an
-   * indicator that can disagree with the camera is the only way that breaks.
-   * They are one fact now.
-   *
-   * The file is deliberately left open. Everything filmed up to this point is
-   * still going to be kept, and stop() is what closes it and writes the row.
+   * A running recording ending on its own: a locked phone, a full disk or a clip at its length.
+   * stop() still closes the file and writes the row; this records why. It also gives the camera
+   * back at once, because `onEnded` removes the "Recording" pill, and nobody may be filmed without
+   * seeing it.
    */
   private finishBecause(reason: RecordingEnd): void {
     if (this.phase !== 'recording') return;
@@ -542,24 +504,10 @@ export class PracticeRecorder {
   }
 
   /**
-   * The clip as it stands right now, as a row that can be filed immediately.
-   *
-   * For the one case nothing can be awaited: the page is closing or reloading
-   * mid-take. `stop()` cannot help there, because closing the sink, measuring
-   * the finished file and filing the row are all asynchronous and the page will
-   * be gone before any of them resolve. What CAN be done synchronously is write
-   * the index row, and the row is the part that matters: the bytes are already
-   * on the disk, and without a row pointing at them they are invisible,
-   * unplayable and impossible to delete.
-   *
-   * That is not a hypothetical. It leaked 469 MB across 14 files on the first
-   * machine anyone checked, which was more than half of everything the app had
-   * ever recorded there.
-   *
-   * The row is honest about being second-best: `endedBy` says interrupted, the
-   * duration is what had elapsed rather than what the container holds, and the
-   * dimensions are the ones the camera negotiated because measuring the file
-   * means reading it back. Null when there is nothing on the disk to point at.
+   * The clip as it stands, as a row that can be filed at once, for when the page closes mid-take.
+   * stop() is asynchronous and would not finish. The bytes are already on disk, and without a row
+   * they can't be seen, played or deleted. `endedBy` says interrupted, the duration is the elapsed
+   * time and the size is what the camera negotiated. Null when nothing is on disk.
    */
   snapshotForInterruption(): Recording | null {
     if (this.phase !== 'recording') return null;
@@ -641,16 +589,9 @@ export class PracticeRecorder {
       this.recorder = null;
     }
 
-    // The file, if one is still open here.
-    //
-    // stop() and cancel() both take the sink off this object before they get
-    // this far, so a sink still held at this point belongs to a start() that
-    // threw between opening the file and rolling — MediaRecorder refusing the
-    // stream, or start() throwing. Left alone it is the worst kind of leak this
-    // feature has: the writable stream stays open, the file sits on the disk,
-    // and `markWriting` still names the key, which is exactly what makes
-    // findOrphans() skip it. The one mechanism built to reclaim lost footage
-    // could never see it, so nothing would ever come back for it.
+    // A sink still held here belongs to a start() that threw between opening the file and
+    // recording. It has to be aborted: `markWriting` still names its key, so findOrphans() would
+    // skip the file and it would never be reclaimed.
     const sink = this.sink;
     this.sink = null;
     if (sink) await sink.abort().catch(() => {});

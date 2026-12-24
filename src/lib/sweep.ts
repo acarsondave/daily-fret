@@ -1,16 +1,6 @@
-// Moving back and forth along a path of chords.
-//
-// The anchor drill used to loop: D → A → E → D → A → E. That has two problems as
-// an anchor-finger exercise. It only ever drills each transition in one
-// direction, so the hand never practises the way back; and the wrap from the
-// last chord to the first is a jump between two chords that are not neighbours
-// in the exercise at all, which no piece of music asked for.
-//
-// Sweeping turns round at each end instead: D → A → E → A → D → A → E. Every
-// neighbouring pair gets drilled both ways and nothing else gets drilled at all.
-//
-// Pure and on its own so the turn can be tested without a microphone: this is
-// the sort of index arithmetic that is obviously right and quietly off by one.
+// Moving back and forth along a path of chords: D, A, E, A, D. Every neighbouring pair is drilled
+// both ways, with no jump from the last chord to the first. Kept on its own so the turn can be
+// tested without a microphone.
 
 export interface SweepStep {
   /** The index to cue next. */

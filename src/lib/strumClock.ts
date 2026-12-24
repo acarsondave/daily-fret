@@ -1,15 +1,8 @@
 /**
- * Where a bar line of the click the player hears falls on the beat grid the
- * microphone fitted.
- *
- * The analyser counts seconds of captured audio and the metronome counts beats
- * on the output clock. Neither knows the other's zero, and a click is the one
- * event both of them see, so the drill ties the two clocks together through the
- * last click it heard. Getting this wrong rotates a dealt pattern by a whole
- * beat, and a rotated pattern scores a perfect take as a total miss.
- *
- * Pure, and kept out of the component, so the mapping can be driven by a
- * synthesised take with known latencies (tests/strumProbe.test.mjs).
+ * Where a bar line of the click falls on the beat grid the microphone fitted. The analyser counts
+ * captured seconds and the metronome counts beats on the output clock; the last click heard ties
+ * the two together. An error here shifts a dealt pattern by a beat, and a perfect take scores as a
+ * miss. Pure, so tests/strumProbe.test.mjs can drive it with known latencies.
  */
 
 import type { BeatGrid } from './strumTiming';
@@ -39,14 +32,10 @@ export class DrillClock {
   private offsets: number[] = [];
 
   /**
-   * Every frame the analyser finished, with performance.now() as it did.
-   *
-   * A frame reaches the page an input latency and a delivery after its last
-   * sample was captured, and a stalled main thread only ever makes that longer.
-   * So the smallest offset of the recent frames is the best statement of how
-   * the two clocks sit, and it does not depend on a click having been
-   * detected: a click is reported CLICK_HOLD_MS after it arrives, which on a
-   * quick tempo is a large part of a beat.
+   * Every frame the analyser finished, with performance.now() at that moment. Input latency and a
+   * busy main thread only ever make a frame later, so the smallest recent offset is the best
+   * estimate of how the clocks sit. It doesn't need a detected click, which is reported
+   * CLICK_HOLD_MS late.
    */
   frame(analyserSeconds: number, wall: number): void {
     this.offsets.push(wall - analyserSeconds * 1000);

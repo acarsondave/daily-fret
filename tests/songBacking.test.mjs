@@ -1,13 +1,6 @@
-// The scheduler that sounds a song.
-//
-// Nothing here asserts that the scheduler was called. Every check is against
-// the times sources were actually started at, compared to times computed by
-// hand from the chart, because "the code ran" and "the chord landed on the
-// beat" are exactly the two things this project has confused before.
-//
-// The fake context models the part of a real one that bites: a source that has
-// been handed to the audio thread is gone unless it is explicitly stopped, and a
-// context that is not running accepts nothing at all.
+// The scheduler that sounds a song. Every check compares the times sources were started at with
+// times worked out by hand from the chart. The fake context models two real limits: a started
+// source can only be stopped, and a context that isn't running accepts nothing.
 
 import {
   SongBacking,

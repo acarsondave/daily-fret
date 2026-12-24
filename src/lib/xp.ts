@@ -1,77 +1,15 @@
-// Points, levels and standing, all derived from the practice logs.
-//
-// Nothing here is stored. That is the same rule the progression model follows
-// and it matters more here, not less: a stored points total is a number that can
-// drift from what someone actually did, and the first time it disagrees with the
-// logs the whole thing becomes decoration. Derived, it is always exactly the
-// history, it replays identically on any device, and a leaderboard would sum the
-// same function rather than trusting a counter.
-//
-// ## What a point is
-//
-// **One point is about one minute of practice the app can stand behind.**
-//
-// Everything is denominated in that. A drill run costs its minute plus the
-// announcement, the count-in and the rest around it, so a run pays three. A
-// timed block pays the minutes the clock actually ran. A session off the routine
-// builder comes to about thirty, which is about what it takes.
-//
-// Anchoring the point to a minute is what stops the total inflating: minutes are
-// bounded by the day, so five years of daily practice lands in the tens of
-// thousands rather than the millions, and the number stays legible to someone
-// reading it in 2031 without knowing the formula. Levels are generous and
-// unbounded (see `LEVEL_COST` below), but that generosity lives entirely in the
-// mapping from points to levels. The points themselves stay honest.
-//
-// ## Doing the work is what earns
-//
-// A run is worth a **base for having done it, plus modifiers for what the app
-// can honestly say about the run itself**. The reference point is the run, never
-// the player's history: being slower than your own best is a bad day and costs
-// nothing, because a rough day is still a day at the guitar.
-//
-// One modifier exists today, and it is the one the signal supports: **how many
-// repetitions the app counted**. More clean changes, placements or rotations is
-// more work, and it is measured rather than inferred. It is concave and capped
-// at the size of the base, so a hard new pair that yields eight changes still
-// earns most of what an easy one yielding fifty does, and there is never a
-// reason to duck the hard drill.
-//
-// Nothing subtracts. That is a statement about the evidence, not a decision to
-// be lenient. The three drills all discard a detection that is not the chord
-// they asked for (see `handleChord` in OneMinuteChanges, ChordRotation, and
-// `onFrame` in ChordTrainer): a wrong shape is not counted, not stored, and not
-// distinguishable from the chromagram passing through an ambiguous state
-// mid-transition. `DrillRun` carries a value and a timestamp and nothing else.
-// So the app cannot presently tell a fumble from a transition, a buzzing string
-// from a clean one, or an early finish from a short run, and a deduction built
-// on any of those would be the product asserting something about the player's
-// technique that it did not hear. `RUN_FLOOR` is the promise that holds when one
-// of them does become real: whatever the modifiers come to, a run the app heard
-// is never worth less than that.
-//
-// Beating a personal best adds one modest bonus on the day it happens, as
-// recognition. It is deliberately flat and deliberately once a day: an economy
-// where the payout tracks the margin over your best turns every session into a
-// comparison with your best session, which is not what practice is for, and it
-// goes quiet through the plateaus that make up most of learning an instrument.
-//
-// ## What the app can and cannot hear
-//
-// Three kinds of evidence, credited differently because they are different:
-//
-// - **Heard.** The microphone counted something. Full rate, per run.
-// - **Timed.** A timer for the task ran inside the app. The clock is real
-//   evidence of time spent even though it says nothing about what was played, so
-//   it pays the minutes it witnessed. Part-finished blocks pay too: the minutes
-//   happened.
-// - **Stated.** The player said so. Paid, because refusing would teach them to
-//   skip everything the app cannot hear, but paid least.
-//
-// Timed and stated work together may **match what the microphone heard and never
-// exceed it**. Someone practising properly never touches that ceiling. Someone
-// starting timers and walking away earns nothing, which is the property this has
-// to have.
+// Points, levels and standing. All of it is derived from the practice logs and nothing is stored,
+// so it always matches the history and replays the same on any device.
+// One point is about one minute of practice the app can stand behind. A drill run pays three (its
+// minute plus the announcement, count-in and rest), and a timed block pays the minutes its clock
+// ran. Five years of daily practice lands in the tens of thousands.
+// A run earns a base plus a bonus for the repetitions counted, which is concave and capped at the
+// base, so a hard pair still pays. Nothing subtracts, because the app can't tell a fumble from a
+// change in progress. `RUN_FLOOR` is the least a heard run is worth. A personal best adds one flat
+// bonus, once a day.
+// Practice is heard (full rate), timed (the minutes its clock ran) or stated by the player
+// (least). Timed and stated together never earn more than heard, so running timers alone earns
+// nothing.
 
 import type { DailyLog, TaskRecord } from '../types';
 import { runsFor } from '../store/completion';
@@ -148,14 +86,9 @@ const DAY_HALF_RATE = 0.5;
 const DAY_TAIL_RATE = 0.2;
 
 /**
- * What one run of a drill is worth, split into the base and what the modifiers
- * came to.
- *
- * Split rather than summed because the panel shows both, and a breakdown that
- * does not reconcile with the total is worse than no breakdown. If a modifier
- * ever drives the run down to `RUN_FLOOR`, the base absorbs the reduction and
- * the modifier line goes to zero rather than negative, so the learner never
- * reads a line that says their playing was worth less than nothing.
+ * What one run is worth, split into the base and the modifiers, because the panel shows both and
+ * they must add up. If a modifier ever takes a run down to `RUN_FLOOR`, the base absorbs it and
+ * the modifier line shows zero, never less.
  */
 export interface RunCredit {
   base: number;
@@ -289,16 +222,9 @@ const noPoints = (): XpSource =>
   ({ heard: 0, reps: 0, timed: 0, bests: 0, streak: 0, stated: 0 });
 
 /**
- * Replay the whole history in date order.
- *
- * A personal best can only be recognised against what came before it, so this
- * has to be a replay rather than a fold over an unordered map. It is also why
- * correcting a past result changes the totals: that is correct, the points
- * describe the history and the history changed.
- *
- * Two passes, because the share that unheard work is allowed to take is a
- * property of the whole history rather than of a day. The first pass is the
- * replay; the second spends that allowance and bends the day's returns.
+ * Replays the whole history in date order, because a personal best depends on what came before it.
+ * Correcting an old result changes the totals, as it should. It takes two passes, because the
+ * share allowed to unheard work depends on the whole history.
  */
 export function computeXp(dailyLogs: Record<string, DailyLog>): XpTotals {
   const dates = Object.keys(dailyLogs).sort();
@@ -390,19 +316,9 @@ export function computeXp(dailyLogs: Record<string, DailyLog>): XpTotals {
     const points: XpSource = {
       heard: Math.round(day.raw.heard * bend),
       reps: Math.round(day.raw.reps * bend),
-      // The two figures the app did not hear are taken DOWN to the point, never
-      // to the nearest one, and that asymmetry is the whole point of them.
-      //
-      // The clamp above is applied to the raw figures. Rounding all six
-      // independently afterwards then broke the promise at the top of this file
-      // by a point a day: on a day built of timers and claims both unheard
-      // figures round up while the heard ones round either way. Measured over 1,
-      // 5, 20, 60 and 200 days it never washed out — unheard ran a quarter ahead
-      // of heard, permanently.
-      //
-      // A guarantee that only holds before rounding is not one the learner can
-      // read off their own screen. So the bias runs the way the promise does,
-      // and the cost is at most a point a day of credit for work nobody heard.
+      // The two unheard figures are rounded down. Rounding them to the nearest point pushed
+      // unheard work above heard by up to a point a day, which breaks the rule at the top of this
+      // file. It costs at most a point a day.
       timed: Math.floor(timed * bend),
       bests: Math.round(day.raw.bests * bend),
       streak: day.raw.streak,
@@ -427,20 +343,9 @@ export function computeXp(dailyLogs: Record<string, DailyLog>): XpTotals {
 }
 
 /**
- * Levels, unbounded.
- *
- * Level n costs `7.5 * n^1.5` points, so the gap between levels grows as the
- * root of the level and the ladder never runs out. Three properties fall out of
- * that shape, and all three were the point of choosing it:
- *
- * - It is generous, and stays generous. A first session reaches level 2, a first
- *   week the high single figures, a month of daily practice the mid twenties.
- *   Level 100 arrives at about eight months of near-daily practice and inside a
- *   year at four days a week.
- * - It never tops out. There is no last rung to reach and then stand on.
- * - It keeps moving. A level costs about one session at level 10, three at level
- *   100, six at level 350 and seven at level 500. It slows, because five years
- *   of work should be worth more than five days of it, but it never stops.
+ * Level n costs `7.5 * n^1.5` points, so the ladder never ends and slows gently. A first session
+ * reaches level 2, a month of daily practice the mid twenties, and eight months about level 100. A
+ * level costs about one session at level 10, three at 100 and seven at 500.
  */
 const LEVEL_COST = 7.5;
 const LEVEL_EXPONENT = 1.5;
@@ -466,18 +371,9 @@ function levelAt(xp: number): number {
 }
 
 /**
- * Named stretches of the ladder.
- *
- * An unbounded level number on its own is a counter, and a counter is not a
- * place. The bands are the places: they arrive rarely enough to mean something
- * (they land on the week, the month, the quarter, the half year, the first and
- * second anniversaries, and then years apart) while the number underneath keeps
- * moving every few days. Each is named for what the practice feels like at that point
- * rather than for a rank, because "Novice / Apprentice / Master" says nothing
- * about a guitar.
- *
- * The last band has no end. By then the honest thing to say is that the levels
- * keep coming and the practice is just the practice.
+ * Named stretches of the ladder. They land at about a week, a month, a quarter, half a year, one
+ * and two years, then further apart, while the level keeps moving every few days. The names
+ * describe how practice feels at that point. The last band has no end.
  */
 export interface Band {
   /** Lowest level in the band. */
@@ -547,16 +443,8 @@ export interface RestAdvice {
 }
 
 /**
- * Whether a rest day is due.
- *
- * A streak counter with nothing else attached turns into pressure: the only
- * thing it ever says is "do not stop", which is bad advice for hands that are
- * six days into daily practice and the reason people quit rather than rest. This
- * is the app being willing to say the opposite.
- *
- * Deliberately does not pause or protect the streak. A streak that survives a
- * day off is not a streak, and quietly redefining it would be a worse lie than
- * the pressure it was meant to relieve.
+ * Whether a rest day is due, since a streak on its own only ever says "don't stop". It doesn't
+ * pause or protect the streak.
  */
 export function restAdvice(dailyLogs: Record<string, DailyLog>, today: string): RestAdvice {
   const practised = new Set(

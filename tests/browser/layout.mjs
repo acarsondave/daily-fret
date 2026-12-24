@@ -1,11 +1,5 @@
-// The shape of the day's screen, driven in a real browser.
-//
-// This suite exists because the layout it checks was rebuilt to fix a fault no
-// unit test could have seen: on a 1366x572 laptop the list had 121px of height
-// to show 504px of tasks — six tasks, one of them whole — while 566px of the
-// width, 41% of the screen, held nothing at all. Every check below is either
-// that fault or one of the ones found while fixing it.
-//
+// The shape of the day's screen in a real browser, mainly that a short laptop window (1366x572)
+// still shows the task list properly.
 //   npm run build && npx vite preview --port 4173 --strictPort
 //   node tests/browser/layout.mjs
 

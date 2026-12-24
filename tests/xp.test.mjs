@@ -1,13 +1,6 @@
-// The points economy, its anti-farming properties, and the benchmark.
-//
-// The benchmark near the bottom is the part that matters most over time. An
-// economy that pays too little makes the ladder feel grudging and an economy
-// that pays too much makes it meaningless; both failures are invisible on the
-// day they are introduced and obvious eighteen months later, by which point the
-// history has been rewritten. So the shape of the curve is asserted here, at one
-// month, six months, one year, two years and five years of real practice, for
-// two different habits, and a change that breaks it fails a test instead of
-// being noticed in 2028.
+// The points economy, its rules against farming, and a benchmark. The benchmark pins the curve at
+// one month, six months, one, two and five years of practice for two habits, because paying too
+// much or too little only shows after months.
 
 import {
   computeXp, levelFor, pointsForLevel, runCredit, BANDS, restAdvice, REST_EARNED_AFTER,

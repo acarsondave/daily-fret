@@ -1,24 +1,9 @@
-// The strum timing drill in the real app, with real audio going into it.
-//
-// tests/timing.test.mjs drives the analyser and the statistics directly. This
-// one runs the drill: React, the audio worklet, the microphone, the clock, the
-// groove rail on screen. Chromium will accept a file as its microphone
-// (--use-file-for-fake-audio-capture), so the only thing faked is the physical
-// mic.
-//
-// The fixture matters more here than in any other suite. The click has to be in
-// the microphone feed, because that is what the drill measures against and the
-// metronome the page is playing cannot reach a fake capture device. So the wav
-// carries the real click (rendered by the shipping metronome code, ported here)
-// mixed with synthesised guitar at known offsets, and the page's own metronome
-// is set to the same tempo. What is under test is that the drill finds the beat
-// in the room, places the strums against it, and says the right thing when it
-// cannot.
-//
+// Strum timing in the real app, with audio through Chromium's fake microphone. The page's own
+// metronome can't reach that microphone, so each take mixes the real click with synthesised guitar
+// at known offsets, and the page's metronome is set to the same tempo. The drill must find the
+// beat, place the strums against it, and say so when it can't.
 //   node tests/browser/strumTiming.mjs
-//
-// Set PREVIEW_URL for a build; the layout checks run in chromium and webkit, the
-// audio ones in chromium only, matching tests/browser/tuner.mjs.
+// Set PREVIEW_URL for a build. Layout runs in chromium and webkit, audio in chromium only.
 
 import { chromium, webkit } from 'playwright';
 import { mkdtempSync, mkdirSync } from 'node:fs';
@@ -299,17 +284,9 @@ console.log('\nOn headphones it refuses rather than inventing a beat\n');
 
 console.log('\nWhen the click stops playing part-way through a run\n');
 {
-  // The click and the beat grid are two different things, and a grid outlives
-  // the click that built it. This drill only ever asked about the grid, so once
-  // one was fitted the screen written for a click that has gone silent could not
-  // be reached at all: the run went on measuring against a beat grid nothing was
-  // refreshing and reported the number as a result. The player heard nothing and
-  // was told nothing.
-  //
-  // The audio is taken away the way a camera takes it: the context is left
-  // suspended with no statechange fired. The fixture's own clicks keep arriving
-  // at the microphone the whole time, so the grid stays fitted and the only
-  // thing that has changed is that the app cannot be heard.
+  // A beat grid outlives the click that built it, so the drill must notice when its click goes
+  // silent. The output context is suspended with no statechange, as a camera does, while the
+  // fixture's clicks keep reaching the microphone.
   const { browser, page, errors } = await openWithAudio(
     'on-beat.wav',
     { width: 1280, height: 1000 },

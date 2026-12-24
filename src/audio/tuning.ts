@@ -167,15 +167,9 @@ export interface StringMatch {
 }
 
 /**
- * Which string of this tuning is being played, and how far off it is.
- *
- * Inside the instrument's range this always answers, because adjacent strings
- * sit at most 500 cents apart and so something is always within the window —
- * a badly sharp A string should still be called the A string. The window's only
- * job is to refuse pitches outside the range entirely, where the honest answer
- * is "that is not one of these six strings" rather than a nearest guess. How far
- * off a matched string is, and whether that is worth warning about, is the
- * caller's call from `cents`.
+ * Which string of this tuning is being played, and how far off it is. Neighbouring strings are at
+ * most 500 cents apart, so inside the instrument's range there is always an answer; only pitches
+ * outside it are refused. Whether `cents` is worth a warning is up to the caller.
  */
 export function nearestString(
   hz: number,

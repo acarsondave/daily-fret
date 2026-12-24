@@ -1,28 +1,9 @@
-// What happens when the disk says no.
-//
-// Every practice result is written to localStorage synchronously, from inside
-// the click that produced it. zustand's persist middleware calls `setItem`
-// straight out of its subscribe listener, so a storage that throws throws
-// through `set`, through the action, and out of the event handler. React's
-// error boundary never sees it: it is not a render, so nothing catches it and
-// nothing is shown. The BPM readout has already moved, the drill already reads
-// as done, and every result from that point on lives only in memory.
-//
-// localStorage runs out for real. WebKit caps an origin at roughly 5MB, the
-// persisted blob is six figures of bytes today and grows with every session,
-// and Safari's private mode refuses the very first write. A browser with
-// cookies blocked throws on merely touching `localStorage`.
-//
-// So writes are guarded here and the failure becomes state the interface can
-// show. Two rules the product cannot bend on:
-//
-//   - Never claim a result was saved when it was not. A confident wrong claim
-//     costs more trust than an admitted gap.
-//   - Never evict practice history to make room. The history is the product.
-//     A cache can drop its oldest entry; months of someone's practice cannot.
-//
-// The in-memory state stays correct either way, so the session keeps working.
-// What changes is that the app stops promising the session survives a reload.
+// What happens when localStorage refuses a write. zustand's persist calls `setItem` inside the
+// click handler, so a throw there reaches no error boundary and the result would live only in
+// memory. Storage does run out: WebKit allows about 5 MB, and Safari's private mode or blocked
+// cookies can refuse the first write.
+// Writes are guarded here, and a failure becomes state the interface shows. Never say a result was
+// saved when it was not, and never delete practice history to make room.
 
 import { useSyncExternalStore } from 'react';
 import type { StateStorage } from 'zustand/middleware';

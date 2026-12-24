@@ -1,13 +1,6 @@
-// Strum-timing capture. Attaches a TimingAnalyser to a MicStream and owns the
-// diagnostic session around it. The audio graph itself lives in micStream.ts,
-// which the tuner and the chord drills share.
-//
-// Deliberately a sibling of ChordCapture rather than a mode of it. The two want
-// different things from the same microphone: the chord path needs a 12-bin
-// chromagram and knows nothing about when anything happened, and this path needs
-// millisecond timing and knows nothing about what was played. Folding them
-// together would mean every chord drill paying for filters it has no use for,
-// and this drill carrying a chord matcher it never asks a question of.
+// Attaches a TimingAnalyser to a MicStream and owns the diagnostic session around it. It is
+// separate from ChordCapture because the two need different things from the microphone: a
+// chromagram for chords, millisecond timing here.
 
 import { MicStream, type MicRouteState } from './micStream';
 import { TimingAnalyser, TIMING_CONSTANTS, type TimingHandlers } from './timing';

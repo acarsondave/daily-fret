@@ -1,24 +1,9 @@
-// A smooth reading of a coarse clock.
-//
-// `YTPlayer.getCurrentTime()` is the only time source the embed gives us and it
-// is not good enough to animate against: it moves in visible steps, it costs a
-// cross-document call, and reading it every frame produces a chart that judders
-// while the video beside it plays perfectly smoothly. The judder is worse than
-// being slightly wrong, because judder is what "this app is broken" looks like.
-//
-// So the player is polled a few times a second and the frames in between are
-// filled in from `performance.now()` scaled by the playback rate. Two rules keep
-// that projection honest:
-//
-//   1. A small disagreement with the player is corrected by bending the clock,
-//      never by jumping it. The correction is capped at a quarter of the current
-//      rate, so the chart still always moves forwards, just briefly a little
-//      slower or faster until it agrees again.
-//   2. A large disagreement is a seek, an ad, or a stall, and there is nothing
-//      to bend towards. Those snap.
-//
-// Nothing here knows about React or about YouTube. It takes numbers and a wall
-// clock, which is what makes it testable without a video.
+// A smooth reading of a coarse clock. `YTPlayer.getCurrentTime()` moves in visible steps and is
+// slow to call, so the player is polled a few times a second and `performance.now()` fills in
+// between.
+//   1. A small error is corrected by bending the rate, by at most a quarter, so the chart always moves forwards.
+//   2. A large one is a seek, an ad or a stall, and snaps.
+// It knows nothing about React or YouTube, so it can be tested without a video.
 
 /** Beyond this much disagreement the projection is not wrong, it is stale. */
 export const SNAP_SECONDS = 0.35;

@@ -6,27 +6,10 @@ import type { FirstRunPlan, PlanSong, PlanTask } from './plan';
 import './ready.css';
 
 /**
- * Three. The session.
- *
- * This screen used to describe the session instead of being it: a sentence about
- * minutes, a sentence about what the routine was built from, then a list of rows
- * each carrying a title, a pill reading "counted", and a sentence of
- * instructions. It was the most text-dense screen in a flow whose first two
- * screens are the app doing the thing rather than saying it, and it arrived at
- * the exact moment the whole flow was supposed to land.
- *
- * So the minutes are drawn. One stroke per minute, in the same pen the first
- * screen leaves its tally marks with, grouped by block: the shape of the strip
- * is the shape of the session, and the number beside it is the number of
- * strokes, which is why lib/routineBuilder.ts rounds per task rather than at the
- * end. Accent strokes are minutes the microphone counts and grey ones are
- * minutes a clock runs, so the product's central distinction is in the drawing
- * rather than in a pill repeating the word.
- *
- * And the session ends with a chart, named, with its shapes drawn at a size you
- * can read them at. Underneath, when there is one, the shape standing between
- * the player and the next chart. Neither of those is copy. They are the two
- * facts the app has been holding since the chord grid and never once shown.
+ * Step three: the session, drawn. One stroke is one minute, grouped by block, which is why
+ * lib/routineBuilder.ts rounds per task. Accent strokes are minutes the microphone counts; grey
+ * ones run on a clock. Below it are the song chart the session ends with and, if there is one, the
+ * shape still missing for the next chart.
  */
 
 interface Props {

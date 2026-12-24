@@ -20,20 +20,9 @@ import { ProgressPreview } from './EmptyPreviews';
 import './progress.css';
 
 /**
- * Whether this drill's number can be repeated, where the app is entitled to an
- * opinion about it.
- *
- * What decides it is having a bar, not what kind of drill it is. This used to
- * be chord pairs only, because everything else was filed under a task id and
- * lost its beginning whenever a routine was rebuilt; keys name what was played
- * now (src/lib/drillKeys.ts), so an anchor ring survives the same way a pair
- * always did and is judged against its own bar.
- *
- * Chord Perfect still carries no mark, and that is a statement about the number
- * rather than about the drill. A pool score is every placement in a block, and
- * lib/readiness.ts has no bar for placements: CHORD_BAR is a change rate. A
- * "held" chip against a bar the app invented on the spot would be exactly the
- * kind of unearned verdict this file exists to avoid.
+ * Whether this drill's number can be repeated, for drills that have a bar in lib/readiness.ts.
+ * Chord Perfect gets no mark: its score is every placement in a block, and CHORD_BAR is a change
+ * rate.
  */
 function readinessOf(stat: DrillStat, today: string): Readiness | null {
   if (stat.kind === 'pair') return readiness(stat.series, CHANGES_BAR, today);

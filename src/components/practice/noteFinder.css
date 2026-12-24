@@ -1,21 +1,7 @@
-/* The note finder.
-
-   One letter and one neck, on the same two-column stage every measured drill
-   uses: what to play on the left, what is being counted on the right. The pen is
-   the app's own, and the one thing this surface adds to it is the wear on the
-   board, which belongs to lib/noteFinder.ts and is defined once in index.css so
-   the drill and the note circle can never disagree about what a worn fret looks
-   like.
-
-   THE LETTER IS THE QUESTION, so it is the biggest thing here and the count is
-   not. The count ring used to be the largest element on a screen whose whole job
-   is to name one note across a room, which put the scoreboard where the question
-   belonged. It is the small ring beside the clock now, the size Chord Perfect's
-   is, and for the same reason.
-
-   The accent means the same thing here it means everywhere: the one live thing.
-   A recalled note lands in it. A note the app had to light does not, because a
-   hint and an answer must not read the same. */
+/* The note finder, on the same two-column stage as the other drills. The letter is the question,
+   so it is the biggest thing here and the count ring is small. Wear on the board comes from
+   index.css, shared with the note circle. A recalled note takes the accent; one the app had to
+   light does not. */
 
 .nf-setup {
   gap: var(--space-5);

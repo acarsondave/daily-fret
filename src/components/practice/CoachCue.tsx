@@ -6,17 +6,8 @@ import { SweepIcon, SwapIcon } from '../icons';
 import type { CoachSegment } from '../../lib/coached';
 
 /**
- * What is coming, shown instead of named.
- *
- * The announce and rest screens between drills used to be a caption: "Am ↔ Em",
- * "Next: Anchor rotation · D → A → E". A chord name is the one thing a beginner
- * cannot act on with their hands; a shape is. Both screens are dead air the
- * player spends holding the guitar, which makes them the best place in the whole
- * session to put the shapes up, and the drill that follows draws exactly these
- * boxes, so the hand is already on the first one when it starts.
- *
- * A block with no chords shows what it does have: a strum pattern is drawn as
- * arrows, and a block with neither shows nothing rather than a placeholder.
+ * What is coming, shown as chord shapes instead of names, so the hand can be ready when the drill
+ * starts. A strum pattern is drawn as arrows. A block with neither shows nothing.
  */
 
 interface Props {
@@ -71,14 +62,9 @@ export function SegmentCue({ segment, size = 84, className, fallback = null }: P
 }
 
 /**
- * The moment before a drill starts, drawn.
- *
- * This replaces the words "Get ready…", which were standing in for a count the
- * app could not yet make: when the coach voice is on, the spoken announcement
- * decides when the drill begins and its length is not known here. Three beats
- * with a light travelling across them says the same thing without claiming a
- * duration, and it hands over to the real count without changing shape, so the
- * silent 3·2·1 fallback lands on the same three beats that were already there.
+ * The moment before a drill starts. With the coach voice on, the length of the announcement isn't
+ * known, so a light travels across three beats without promising a time. The silent 3, 2, 1 lands
+ * on the same three beats.
  */
 export function CountIn({ at }: { at: number }) {
   // `at` is the silent fallback's countdown: 3, 2, 1, and 0 while the coach is

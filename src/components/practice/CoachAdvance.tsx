@@ -1,26 +1,14 @@
 import { RetryIcon, SkipIcon } from '../icons';
 
 /**
- * The hand-off at the end of a coached drill.
- *
- * It used to be the countdown alone, and a countdown alone is a session with no
- * steering. A run the microphone ruined could not be retaken and a drill going
- * badly could not be dropped, so the only retry the app offered was quitting the
- * session and resuming it: the author's diagnostics hold one day with four
- * separate starts of the same drill inside seven minutes, across four microphone
- * sessions of 257, 21.9, 10.2 and 983 seconds.
- *
- * The countdown keeps the accent, because it is the thing that is live and the
- * session moving on by itself is still what normally happens. Again and Skip sit
- * either side of it at the weight of ways out, which is what they are.
+ * The hand-off at the end of a coached drill. The countdown keeps the accent, because moving on by
+ * itself is what normally happens. Again and Skip sit beside it, so a spoiled run can be retaken
+ * without leaving the session.
  */
 /**
- * How long the hand-off holds when the run was not filed.
- *
- * Longer than the ordinary five seconds, because there is a decision to make
- * here and five seconds at practice distance, with both hands on the guitar, is
- * not an offer. It still expires: a session that stops to ask a question is a
- * session that the next interruption ends.
+ * How long the hand-off holds when the run was not filed. It is longer than the usual five seconds
+ * because there is a choice to make with both hands on the guitar. It still expires, so an
+ * unanswered question never ends the session.
  */
 export const WITHHELD_ADVANCE_SECONDS = 12;
 

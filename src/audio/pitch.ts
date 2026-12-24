@@ -1,16 +1,9 @@
-// Monophonic pitch detection for the tuner: YIN (de Cheveigné & Kawahara, 2002)
-// with the difference function computed through the FFT.
-//
-// Why not reuse the chord detector: it collapses everything to 12 pitch classes,
-// which is the one piece of information a tuner cannot use. A tuner needs
-// absolute frequency to well under a cent, and only ever looks at one string, so
-// a time-domain periodicity estimator is both the right tool and the cheaper one.
-//
-// The naive difference function is O(W · tauMax) per analysis — around 1.7M
-// multiply-adds at 44.1 kHz, every 46 ms, on the main thread. Expressing it
-// through the autocorrelation (d(tau) = power terms − 2·r(tau)) turns it into two
-// FFTs plus a prefix sum, roughly an eighth of the work, which is what keeps this
-// affordable on a phone.
+// Monophonic pitch detection for the tuner: YIN (de Cheveigné & Kawahara, 2002). The chord
+// detector can't be reused, because it folds everything into 12 pitch classes and a tuner needs
+// the exact frequency.
+// The difference function is computed from the autocorrelation with two FFTs and a prefix sum.
+// That is about an eighth of the work of the direct form (1.7M multiply-adds every 46 ms), which a
+// phone can afford.
 
 import { FFT } from './fft';
 import { findSecondNote } from './secondNote';

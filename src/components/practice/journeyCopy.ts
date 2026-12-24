@@ -1,21 +1,6 @@
-// Everything the Journey is allowed to say, and nothing that draws it.
-//
-// Split out of the panel so each sentence can be checked against the curriculum
-// and against the rest of the app in tests/journey.test.mjs. Every line here is
-// a claim: a count, a position, or a word for how much the app actually knows.
-//
-// One rule runs the whole file, and it used to be a workaround. The app had two
-// vocabularies for "good enough": lib/readiness.ts owned **Held**, three runs
-// running at the bar and still fresh, while lib/progression.ts called a skill
-// solid on one best-ever result. Printing "Solid" here while Numbers printed
-// "1 of 3" for the same pair was the app disagreeing with itself, so this file
-// said "Cleared" and left Held alone.
-//
-// progression.ts reads the same rule now, so there is one meaning and it takes
-// the word with it: **Held** here means exactly what it means on Numbers, and
-// **Lapsed** means the same too. The workaround is gone rather than kept as a
-// second spelling, because two words for one fact is how the app started
-// disagreeing with itself the first time.
+// Every sentence the Journey can show, kept apart from the panel so tests/journey.test.mjs can
+// check each one against the curriculum. "Held" and "Lapsed" mean the same here as on Numbers:
+// three runs in a row at the bar and still fresh (lib/readiness.ts).
 
 import type { SkillStanding } from '../../lib/progression';
 import type { JourneyModule, ModuleContent } from './journeyCourse';
@@ -23,16 +8,8 @@ import type { JourneyModule, ModuleContent } from './journeyCourse';
 export const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 /**
- * The module's shape in one sentence, which is the whole point of the split: a
- * module that is four lessons of theory and one chord should read as that before
- * a single row is expanded.
- *
- * It says whose count it is. "This module: 1 to practise, across 11 lessons" was
- * a sentence about Daily Fret's coverage wearing the clothes of a sentence about
- * the course, and on module 9 the two are nothing like the same thing: the
- * module is called The F Chord Journey and exactly one skill in the taxonomy
- * points anywhere inside it. Naming the source costs three words and stops a
- * thin mapping reading as a thin module.
+ * The module's shape in one sentence, before any row is opened. It names whose count it is,
+ * because the app's skills cover some modules thinly: module 9 has 11 lessons and one skill here.
  */
 export function shapeOf(module: JourneyModule, content: ModuleContent): string {
   const lessons = plural(module.lessonCount, 'lesson');
@@ -81,15 +58,9 @@ export function stateLabel(standing: SkillStanding): string {
 }
 
 /**
- * The one line under the name, or nothing.
- *
- * lib/progression.ts writes its sentences for a panel that offered a "mark done"
- * button next to every skill it could not hear. There is no such button now, so
- * "Mark it when it feels settled" would be an instruction to nothing, and "Not
- * measured yet" arrives twice once the chip above says it. The chip carries
- * those two kinds on its own and the module states underneath, once, what the
- * chip means. A measured skill keeps its real evidence, which is the only
- * sentence on this panel that reports a number.
+ * The one line under the name, or nothing. This panel has no "mark done" button and its chip
+ * already says when a skill isn't measured, so those sentences from lib/progression.ts are left
+ * out. A measured skill keeps its evidence.
  */
 export function evidenceLine(standing: SkillStanding): string | null {
   const { skill, state, source, evidence, blockedBy } = standing;
@@ -112,15 +83,9 @@ export function kindNote(content: ModuleContent): string | null {
 }
 
 /**
- * Why nothing below is marked as behind you.
- *
- * Three different situations used to print the same sentence, and two of them
- * were false. Someone whose lesson code the curriculum no longer holds was told
- * "you have not said where you are" when they had said exactly that, and someone
- * reading Justin's own Grade 1 practice diary was told their lesson "sits
- * outside the beginner course" while the heading above named that course. A
- * companion series is inside the course and outside its numbered path, and the
- * only honest sentence is the one that says so.
+ * Why nothing below is marked as behind you. The three cases need different sentences: a companion
+ * series is inside the course but outside its numbered path, a lesson may belong to another
+ * course, or its code may be unknown.
  */
 export function outsideNote(where: 'companion' | 'other-course' | 'unknown'): string {
   if (where === 'companion') {

@@ -1,19 +1,9 @@
-// Where the bytes go, and whether they come back.
-//
-// The index is a claim about the disk, and every check here asks the disk. What
-// is being attacked: retention deleting the wrong sessions, deletion that
-// forgets a row without freeing the file behind it, a reload that loses the
-// library, the fallback backend nobody has run, and files whose bytes exist but
-// do not decode.
-//
-// A byte count is not evidence that a recording works. Every clip this file
-// produces is loaded into a real video element and made to report a duration and
-// a frame, because a recorder that writes a corrupt container passes every
-// byte-count test ever written and fails the only person who matters.
-//
+// Where the bytes go, and whether they come back: retention, deletion, reloads, the fallback
+// backend and files that don't decode. Every check asks the disk, not the index. Every clip is
+// loaded into a video element and must report a duration and a frame, because a corrupt file
+// passes a byte count.
 //   node tests/browser/recordingStorage.mjs
-//
-// Set PREVIEW_URL to point at a build.
+// Set PREVIEW_URL for a build.
 
 import { chromium } from 'playwright';
 

@@ -1,22 +1,6 @@
-// What the built CSS actually says, as opposed to what the source says.
-//
-// This exists because of one defect that nothing else here could have caught.
-// Every glass surface declared the pair
-//
-//   backdrop-filter: blur(20px);
-//   -webkit-backdrop-filter: blur(20px);
-//
-// and the CSS minifier read the two as duplicates and kept only the second.
-// Chromium and Firefox do not support the prefixed form at all, so seven
-// surfaces shipped with no blur on every browser except Safari. The worst of
-// them was .practice-overlay: the full-screen drill and coached-session
-// surface, sitting over the task list at 86% opacity with nothing softening
-// what was behind it. The author practises on a Mac, so it looked correct.
-//
-// Source review could not see it (the source was right). Unit tests could not
-// see it (there is no DOM). Only the built file knows. So this reads the built
-// file.
-//
+// Checks the built CSS, because the minifier can change what the source says. It once read
+// `backdrop-filter` and `-webkit-backdrop-filter` as duplicates and kept only the prefixed one,
+// which removed the blur in every browser but Safari.
 //   npm run build && node tests/css.test.mjs
 
 import { readdirSync, readFileSync } from 'node:fs';

@@ -1,19 +1,6 @@
-// Finding footage the library has lost.
-//
-// This exists because of a real leak found on the author's own machine: 29 files
-// on disk, 15 rows in the index, 469 MB of video that could not be watched,
-// could not be deleted, and counted against the quota until the browser would
-// have refused the next recording. Nothing in the app could see those files,
-// because the index was the only thing anything ever read.
-//
-// What is under test is the decision, not the plumbing: which files get called
-// orphans, and which are left alone. Two of those cases are dangerous in
-// opposite directions. Miss an orphan and the leak continues. Reclaim a file
-// that belongs to a recording still being written and the app eats the session
-// its owner just played.
-//
-// The OPFS in this file is fake, but the code exercising it is the real
-// opfsStore, including its real list() and remove().
+// Which files count as orphans, meaning footage on disk that the library has lost. Missing one
+// leaks storage; reclaiming a file still being written deletes the session someone just played.
+// The file system is fake, but the opfsStore on top of it is the real one.
 
 let failures = 0;
 const check = (l, ok, d) => { if (!ok) failures++; console.log(`  ${ok ? 'ok  ' : 'FAIL'}  ${l}${!ok && d ? ' · ' + d : ''}`); };

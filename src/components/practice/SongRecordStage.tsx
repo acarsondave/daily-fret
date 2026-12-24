@@ -11,17 +11,8 @@ import { seekPlayerTo, setPlayerRate, type YTPlayer } from '../../lib/youtube';
 import { useOnline } from '../../lib/offline';
 import type { Song } from '../../data/songs';
 
-// Play along to the real recording. Lifted out of SongPlayer unchanged when the
-// second engine arrived, because one component holding two playback engines, a
-// link editor, a chart and a results card is a god component and this file is
-// the seam that was already there.
-//
-// There is no mic here: playing in time with a record is the skill, and a
-// detector listening through the speakers can only get in the way of it. That is
-// also why nothing on this stage is scored. The microphone would hear the record
-// through the speakers, so any accuracy number would be measuring the band and
-// reporting it as the player's. It is not that grading was too hard to build; it
-// is that the number would be a lie.
+// Play along to the real recording. There is no microphone and no score here: it would hear the
+// record through the speakers and report the band's accuracy as the player's.
 
 // Pull a YouTube video id out of any common link shape (or a bare id).
 function youtubeId(raw: string): string | null {

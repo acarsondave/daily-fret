@@ -1,34 +1,12 @@
-// What "good enough" means, and what "reliably" means.
-//
-// Progress already answers "how fast" and "which way is this moving". This
-// answers the question sitting underneath both: could the player do it again
-// tomorrow. One run at or above the bar is a good day. The same run three times
-// running is a skill, and only the second of those is worth telling anyone
-// about.
-//
-// The rule is deliberately unforgiving, and that is a reversal of an earlier
-// draft which tolerated one dip in the last four on the grounds that everyone
-// has a bad session. But the bar exists precisely to stop someone moving on off
-// one good result, and a player who came in under it two runs ago has just
-// shown they cannot do it reliably yet. Waiting costs a session or two. The
-// tell that strict is right: a player comfortably past the bar never trips this
-// rule at all, so the only people it holds back are the people it is for.
-//
-// What it does not punish is resting. Runs are counted, never calendar days, so
-// a day off is invisible here. Only a run that came in under the bar resets
-// anything.
+// Whether the player could do it again tomorrow. One run at the bar is a good day; three in a row
+// is a skill, and a run under it resets the count. Runs are counted, never days, so a rest day
+// costs nothing.
 
 import { PATTERN_CLEAN_SCORE } from './strumPattern';
 
 /**
- * One completed run of a drill, in that drill's own unit.
- *
- * Today the practice log stores one value per drill per day, and that value is
- * the day's best, so a "run" is currently the same thing as a day and two runs
- * in one session collapse into the better of them. That makes this model
- * slightly generous, in the one direction it would rather not be. When the log
- * starts recording individual runs, this interface gains the timestamp and the
- * drill's real length and nothing else here has to change.
+ * One completed run of a drill, in that drill's own unit. When a day holds only its best value,
+ * two runs in one day count as one, which makes this slightly generous.
  */
 export interface DrillRun {
   /** The day the run was recorded, YYYY-MM-DD. */
@@ -60,15 +38,9 @@ export interface Readiness {
 export const HELD_RUNS = 3;
 
 /**
- * How long a held result stands without being run again.
- *
- * Deliberately the same number as `RUST_DAYS` in lib/tempo.ts, which is how
- * long the metronome waits before it decides a player has gone rusty and eases
- * the prescribed tempo. Two parts of the app disagreeing about when evidence
- * has gone cold would show up as the click backing off while the mark still
- * claimed the skill was current. The readiness test asserts they match; it is
- * not imported from there because tempo.ts reaches into the audio output stack
- * and this module is loaded by a panel that has no business pulling it in.
+ * How long a held result stands without another run. It must equal `RUST_DAYS` in lib/tempo.ts, or
+ * the click would ease off while the mark still says the skill is current. The readiness test
+ * checks that; it isn't imported because tempo.ts pulls in the audio output code.
  */
 export const STALE_DAYS = 14;
 
@@ -90,26 +62,16 @@ export const CHORD_BAR = 20;
 export const ROTATION_BAR = 25;
 
 /**
- * A rhythm block held.
- *
- * Both rhythm drills store a percentage rather than a count: strum timing the
- * share of beats struck inside the 50 ms window, pattern work the share of the
- * pattern's slots that sounded where they should. This is
- * {@link PATTERN_CLEAN_SCORE}, the level a pattern run has to reach before it
- * counts towards anything at all, taken from there rather than copied so the
- * two can never drift into meaning different things about the same signal.
+ * The bar for a rhythm block. Both rhythm drills store a percentage, and this is {@link
+ * PATTERN_CLEAN_SCORE}, the level a pattern run needs before it counts, so the two can't drift
+ * apart.
  */
 export const RHYTHM_BAR = PATTERN_CLEAN_SCORE;
 
 /**
- * Notes found a minute that counts as knowing the neck at the rung being run.
- *
- * Ten, which is one find every six seconds including the wrong turns. The app's
- * own, inferred rather than taught: no lesson puts a rate on the note finder, so
- * it must not be presented as the course's. Set above the six a run has to reach
- * to count towards clearing a rung (src/lib/noteFinder.ts) on purpose: clearing a
- * rung is permission to be asked harder questions, and this is the claim that
- * the skill itself is solid.
+ * Notes found a minute that count as knowing the neck at a rung: one every six seconds, wrong
+ * turns included. This is the app's own figure, not the course's, so don't present it as taught.
+ * It is above the six a run needs to clear a rung (src/lib/noteFinder.ts).
  */
 export const FIND_BAR = 10;
 
@@ -127,17 +89,9 @@ function spell(n: number): string {
 }
 
 /**
- * Whether the bar was ever cleared {@link HELD_RUNS} runs running, at any point
- * in the history.
- *
- * Distinct from `readiness().state === 'held'`, which asks about *now*. This one
- * asks whether the player has ever shown they can do it reliably, and the answer
- * cannot become false again. Nothing that reports competence should read it:
- * that has to be current, or the app is claiming something about today on the
- * strength of March. It exists for the one job where stickiness is right, which
- * is deciding what the course is allowed to offer next. A bad run does not
- * un-teach a chord, and a lock that flickers back on after one off day would
- * hide the very skill the player is in the middle of rebuilding.
+ * Whether the bar was ever cleared {@link HELD_RUNS} runs in a row. Unlike `readiness().state ===
+ * 'held'` it never becomes false again. Use it only to decide what the course offers next, so one
+ * bad run doesn't lock a skill again. Anything that reports competence must use the current state.
  */
 export function everHeld(runs: readonly DrillRun[], bar: number): boolean {
   let consecutive = 0;
@@ -212,15 +166,8 @@ export function readiness(runs: readonly DrillRun[], bar: number, today: string)
   for (let i = counted.length - 1; i >= 0 && counted[i].value >= bar; i -= 1) streak += 1;
 
   /**
-   * "your last three runs", or "your last three counted runs" when they were
-   * not the last three.
-   *
-   * The filtering above is right and stays. The sentence was not: a session the
-   * microphone never heard sits in the history as a zero, the player remembers
-   * doing it, and describing the three either side of it as their last three
-   * runs is the app claiming to have read a stretch of practice it skipped part
-   * of. The word is only spent where a run was actually skipped, so the usual
-   * sentence stays exactly as short as it was.
+   * "your last three runs", or "your last three counted runs" when a run the microphone never
+   * heard was skipped.
    */
   const describedRuns = (shown: number): string => {
     const first = countedAt[counted.length - shown];

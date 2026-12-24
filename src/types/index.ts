@@ -147,25 +147,14 @@ export interface TaskRecord {
 export interface DrillRun {
   value: number;
   /**
-   * The bar this run's pattern first came out whole on, or null when it never
-   * did. Only the strum-pattern drill writes it, and it is here rather than
-   * folded into `value` because it answers a different question: `value` says
-   * how much of the pattern landed in time, and this says how long it took to
-   * arrive. `patternStanding` needs both, and a score alone cannot tell a
-   * pattern you have from one you are working out.
-   *
-   * Absent on every run that is not a dealt pattern.
+   * The bar the pattern first came out whole on, or null if it never did. Only the strum-pattern
+   * drill writes it. `value` says how much landed in time and this says how long that took;
+   * `patternStanding` needs both.
    */
   settledBar?: number | null;
   /**
-   * Median milliseconds a find took on this run, or null when it found nothing.
-   *
-   * Only the note finder writes it, and it is here rather than folded into
-   * `value` for the same reason `settledBar` is: `value` says how many notes
-   * were found and this says how long each one took to arrive, which is the
-   * figure that actually moves over months. `rungStanding` needs both.
-   *
-   * Absent on every run that is not a note find.
+   * Median milliseconds a find took, or null when nothing was found. Only the note finder writes
+   * it. `value` says how many notes were found; `rungStanding` needs both.
    */
   findMs?: number | null;
   // Epoch ms. Absent on runs reconstructed from a day that predates this, where

@@ -15,16 +15,9 @@ const NO_PATTERNS: StrumPattern[] = [];
 /** The bar shown before anything is typed: what a finished entry looks like. */
 const EXAMPLE = 'D-DU-UDU';
 
-// Manage your own strum patterns. Built-ins are shown for reference; you add and
-// remove your own.
-//
-// WHY THE FIELD REFUSES THINGS IT USED TO TAKE. A pattern is only ever a string,
-// and this screen used to accept any twelve characters of D, U and -. The drill
-// can score exactly one bar of eighth notes, so six characters, or nine, or an
-// up strum on a downbeat, produced a saved pattern that looked fine here, sat in
-// a deck, and then could not be dealt at all. The bar under the field is the
-// whole answer: what you typed is drawn the way the drill will draw it, and if
-// it cannot be drawn it cannot be added.
+// Add and remove your own strum patterns; built-ins are shown for reference. The field only
+// accepts what the drill can score. The bar under it draws the pattern as the drill will, and what
+// can't be drawn can't be added.
 export function PatternManager() {
   const custom = useStore((s) => s.accounts[s.currentAccountId]?.strumPatterns ?? NO_PATTERNS);
   const addStrumPattern = useStore((s) => s.addStrumPattern);

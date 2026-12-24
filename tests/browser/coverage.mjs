@@ -1,29 +1,12 @@
-// What the app says to someone standing where its data runs out.
-//
-// src/data/skills.ts maps 37 of its 38 skills into Grade 1. Every Grade 1 module
-// is covered; fourteen of the remaining fifteen have no skill pointing at them
-// at all, and the fifteenth is module 9, "The F Chord Journey", where exactly one
-// skill lands and the taxonomy has no F chord in it even though the detector
-// hears one. That gap is a decision rather than an oversight: the skills get
-// filled in when the course support gets built. Until then every surface has to
-// stay correct, honest and standing for a learner the app has no skill data for.
-//
-// So this suite walks the whole app from thirteen seeded starting points, most
-// of them past the end of the mapped data, and asserts three kinds of thing:
-//
-//   - nothing crashes and nothing logs an error;
-//   - no surface renders as nothing, and no number is computed from an empty
-//     set ("0 of 0", NaN, Infinity, a full bar over a zero denominator);
-//   - no claim is made that is false for that learner.
-//
-// It is also the regression net for the day the skills data does get filled in:
-// every state here should keep passing when module 15 finally has drills.
-//
+// What the app says to someone past the end of its skills data. src/data/skills.ts covers Grade 1
+// and one lesson in module 9, so later modules have no drills yet. The suite walks the app from
+// thirteen starting points and checks that nothing crashes or logs an error, nothing renders empty
+// or computes from an empty set (0 of 0, NaN), and nothing claims something untrue for that
+// learner.
 //   node tests/browser/coverage.mjs [outputDir]
 //   ONLY=g3-module-15 node tests/browser/coverage.mjs   one state
 //   DUMP=1 node tests/browser/coverage.mjs              print every panel's copy
-//
-// Against the shared dev server by default; set PREVIEW_URL for a build.
+// Uses the dev server; set PREVIEW_URL for a build.
 
 import { chromium } from 'playwright';
 import { mkdirSync } from 'node:fs';
@@ -52,18 +35,9 @@ const TASKS = [
 
 const routine = (name, tasks) => ({ id: 'r1', name, description: '', isDefault: true, tasks });
 
-// Yesterday backwards, so nothing here completes today's routine and pops the
-// reflection sheet over every assertion below.
-//
-// Three key shapes on every day, because a stored result is only readable if the
-// panel knows what it was a result of (src/lib/drillKeys.ts):
-//
-//   pair:A|D     a chord change, keyed this way since before the others existed
-//   pool:Am|Em   a Chord Perfect block, and the key `t1` below aliases to
-//   ring:A>D>E   one turn of an anchor rotation
-//
-// `t1` is kept alongside them on purpose. It is a result written under a task id
-// before keys named what was played, and it is the case the alias map exists for.
+// Days before today, so nothing here finishes today's routine and opens the reflection sheet over
+// the checks. Each day has a pair, a pool and a ring key (src/lib/drillKeys.ts), plus `t1`, a
+// result under an old task id, which the alias map has to resolve.
 const history = (days) =>
   Object.fromEntries(
     Array.from({ length: days }, (_, i) => {
@@ -294,16 +268,8 @@ for (const spec of STATES) {
     check(`${at}: the day's list says something`, Boolean(listText) && listText.length > 10, listText);
     check(`${at}: the list holds no empty-set arithmetic`, !NONSENSE.test(listText ?? ''), nonsenseIn(listText));
 
-    // An action that cannot work must not be offered. With no task there is
-    // nothing for a coached run to coach.
-    //
-    // One-directional on purpose. This used to assert the two were equivalent,
-    // which was true when it was written and stopped being true when the rail
-    // started gating Coached on having measured something as well: an account
-    // with tasks and no history at all is offered "Start the session" from the
-    // ledger instead, and the assertion failed on every spec seeded with an
-    // empty dailyLogs. What has to hold is that the button is never offered
-    // over nothing, not that it is always offered over something.
+    // Coached must never be offered with no tasks. The reverse is not checked: an account with
+    // tasks but no history gets "Start the session" from the ledger instead.
     const hasTasks = (await page.locator('.task-row').count()) > 0;
     const coached = await page.locator('.progress-launch', { hasText: /^Coached$/ }).count();
     check(`${at}: coached is never offered over an empty list`, coached === 0 || hasTasks,

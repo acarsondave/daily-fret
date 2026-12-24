@@ -1,24 +1,6 @@
-// The day's screen, in numbers, and what moved since last time.
-//
-// The main screen could say what was planned and what was ticked, and nothing at
-// all about whether any of it worked. Every measurement the app takes lived
-// behind the Progress button, which is a place people go when they already
-// believe there is something to see.
-//
-// Two rules run this file, and both are about not overstating.
-//
-// A number that has never been measured is not zero. Zero is a measurement, and
-// it means the drill ran and nothing was heard. So an unmeasured figure comes
-// back as null and the screen reserves its place with an underscore, which says
-// "this is where your number will be" rather than "your number is nothing".
-//
-// The delta is a fact about two specific runs of one specific drill, so it names
-// which drill and which day. "You improved" is a compliment; "seven more changes
-// a minute on A and D than on Friday" is evidence, and only the second one can
-// be checked.
-//
-// Pure functions over stored days: no React, no store, so they can be run
-// against a real exported history without booting the app.
+// The day in numbers, and what moved since last time. A figure never measured is null, not zero,
+// and the screen shows a placeholder for it. A change names the drill and the day it is compared
+// with, so it can be checked. Pure functions over stored days.
 
 import type { DailyLog } from '../types';
 import { PAIR_PREFIX } from './pairs';

@@ -1,15 +1,5 @@
-// The disk fills mid-session, in a real browser, against a real origin cap.
-//
-// The reported defect, reproduced exactly: a result is recorded, localStorage
-// refuses the write, the exception leaves the click handler where no error
-// boundary can see it, no crash screen appears, the row still marks itself
-// done, and the header still says the practice is saved on this device. It is
-// not. It is gone on reload.
-//
-// Nothing here stubs a throw. The padding below fills the origin until Chrome's
-// own quota refuses a write, so the app meets the same DOMException a phone
-// would give it at 2am.
-//
+// The disk fills mid-session. A result whose write is refused must not be shown as saved. The
+// origin is really filled until Chrome refuses, so the app meets a real DOMException.
 //   PREVIEW_URL=http://localhost:5401/ node tests/browser/storageFull.mjs
 
 import { chromium } from 'playwright';

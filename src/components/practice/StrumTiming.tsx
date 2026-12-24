@@ -74,20 +74,11 @@ interface Props {
 }
 
 /**
- * Strum timing against the metronome.
- *
- * The one drill in the app that grades rhythm, which the product spent a long
- * time refusing to do because a single microphone hears the click and the guitar
- * at once and a wrong verdict on timing costs more trust than no verdict. What
- * changed is that the two are now separable: the click is engineered to sit
- * where a guitar is not, and src/audio/timing.ts splits the microphone into two
- * bands and detects each independently. The beat is read from the click as it
- * arrives in the room rather than from the audio clock, so the number the player
- * sees is their own hands and not the browser's output latency.
- *
- * The consequence is a hard requirement: the click has to reach the microphone.
- * On headphones there is nothing to measure against, and this surface says so
- * rather than inventing a grid.
+ * Strum timing against the metronome. The click sits where a guitar has little energy, and
+ * src/audio/timing.ts splits the microphone into two bands to detect each on its own. The beat is
+ * the click as it arrives in the room, so output delay doesn't count against the player.
+ * The click therefore has to reach the microphone. On headphones there is nothing to measure
+ * against, and the screen says so.
  */
 export function StrumTiming({
   config,
@@ -266,20 +257,10 @@ export function StrumTiming({
         diag.mark(`strum timing tempo changed to ${current} BPM; measuring again`);
       }
 
-      // The two ways this drill can have nothing to measure against, and they
-      // are one branch because the answer to both is the same screen.
-      //
-      // A null phase is the click not sounding at all: stopped by hand, or the
-      // browser holding the audio while a camera has the route. A null grid is
-      // the click sounding and the microphone not finding it in the room. The
-      // screen below tells them apart and offers the right way out of each.
-      //
-      // Only the grid used to be asked about, and a grid outlives the click that
-      // built it: once one was fitted, the screen written for a click that is not
-      // playing — and the button that frees held audio, which needs a real tap
-      // and so can only come from a button the player can see — could not be
-      // reached at all. A run whose click stopped half way went on scoring
-      // against a beat grid nothing was refreshing, and reported the number.
+      // Nothing to measure against, for one of two reasons. A null phase means the click isn't
+      // sounding: stopped, or held by the browser while a camera has the audio route. A null grid
+      // means the microphone can't find it. Check both: a fitted grid outlives its click, and a
+      // run would go on being scored against it. Freeing held audio needs a real tap.
       const sounding = metronome.phase() !== null;
       if (!sounding || !gridRef.current) {
         if (silentSinceRef.current === null) silentSinceRef.current = now;
@@ -521,14 +502,8 @@ export function StrumTiming({
 }
 
 /**
- * The exercise, drawn: four clicks, and one down strum under each.
- *
- * "One down strum on every click, at 80 BPM" was the last sentence left on this
- * screen, and every part of it is already somewhere else or drawable. The tempo
- * is on the metronome in the top bar, which is also where it is changed. What is
- * left is a correspondence between two things, and a correspondence is a
- * picture: the clicks in the app's own beat-strip cells, the strums in the same
- * arrows every strum pattern in the app is drawn with, one under one.
+ * The exercise, drawn: four clicks in the app's beat-strip cells, with one down strum under each.
+ * The tempo is on the metronome in the top bar.
  */
 function BeatAndStrum({ className }: { className?: string } = {}) {
   return (

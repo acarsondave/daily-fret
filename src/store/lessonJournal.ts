@@ -22,20 +22,9 @@ const wellFormed = (s: unknown): s is LessonStand =>
   typeof (s as LessonStand).from === 'string';
 
 /**
- * Two journals into one, by arrival.
- *
- * Unioned rather than picked, like the note map: each device appends its own
- * arrivals, so neither copy is a superset and taking one outright would drop
- * days no later write can reconstruct.
- *
- * Keyed on the day AND the code rather than the code alone, because a learner
- * who returns to a lesson months later stood there twice and folding those into
- * one entry would erase the return, which is precisely the kind of thing this
- * record exists to hold. Sorted by day, so the result reads as a path whichever
- * device wrote which part of it.
- *
- * Cloud data is not trusted to be well formed. A half-written entry is dropped
- * rather than thrown on, so one bad record cannot take a real day with it.
+ * Merges two journals, sorted by day. Each device adds its own arrivals, so taking one copy would
+ * lose days. Entries are keyed on day and code, because returning to a lesson months later is a
+ * second entry. A malformed entry from the cloud is dropped rather than thrown on.
  */
 export function mergeLessonJournals(
   a: readonly LessonStand[] | undefined,
