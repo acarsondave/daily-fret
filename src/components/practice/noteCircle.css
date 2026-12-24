@@ -1,14 +1,6 @@
-/* The note circle.
-
-   Two figures and a count, on the same ground as everything else: no card, no
-   fill, no second panel inside the dialog. The dialog is already the raised
-   surface, and the room's own light runs behind both drawings.
-
-   The pen is the app's: bone hairlines for the structure, warmer dark for the
-   fretboard because a fretboard is wood, and the accent reserved for the one
-   live thing on the surface — the interval the player is currently making. The
-   ring, the steps on the string and the pips are the same reading three times,
-   so they are the same colour three times. */
+/* The note circle: two figures and a count, straight on the dialog's surface. Bone hairlines for
+   structure, darker wood for the fretboard, and the accent only for the interval being made. The
+   ring, the steps and the pips share a colour because they show the same reading. */
 
 .note-circle {
   flex: 1;
@@ -87,16 +79,9 @@
   fill: rgb(236 222 205 / 0.5);
 }
 
-/* Months of practice, on its own radius inside the walk. Warm rather than
-   accented: the accent on this surface means the interval being made right now,
-   and this changes about once a session. Nothing is drawn where nothing has been
-   asked, so an undrilled neck leaves the band empty and the figure is exactly
-   what it was before there was anything true to put here. */
-/* Stronger than the same fact drawn on the board, and deliberately so. The wear
-   tokens are mixed for wood, which is already a lighter ground than the room; at
-   the board's own alpha these ticks sat on the dialog's dark and could not be
-   told from the unlit ones beside them. Same meaning, same read, different
-   ground. */
+/* Wear on the notes, on its own radius. Warm rather than accented, because the accent means the
+   interval being made now. It is stronger than the same mark on the board: the wear tokens are
+   mixed for wood, and at that alpha the ticks vanish on the dialog's dark ground. */
 .nc-wear {
   fill: none;
   stroke: rgb(255 214 170 / 0.32);
@@ -481,16 +466,8 @@
   }
 }
 
-/* Given the height, the figures stack: the loop above, the same loop laid out
-   flat underneath it, read down. Beside each other is what a short laptop
-   window can hold, and 572px of screen is the height the author actually works
-   on, so that is the arrangement the breakpoints default to rather than the
-   one they fall back to.
-
-   860 rather than the 760 this first used. The dialog's own chrome takes 110px
-   before the figures get any, and at 1280x800 the stacked pair came to 718px in
-   a 690px body: the panel scrolled. The number is what the two figures actually
-   measure plus the chrome, not a round one. */
+/* Tall windows stack the two figures; short laptop windows keep them side by side. 860px is what
+   the stacked pair (718px) needs with the dialog's own chrome (110px), so the panel never scrolls. */
 @media (min-width: 900px) and (min-height: 860px) {
   .nc-stage {
     flex-direction: column;

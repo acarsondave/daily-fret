@@ -1,17 +1,6 @@
-// What a drill does when the microphone is not available.
-//
-// This used to be a dead end. Every measured drill rendered a mic icon, the
-// browser's error string and a "Try again" button, and that was the entire
-// screen: a player who had denied the microphone at the browser level, or who
-// is on a machine with no input at all, could press Try again forever and never
-// run the drill. Their generated routine was three-quarters unrunnable, and
-// onboarding told them in as many words that "the drills still run, on a timer,
-// and nothing is counted", which was not true of any of them.
-//
-// So the timer is real now. It is the honest degraded mode the app already
-// claimed to have: the clock runs, the cues change, the block is recorded as
-// time spent, and nothing is written to drillResults because nothing was heard.
-// The gate says both halves of that before the player chooses.
+// What a drill does when the microphone is not available: it can still run on a timer. The clock
+// runs, the cues change and the time is recorded, but nothing goes into drillResults because
+// nothing was heard. The gate says so before the player chooses.
 
 import type { ReactNode } from 'react';
 import { HourglassIcon, MicIcon, RetryIcon } from '../icons';

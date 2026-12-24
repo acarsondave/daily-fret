@@ -10,18 +10,9 @@ import type { EarnedAchievement } from '../../data/achievements';
 import './achievements.css';
 
 /**
- * Points, level and awards.
- *
- * Every number here is replayed from the practice logs, so it is always exactly
- * what was done. Nothing is awarded for opening the app or saying you can do
- * something, and work the app could not hear is credited as exactly that, in its
- * own line, at its own rate: points that can be farmed stop being evidence, and
- * evidence is the whole product.
- *
- * The marks are the app's own icon set rather than an imported achievement pack.
- * A grab-bag of stock badges would read as bolted on next to a hand-drawn
- * plectrum and a hand-drawn capo, and it would carry a licence question for no
- * gain.
+ * Points, level and awards, all replayed from the practice logs. Nothing is awarded for opening
+ * the app, and work the app couldn't hear is listed as its own line at its own rate. The marks
+ * come from the app's own icon set.
  */
 const MARKS = {
   plectrum: PlectrumIcon,
@@ -115,23 +106,9 @@ export function AchievementsPanel() {
 }
 
 /**
- * The point total, broken into what earned it.
- *
- * A total on its own is a score. These lines are the record: what the app heard,
- * what its own clock witnessed, and what rests on the player's word. That last
- * one is the line that has to be here. Songs, strumming and stretches are real
- * practice the microphone will never hear, so they are paid, but a learner is
- * owed the truth about which part of their standing the app stands behind.
- *
- * Every line names something that happened, and every one of them only ever
- * adds. None of them prices a session against a better one: a rough run earns
- * the same base as a good one, and the panel must not imply otherwise. If a line
- * that subtracts is ever earned by real signal, it belongs here in the same
- * plain words, because a deduction the player cannot read is worse than no
- * deduction at all.
- *
- * Rows with nothing in them are left out. A new account showing five zeros would
- * teach nothing and read as a broken panel.
+ * The total broken into what earned it: what the app heard, what its clock witnessed, and what
+ * rests on the player's word. Every line only adds; a rough run earns the same base as a good one.
+ * If something ever subtracts, it needs its own line here. Empty rows are left out.
  */
 const LEDGER: ReadonlyArray<{ key: keyof XpTotals['source']; label: string }> = [
   { key: 'heard', label: 'Drills the app heard' },
@@ -143,15 +120,9 @@ const LEDGER: ReadonlyArray<{ key: keyof XpTotals['source']; label: string }> = 
 ];
 
 /**
- * Where you stand.
- *
- * The level is the number that moves: every couple of days early on, every week
- * or so years in, and there is no last one. The bands are the places, drawn as
- * the ladder, and they arrive rarely enough that reaching one means something.
- * Showing only the number would be a counter; showing only the band would stop
- * moving for months at a time. The rungs are evenly spaced on purpose, because
- * they count bands rather than plotting points, and the real numbers are stated
- * underneath in words.
+ * The level, which moves every few days at first, and the bands it passes through, drawn as a
+ * ladder. The rungs are evenly spaced because they count bands rather than plot points; the real
+ * numbers are in words underneath.
  */
 function Standing({ xp, level }: { xp: XpTotals; level: LevelStanding }) {
   const rows = LEDGER.filter((row) => xp.source[row.key] > 0);

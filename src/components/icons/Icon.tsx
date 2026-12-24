@@ -1,20 +1,10 @@
 import type { ReactNode } from 'react';
 
-// The app's icon language, defined once so every mark is drawn on the same
-// grid with the same pen. Anything rendered through this wrapper is guaranteed
-// to sit at the same optical weight beside anything else, which is the whole
-// reason the set exists: a grab-bag of stock glyphs reads as assembled, not
-// designed.
-//
-// Rules of the language:
-//  - 24x24 grid, geometry kept inside a 20x20 optical box so icons align with
-//    text without extra padding.
-//  - 1.75 stroke, round caps and joins, matching the interface's pill radii and
-//    hairline borders.
-//  - currentColor only. Color is the caller's decision, never the icon's.
-//  - Decorative by default: icons sit beside a label or inside a control that
-//    already carries an accessible name, so they are hidden from assistive tech
-//    unless a `title` is explicitly supplied.
+// The wrapper every icon is drawn through, so they share one grid and one pen:
+//   - 24x24 grid, drawn inside a 20x20 box so icons line up with text
+//   - 1.75 stroke, round caps and joins
+//   - currentColor only: the caller picks the colour
+//   - hidden from assistive tech unless a `title` is given, since icons sit beside a label
 
 export const ICON_STROKE = 1.75;
 

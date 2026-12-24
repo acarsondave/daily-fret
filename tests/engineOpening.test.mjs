@@ -1,15 +1,10 @@
-// One-Minute Changes / Chord Rotation opening (8 Dec 2026 fix round, worker "chords").
-//
-// The 7 Dec export: OMC Dm->D got 0 verdicts over 75 onsets. OMC and Rotation started with target = null and only aimed the
-// ear-engine after the BUILT-IN detector's first chord event; on that input the built-in detector read LOW_SALIENCE on every
-// frame, never emitted, and the drill was dead. These tests pin the repair:
-//   - the drill hands the engine its opening (`opening: [pair]`): the verifier listens from the first strum;
-//   - the opening is credited on the first engine STRIKE accept only (a ringing chord from the previous drill cannot count);
-//   - an opening on the other chord of the pair is found (a reject of the seed flips the target);
-//   - a stall of 3 s (strums, no verdict) falls back to engine-led targeting and says so (onStall + diag mark);
-//   - wrong chords are still not credited, with the built-in detector healthy or deaf.
-// "Deaf" = the built-in chord matcher sees a flat chroma (salience 1.0 -> LOW_SALIENCE on every frame), exactly the 7 Dec
-// symptom, while its strum flag (an rms/onset rule) keeps working.
+// How One-Minute Changes and Chord Rotation open when the built-in detector is deaf (it reads
+// LOW_SALIENCE on every frame but still flags strums):
+//   - the drill passes its opening, so the verifier listens from the first strum
+//   - only an engine strike accept opens it, never a chord left ringing
+//   - an opening on the other chord of the pair is found
+//   - after 3 s of strums with no verdict it falls back to engine-led targeting and reports it
+//   - wrong chords are still not credited
 
 import { EngineChordDetector } from '../src/audio/engineChords.ts';
 import { FRAME_SIZE } from '../src/audio/detector.ts';

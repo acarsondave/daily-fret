@@ -1,14 +1,6 @@
-// The sound of chart mode: the chords, in time, plus the click.
-//
-// A sibling of Metronome rather than an extension of it. The global metronome
-// carries the routine's own BPM and beats-per-bar and is owned by the drills; a
-// song borrowing it and handing it back is a state fight waiting to happen. Two
-// schedulers queueing buffer sources on one context is unremarkable, and this
-// one is the simpler of the two because its whole grid is known in advance.
-//
-// It uses the shared output context and only ever the shared one, and brackets
-// audibility honestly: it asks for audio when a song starts playing and releases
-// it when the song stops. Not on mount, and not on the intro screen.
+// The sound of chart mode: the chords in time, plus the click. It is separate from Metronome,
+// which carries the routine's own tempo and belongs to the drills. It asks for the shared output
+// audio when a song starts and releases it when the song stops.
 
 import { getOutputContext, releaseOutputAudio, requestOutputAudio } from './outputContext';
 import { VOICES, renderClick, type BeatAccent } from './metronome';
@@ -28,20 +20,10 @@ export type BackingEvent =
   | { at: number; kind: 'click'; accent: BeatAccent };
 
 /**
- * The strokes one bar sounds, in chart seconds.
- *
- * A bar's `strum` is arrow art for a chart cell, not a slot grid: the catalogue
- * comment says so and `songStrum.ts` refuses to hand most of them to the pattern
- * matcher for exactly that reason. "DD" is two downs held across a bar and lays
- * onto the beats cleanly; "DDUUDU" is six arrows in a bar of four and does not
- * lay onto anything. Spreading six strokes evenly over four beats would be a
- * sextuplet, which is not how any of these songs go, and a backing playing a
- * rhythm the record does not have is worse than a backing playing none.
- *
- * So: where the arrows divide the bar into whole beats or whole slots per beat,
- * every arrow sounds where it is drawn. Where they do not, the bar sounds once
- * on its downbeat, which is where its first arrow is drawn anyway, and the click
- * carries the beat. Nothing is ever sounded where no arrow is drawn.
+ * The strokes one bar sounds, in chart seconds. A bar's `strum` is arrow art, not a slot grid:
+ * "DD" lays onto four beats, but "DDUUDU" does not. Where the arrows divide the bar into whole
+ * beats or slots, each one sounds where it is drawn. Otherwise the bar sounds once, on its
+ * downbeat, and the click carries the beat.
  */
 export function barStrokes(bar: TimedBar): { at: number; dir: StrumDir }[] {
   const slots = parseStrum(bar.strum);
@@ -64,17 +46,8 @@ export function barStrokes(bar: TimedBar): { at: number; dir: StrumDir }[] {
 }
 
 /**
- * Everything the song will sound, in order, in chart seconds.
- *
- * Built once for a whole song rather than a bar at a time. The clicks are all in
- * here whether or not the click is currently on, because the toggle is a
- * decision about what to schedule and not about what the song contains: turning
- * the click on mid-song must not require the plan to be rebuilt underneath a
- * queue that has already been filled from it.
- *
- * The count-in is negative time. The chart's own count-in draws itself for any
- * moment before the first downbeat, so there is nothing to add to the chart and
- * nothing to add to the timeline.
+ * Everything the song will sound, in order, in chart seconds. The clicks are always included, so
+ * turning the click on mid-song only changes what is scheduled. The count-in is negative time.
  */
 export function buildBackingPlan(timeline: SongTimeline, countInBeats = timeline.bars[0]?.beats ?? 4): BackingEvent[] {
   const events: BackingEvent[] = [];

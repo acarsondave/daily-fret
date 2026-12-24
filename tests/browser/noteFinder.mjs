@@ -1,28 +1,9 @@
-// The note finder in the real app, with real notes going into it.
-//
-// tests/noteFinder.test.mjs drives the ladder, the weighting and the judgement
-// directly. This one runs the drill: React, the audio worklet, the pitch
-// estimator, the neck, the count on screen and the record it leaves behind.
-// Chromium will accept a file as its microphone, so the only thing faked is the
-// physical mic.
-//
+// The note finder in the real app, with notes played into it through Chromium's fake microphone.
+// It checks that a right note is counted, a wrong one is shown but not counted, a lit answer is
+// never filed as recall, and the right letter an octave away counts as another position.
+// The drill picks its questions partly at random, so each take plays every note its rung can ask
+// for, over and over.
 //   node tests/browser/noteFinder.mjs [outputDir]
-//
-// WHAT IS ACTUALLY ASSERTED. That a note played in the room reaches the screen
-// and is counted; that a note the drill did not ask for is heard, shown, and not
-// counted; that a position the player has never recalled is lit and that playing
-// a lit answer is never filed as a recall; and that the right letter an octave
-// from the answer is a different position and is reported as one, over a whole
-// run of them. A suite that only proved the component mounted
-// would be worth nothing here: this product has already shipped a feature where
-// every test passed and the feature did not work, because the tests confirmed
-// the code ran rather than that the thing happened.
-//
-// WHY THE FIXTURES CYCLE. Which position the drill asks for is drawn from the
-// player's own history and a roll, so a test cannot pin the question. It pins
-// the answers instead: a take sounds every note the rung in question can call,
-// in turn, over and over, so whatever is asked is answered within a few seconds.
-//
 // Set PREVIEW_URL for a build.
 
 import { chromium } from 'playwright';

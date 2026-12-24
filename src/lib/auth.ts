@@ -1,18 +1,6 @@
-// The auth facade. Everything outside this file talks to auth through here, so
-// nothing else has a static path to the Firebase SDK.
-//
-// Before this split, `lib/auth.ts` imported firebase/auth and firebase/firestore
-// at module scope and App.tsx imported it at module scope in turn, so the whole
-// SDK sat in the entry chunk and every first-time visitor downloaded Firestore
-// before they could see a single task, in an app that is local-first and fully
-// usable signed out.
-//
-// Splitting the chunk out was only half of it. A returning signed-in user still
-// held the splash until this chunk had downloaded, Firebase had refreshed its
-// token and Firestore had answered a getDoc: four serial network dependencies
-// before a screen the device could have painted from localStorage. Nothing
-// waits for the cloud any more. It reconciles behind the painted screen, which
-// is what last-write-wins in the store was always for.
+// Everything outside this file talks to auth through here, so nothing else pulls in the Firebase
+// SDK and a signed-out visitor never downloads it. The screen paints from localStorage without
+// waiting for the cloud, which reconciles behind it (last write wins).
 
 import { useAuthStore, hadSession } from './authStore';
 

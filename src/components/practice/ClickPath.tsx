@@ -3,21 +3,10 @@ import { ICON_STROKE } from '../icons/Icon';
 import './clickPath.css';
 
 /**
- * Why this drill needs the click in the room, drawn once instead of said four
- * times.
- *
- * Strum timing reads the beat from the click as the microphone hears it, which
- * makes one arrangement of the room a hard requirement: the speaker has to
- * reach the microphone, and headphones cannot. That was explained in prose on
- * the setup screen, again when the click could not be found, and twice more on
- * a results card that had nothing to show. It is one picture: a speaker, the
- * guitar, a microphone, and the two paths into it.
- *
- * The states are the three things that actually happen. Both paths arriving is
- * the drill working. A dashed path that stops short is the click playing into
- * headphones, or into a room the microphone cannot hear. No path at all is the
- * click not playing, and the speaker carries the app's own muted mark so the
- * two failures cannot be mistaken for each other.
+ * Shows why strum timing needs the click in the room: a speaker, the guitar, a microphone and the
+ * two paths into it. Both paths arriving means it works. A dashed path that stops short means
+ * headphones, or a room the microphone can't hear. No path means the click isn't playing, and the
+ * speaker carries the muted mark.
  */
 
 type ClickPathState = 'reaching' | 'broken' | 'silent';

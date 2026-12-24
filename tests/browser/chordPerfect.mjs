@@ -1,18 +1,8 @@
-// Chord Perfect in the real app, with a real number of strums going into it.
-//
-// The unit suite (tests/placements.test.mjs) drives the detector directly. This
-// one runs the drill: React, the audio worklet, the shared microphone, the
-// clock, the counter on screen. Chromium will accept a file as its microphone
-// (--use-file-for-fake-audio-capture), so the only thing faked is the physical
-// mic — everything the player would hit is exercised.
-//
-// The bug this covers came back as "when I lift off and place to strum again, it
-// either doesn't work or it just counts weirdly". Before the fix this take of
-// twelve strums put 1 on the screen.
-//
+// Chord Perfect in the real app. Chromium takes a file as its microphone
+// (--use-file-for-fake-audio-capture), so everything but the physical mic is real. It covers
+// strums that went uncounted when the hand lifted between reps.
 //   node tests/browser/chordPerfect.mjs
-//
-// Against the shared dev server by default; set PREVIEW_URL for a build.
+// Uses the dev server; set PREVIEW_URL for a build.
 
 import { chromium } from 'playwright';
 import { mkdtempSync } from 'node:fs';

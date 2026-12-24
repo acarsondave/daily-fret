@@ -520,18 +520,9 @@ export function ChordTrainer({
 
         <div className="drill-read">
           <div className="ct-stats">
-            {/* Small, because the shape above it is the drill and this is the
-                score. The mark is still the best for this set of shapes, so the
-                gap to it is readable without leaving the exercise.
-
-                The number in it is the block's running total and not the count
-                for the shape on screen, because the mark it is being measured
-                against is the best for the whole pool. Those were different
-                things: the arc crawled to a fraction of the mark, snapped back
-                to nothing at every chord change, and could not have reached the
-                mark on a two-shape pool if the player had doubled their best.
-                The shape's own count sits on its chip above, next to the shape
-                it belongs to. */}
+            {/* The gap to the best for this set of shapes. It is small because the shape above is
+                the drill and this is the score. The number is the block's running total, since the
+                best is for the whole pool; each shape's own count is on its chip above. */}
             {!onTimer && (liveScale ? (
               <ProgressRing
                 {...liveScale}

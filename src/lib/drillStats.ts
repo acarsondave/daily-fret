@@ -14,15 +14,9 @@ export interface DrillHistory {
 }
 
 /**
- * One drill's history, oldest first, in the unit the drill is compared in.
- *
- * The key names what was played (a pair, a shape, a Chord Perfect pool, an
- * anchor ring); see lib/drillKeys.ts. A run that recorded the window it was
- * counted over is filed under a key carrying that window, and it belongs to this
- * history: a ninety-second Chord Perfect block and a sixty-second one over the
- * same shapes are the same drill, so they are read as one series of rates rather
- * than as two series, or as one series whose best is simply whichever block ran
- * longest. That last one is what this used to do.
+ * One drill's history, oldest first, in the unit it is compared in. Runs of different lengths
+ * belong to one history and are read as rates, so a longer block doesn't win just by being longer.
+ * See lib/drillKeys.ts for the keys.
  */
 export function keyDrillHistory(
   dailyLogs: Record<string, DailyLog>,
@@ -183,18 +177,9 @@ export function pairStats(dailyLogs: Record<string, DailyLog>, today: string): P
   return stats;
 }
 
-// Everything that is not a chord change: each shape Chord Perfect drilled, each
-// pool it scored, each anchor ring that was turned.
-//
-// The label used to be looked up in the routines, because the result was filed
-// under a task id and a task id says nothing. Keys name what was played now, so
-// the key is the label, and a drill goes on saying what it is long after the
-// task that launched it was renamed or rebuilt.
-//
-// A key that still names a task id is a result from before that was true and
-// whose task the alias map could not identify. It is shown as a drill since
-// removed rather than dropped: losing the number would be worse than the ugly
-// name, and the day it was earned on still happened.
+// Everything that is not a chord change: Chord Perfect's shapes and pools, and anchor rings. The
+// label comes from the key, so it outlives the task. A key that is still an unknown task id is
+// shown as a removed drill rather than dropped.
 export function taskStats(dailyLogs: Record<string, DailyLog>, today: string): DrillStat[] {
   const byKey = new Map<string, DrillStat>();
   for (const log of Object.values(dailyLogs)) {

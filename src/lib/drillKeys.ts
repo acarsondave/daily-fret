@@ -1,38 +1,16 @@
-// What a stored drill result is a result *of*.
-//
-// Every number in a day's `drillResults` needs a key, and for two of the four
-// drills that key used to be the id of the task the drill was launched from. A
-// task id names a row in a list. Rename the row, rebuild the routine, or
-// generate a new one, and every number underneath it stops belonging to
-// anything: Progress cannot find it, the tempo prescription reads an empty
-// history and starts the player over, and months of practice quietly leave the
-// app. Chord changes never had the problem, because `pair:A|D` names the thing
-// that was played rather than the place it was played from.
-//
-// So every key states what was played:
-//
-//   pair:A|D        two chords, changed between (src/lib/pairs.ts)
-//   chord:F         one shape, placed from nothing
-//   pool:A|C|D|E|G  one Chord Perfect block, scored across the pool it drilled
-//   ring:A>E>D      one turn of an anchor rotation, looping in one direction
-//   sweep:D>A>E     an anchor rotation swept back and forth along the same path
-//   find:open-naturals   one run of the note finder, at the rung it was run on
-//   timing:80       one strum-timing block, at the tempo it was measured at
-//   pattern:D-DU-UD-~80  one dealt strumming pattern, at the tempo it was held at
-//
-// Everything above the last two counts something, and a count needs the window
-// it was counted over, so a run that knows its own length says so on the end:
-//
-//   pair:A|D@30     twenty seconds short of the usual minute
-//   pool:A|C|D|E|G@100  a Chord Perfect block that really ran a hundred seconds
-//
-// See lib/drillWindow.ts for why it lives on the key and not beside the value.
-// A key with no window is a run from before that existed; it is read as a minute
-// and nothing about it is rewritten.
-//
-// A key with no prefix is a result written before this existed, under a task id.
-// Those are never rewritten. They are read through `resolveDrillLogs`, which
-// leaves the stored day exactly as it was recorded.
+// Keys for a day's `drillResults`. Each says what was played, not which task launched it, so
+// results survive a renamed or rebuilt routine:
+//   pair:A|D             two chords, changed between (src/lib/pairs.ts)
+//   chord:F              one shape, placed from nothing
+//   pool:A|C|D|E|G       one Chord Perfect block, scored across its pool
+//   ring:A>E>D           an anchor rotation looping one way
+//   sweep:D>A>E          an anchor rotation swept back and forth
+//   find:open-naturals   one note finder run, at its rung
+//   timing:80            one strum-timing block, at its tempo
+//   pattern:D-DU-UD-~80  one strum pattern, at its tempo
+// A count also carries the seconds it was counted over, as in pair:A|D@30 (see
+// lib/drillWindow.ts). Without them it is read as a minute. A key with no prefix is an old result
+// under a task id. Those are never rewritten; `resolveDrillLogs` reads them.
 
 import type { DailyLog, DrillRun, Routine, Task } from '../types';
 import { DRILL_UNIT } from './drills';
@@ -73,19 +51,9 @@ export const EAR_PREFIX = 'ear:';
 export const PICK_PREFIX = 'pick:';
 
 /**
- * What separates a pattern from the tempo it was held at.
- *
- * Not `@`, which this drill was written with and which was right when it was
- * written: `@` has since been given to the window a count was counted over
- * (lib/drillWindow.ts), and one character cannot mean two things on the same
- * key. Left as it was, `pattern:D-DU-UD-@80` would have read as a pattern
- * measured over eighty seconds, and the score, which is a share and not a count,
- * would have been divided by it.
- *
- * `~` instead, for the reason `@` was chosen: a key is split on its first colon
- * everywhere it is read, and a pattern string is only D, U and -, so the two
- * halves can never be confused for one another. See `countedDrillKey` for the
- * second half of the fix, which is that a pattern score is never divided at all.
+ * Separates a pattern from its tempo. Not `@`, which marks the window a count was taken over:
+ * `pattern:D-DU-UD-@80` would read as 80 seconds. A pattern is only D, U, X and -, so `~` can't be
+ * confused with it.
  */
 const PATTERN_TEMPO_SEP = '~';
 
@@ -119,14 +87,9 @@ export function parseChordKey(key: string): string | null {
 }
 
 /**
- * A Chord Perfect block, named by the shapes it drilled.
- *
- * Sorted and de-duplicated, because the pool is a set: the order the blocks
- * happened to run in is not a property of the practice, and two sessions over
- * the same five shapes are the same drill either way. Pool membership *is* a
- * property of it, though, and deliberately part of the key: the score is every
- * placement in the block, so a six-shape session and a five-shape session are
- * not comparable numbers and must not share a series.
+ * A Chord Perfect block, named by its shapes, sorted and without duplicates because order doesn't
+ * matter. The pool is part of the key: a score over five shapes can't be compared with one over
+ * six.
  */
 export function poolKey(chords: readonly string[]): string {
   return `${POOL_PREFIX}${[...new Set(chords)].sort().join(POOL_SEP)}`;
@@ -170,17 +133,9 @@ export function parseRingKey(key: string): string[] | null {
 }
 
 /**
- * An anchor rotation swept back and forth: D → A → E → A → D → A → E, and on.
- *
- * Its own key rather than a ring's, because it is a different set of moves for
- * the hand. A loop of D, A, E only ever asks for D→A, A→E and E→D; sweeping the
- * same three asks for D→A, A→E, E→A and A→D, so both directions of every
- * neighbouring pair get drilled and the long jump from the end back to the start
- * never happens at all. Counting the two against one best would report a change
- * in the exercise as a change in the player.
- *
- * A path and its reverse are the same sweep, because sweeping visits both
- * directions anyway, so the key takes whichever reads smaller.
+ * An anchor rotation swept back and forth. It has its own key because a loop of D, A, E drills
+ * three moves in one direction, while a sweep drills both directions of each neighbouring pair. A
+ * path and its reverse are the same sweep, so the key uses whichever sorts first.
  */
 function canonicalSweep(chords: readonly string[]): string[] {
   const forward = [...chords];
@@ -220,15 +175,9 @@ export function parseTimingKey(key: string): number | null {
 }
 
 /**
- * One dealt strumming pattern, named by the pattern and the tempo it was held at.
- *
- * The tempo is part of the key for the same reason it is part of a timing key:
- * the score is the share of the pattern's own strums that landed inside 50 ms,
- * and 50 ms is a fifth of an eighth-note slot at 60 BPM and a third of one at
- * 100. Holding Old Faithful at those two tempos is not one series, and a chart
- * that averaged them would report a tempo change as a change in the player.
- *
- * Bucketed to the same ten as a timing key, and by the same argument.
+ * One strum pattern at the tempo it was played. The tempo is in the key because the score is the
+ * share of strums within 50 ms, and 50 ms is a fifth of an eighth-note slot at 60 BPM but a third
+ * at 100. Tempos are grouped in tens, as in a timing key.
  */
 export function patternKey(pattern: string, bpm: number): string {
   const bucket = Math.round(bpm / TEMPO_BUCKET) * TEMPO_BUCKET;
@@ -242,18 +191,10 @@ export function parsePatternKey(key: string): { pattern: string; bpm: number } |
   if (at <= 0) return null;
   const pattern = body.slice(0, at);
   const bpm = Number(body.slice(at + 1));
-  // D, U, the percussive slap X, and the slots the arm passes through, behind an
-  // optional grid mark. A key whose pattern this refuses is read as a task id
-  // from before drill keys existed, so an alphabet narrower than the matcher's
-  // would quietly retire every run of a pattern that used the wider one: that is
-  // not hypothetical, it is what happened to the slap before it was allowed here.
-  //
-  // The mark is part of the key on purpose. `16.D--UX--U-U-UDUDU` and
-  // `D--UX--U-U-UDUDU` are the same sixteen characters counted two different ways
-  // at two different tempos, which makes them two exercises, and a key that
-  // dropped the mark would average one player's two different practices into a
-  // single series. Absence of the mark is eighths, so every key ever written
-  // still parses to exactly the pattern it always did.
+  // D, U, the slap X and the slots the arm passes through, after an optional grid mark. Keep this
+  // alphabet as wide as the matcher's: a pattern refused here is read as an old task id and its
+  // runs disappear. The grid mark stays in the key, because the same letters in eighths and
+  // sixteenths are different exercises. No mark means eighths.
   const marks = [SIXTEENTH_MARK, SIX_EIGHT_MARK].map((m) => m.replace('.', '\\.')).join('|');
   if (!new RegExp(`^(${marks})?[DUX-]+$`).test(pattern)) return null;
   return Number.isFinite(bpm) && bpm > 0 ? { pattern, bpm } : null;
@@ -353,14 +294,9 @@ const RETIRED: DrillKeyDescription = {
 };
 
 /**
- * A stored key as something a person would recognise.
- *
- * The labels name the shapes and nothing else. Spelling the drill out
- * ("Chord Perfect · A C D E G") truncated to "Chord Perfe..." in a Progress row
- * on a phone, which is the drill's name at the cost of the only part that says
- * what was played. Which drill it was is already carried by the separator and by
- * the unit sitting beside the number: shapes placed across a pool, changes
- * around a ring, changes a minute between a pair.
+ * A stored key as something a person would recognise. It names only the shapes, because the
+ * drill's name would push them out of a Progress row on a phone. The separator and the unit show
+ * which drill it was.
  */
 export function describeDrillKey(key: string): DrillKeyDescription {
   const pair = parsePairKey(key);
@@ -470,16 +406,9 @@ export const isDrillKey = (key: string): boolean =>
     key.startsWith(EAR_PREFIX));
 
 /**
- * Whether the number under this key is a count of things done, rather than
- * something already independent of how long the block ran.
- *
- * Only a count needs the window recorded on it, and only a count may be divided
- * by one. Strum timing stores the share of strums that landed in time, and the
- * pattern drill stores the share of a pattern's own slots that were struck in
- * time: both are the same figure over ninety seconds as over sixty, and turning
- * either into a rate would make a grade out of nonsense. A key the app no longer
- * recognises is left alone for the same reason it is still shown at all: it
- * happened, and the app no longer knows in what unit.
+ * Whether the number under this key is a count, which needs a window and can be turned into a
+ * rate. Strum timing and pattern scores are shares, the same over 60 or 90 seconds. Unknown keys
+ * are left alone.
  */
 export const countedDrillKey = (key: string): boolean =>
   isDrillKey(key) &&
@@ -503,15 +432,9 @@ export function ratePerMinute(key: string, value: number): number {
 }
 
 /**
- * The key a task's *score* is written under, or null when it has no single one.
- *
- * Only the two drills that used to key by task id have one: a changes task fans
- * out into a key per pair, and a song or a timed block is never measured.
- *
- * Deliberately refuses a drill with no chords of its own. A pool has to be
- * guessed for one of those, and a guessed key would file real numbers against a
- * set of shapes that may never have been played. Every door that creates one of
- * these tasks writes its chords, so this is a legacy shape rather than a case.
+ * The key a task's score is written under, or null when it has no single one: a changes task has a
+ * key per pair, and a song or timed block isn't measured. A drill without chords of its own is
+ * refused, because guessing its pool could file numbers against shapes that were never played.
  */
 export function sessionKeyForTask(task: Task): string | null {
   const drill = task.drill;
@@ -528,18 +451,10 @@ export function sessionKeyForTask(task: Task): string | null {
 }
 
 /**
- * What each task id used to mean, captured while the tasks are still here.
- *
- * This is the whole migration. The routines as they stand are the only thing
- * that can still connect a task id to the drill whose numbers were filed under
- * it, and that connection is gone the moment the task is renamed away, rebuilt
- * or regenerated. So it is snapshotted the first time this build sees the
- * routines, and after that it is append-only: an entry is never overwritten,
- * because a task whose chords were edited afterwards was not the task the old
- * numbers were played on.
- *
- * Returns `existing` unchanged when there is nothing new, so a caller can tell
- * a real capture from a no-op by identity and skip the write.
+ * Records what each task id meant while its task still exists, since old results are filed under
+ * task ids. Entries are only added, never overwritten: a task edited later is not the one the old
+ * numbers came from. Returns `existing` itself when there is nothing new, so the caller can skip
+ * the write.
  */
 export function captureDrillKeyAliases(
   routines: readonly Routine[],

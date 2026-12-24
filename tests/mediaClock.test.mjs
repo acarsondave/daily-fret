@@ -1,14 +1,6 @@
-// The clock the chart is drawn against.
-//
-// The player's own getCurrentTime() moves in visible steps, so the chart
-// interpolates between polls and corrects itself against each new reading. Two
-// things have to hold for that to be safe: while the record is playing the
-// clock never runs backwards, and anything that is not ordinary playback (a
-// seek, an ad, a stall, a speed change) throws the projection away rather than
-// easing towards a number it can no longer reach.
-//
-// Both are checked here with a wall clock the test supplies, so nothing depends
-// on a real timer or a real video.
+// The clock the chart is drawn against. It must never run backwards while the record plays, and
+// must drop its projection on a seek, an ad, a stall or a speed change. The test supplies the wall
+// clock.
 
 import {
   MAX_CORRECTION_FRACTION,

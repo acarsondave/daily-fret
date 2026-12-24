@@ -3,33 +3,12 @@ import type { DailyLog } from '../types';
 import { MIN_BPM, MAX_BPM } from '../audio/metronome';
 import { baseKey, keyWindow, perMinute } from './drillWindow';
 
-// Tempo coaching. Turns a drill's own history into the tempo the click should
-// run at *today*, the way a teacher would: sit on what you have actually played,
-// nudge up when you're climbing, and ease off after a bad session or a long gap.
-//
-// What the click is allowed to ask for, exactly, because a prescription that
-// cannot be checked against a rule is just a number:
-//
-//   - Every branch but one prescribes at or below the best run in the window it
-//     reads. It never invents a pace out of an ambition.
-//   - Below 2.5 changes a minute the metronome itself cannot go slow enough, so
-//     the click runs faster than the target and the reason says so in as many
-//     words. That is the whole of the exception: it used to bite at five a
-//     minute, silently, with the sentence still printing the target.
-//   - The climbing branch is the exception and asks for up to five per cent more
-//     than the run just made, and only after a session that improved on the ones
-//     before it. A teacher nudges; refusing to ever ask for more than has already
-//     been done is a click that can only follow.
-//
-// This file used to claim speed was "never prescribed above what the player has
-// already shown", and it was not true: 28, 29, 30, 31 asks for 32. The claim was
-// wrong rather than the behaviour, so the claim is what changed. What did have to
-// change is easing: see the regress branch below, which used to ask for more than
-// the session it was easing from.
-//
-// The unit that connects a drill to a tempo is the chord change. A one-minute
-// changes drill scoring 30 is one change every two seconds; at four beats per
-// change that is a 120 BPM click. So: bpm = changesPerMinute * beatsPerChange.
+// Turns a drill's own history into today's click tempo: stay on what was played, go up a little
+// when climbing, ease off after a bad session or a long gap.
+//   - Every branch but climbing asks for no more than the best run in the window it reads.
+//   - Climbing asks for up to five per cent more than the last run, and only after a session that beat the ones before it.
+//   - Below 2.5 changes a minute the metronome can't go slow enough, so the click runs faster than the target and the reason says so.
+// bpm = changesPerMinute * beatsPerChange, so 30 changes at four beats each is 120 BPM.
 
 export type TempoTrend = 'new' | 'first' | 'progress' | 'steady' | 'regress' | 'rust';
 
@@ -63,18 +42,10 @@ export const DEFAULT_PRACTICE_BPM = 80;
 // changes how many beats a chord is held for instead of leaving the band.
 const CLICK_MIN = 60;
 const CLICK_MAX = 132;
-// Longest hold first: given a choice, more beats per change means more time to
-// place the shape cleanly, which is what a beginner actually needs.
-//
-// Sixteen is the exception and sits last, so it is only ever taken when nothing
-// shorter reaches the band at all. It exists because the band and the click's
-// own floor between them used to make five changes a minute the slowest thing
-// the app could say: forty BPM held for eight beats. Every target under five was
-// then prescribed as five, which a first run of three or four changes on a hard
-// shape reaches immediately, and which is the one thing this file promises never
-// to do. Last rather than first because at an equal fit a four-bar hold buys the
-// player no more time to place the shape — the seconds per change are the same
-// either way — and costs twice the ticking.
+// Longest hold first, because more beats per change give more time to place the shape. Sixteen is
+// last, used only when nothing shorter reaches the band: forty BPM over eight beats is five
+// changes a minute, and slower targets need it. At an equal fit it gives no more time and ticks
+// twice as much.
 const BEAT_OPTIONS = [8, 4, 2, 16];
 
 // How recent history maps onto today's target.
@@ -179,17 +150,9 @@ export interface HistoryPoint {
 }
 
 /**
- * A drill's results in date order, as per-minute rates.
- *
- * `durationSec` is an assumption, not an instruction: it applies only to runs
- * whose key does not say what window they were counted over, which is every run
- * recorded before lib/drillWindow.ts existed. A run that does say is read by its
- * own window, because the drill's current length is not evidence about a session
- * played at a different one.
- *
- * Runs recorded at several lengths are one history, under the key that names the
- * drill. Two of them can share a date, which is a day the drill was genuinely
- * played twice at two lengths.
+ * A drill's results in date order, as per-minute rates. `durationSec` applies only to runs whose
+ * key doesn't say its window, from before lib/drillWindow.ts. Runs of several lengths are one
+ * history, and two can share a date.
  */
 export function drillSeries(
   dailyLogs: Record<string, DailyLog>,

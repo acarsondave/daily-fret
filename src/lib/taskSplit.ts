@@ -1,25 +1,9 @@
-// One task, one exercise.
-//
-// A task used to be able to bundle several pieces of work. A changes task over
-// three chords ran as three separate pairs, and a timed task could hold several
-// blocks, each a different strumming pattern. That made it impossible to
-// practise one set of changes on its own: the only way in was the whole task.
-//
-// So a task is now atomic, and this file is the one place that says what that
-// means and how an older, bundled task becomes several. It runs on every door a
-// task comes in through (the store's writes, the routine builder, a routine
-// arriving from the cloud), so nothing combined survives into a routine.
-//
-// Two things make the migration safe to run anywhere, any number of times:
-//
-//   - Part ids are derived, not random: `${task.id}:${from}>${to}` for a pair
-//     and `${task.id}:${block.id}` for a block. Two devices splitting the same
-//     routine agree on every id without talking to each other, and running the
-//     split twice is the split once.
-//   - The split is recorded as parent id -> part ids, append-only. A day that
-//     completed the combined task completed every part of it; that is read
-//     through this map rather than written back into old days, which stay
-//     exactly as they were recorded.
+// One task is one exercise. This splits older tasks that bundled several, and runs wherever a task
+// comes in: store writes, the routine builder and the cloud.
+// Part ids are derived (`${task.id}:${from}>${to}` for a pair, `${task.id}:${block.id}` for a
+// block), so two devices agree and splitting twice changes nothing. The split is recorded as
+// parent id to part ids, only added to. An old day that completed the whole task is read through
+// that map and stays as it was recorded.
 
 import type { DailyLog, Routine, Task, TaskRecord } from '../types';
 import { chordPairs, routineChords } from './pairs';

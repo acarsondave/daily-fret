@@ -23,17 +23,11 @@ const check = (label, ok, detail) => {
   console.log(`  ${ok ? 'ok  ' : 'FAIL'}  ${label}${detail ? ` - ${detail}` : ''}`);
 };
 
-// --- re-deriving Get Lucky's strum -----------------------------------------
-//
-// What the author wrote down from Marty Schwartz's lesson, symbol for symbol:
-//
+// Get Lucky's strum, worked out from a transcription of Marty Schwartz's lesson:
 //   DOWN - UP DOWN(slap) - - UP UP - UP DOWN UP DOWN UP
-//
-// Fourteen symbols, which is not a bar of anything. The question is not "how do
-// we make this sixteen" — it is "where can these fourteen possibly sit". The arm
-// answers it: it is a pendulum, on its way down through every even slot and up
-// through every odd one, so a stroke can only land on a slot facing the way it
-// is already going. Search every way of inserting rests and see what survives.
+// That is fourteen symbols for a sixteen-slot bar. The arm swings down on even slots and up on odd
+// ones, so a stroke fits only a slot facing its way. This tries every way of adding rests and sees
+// what is left.
 console.log('\nGet Lucky, read off the transcription rather than off the comment\n');
 
 const TRANSCRIBED = ['D', '-', 'U', 'X', '-', '-', 'U', 'U', '-', 'U', 'D', 'U', 'D', 'U'];

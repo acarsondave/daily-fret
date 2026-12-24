@@ -32,14 +32,9 @@ const sameRates = (a: number[], b: number[]): boolean =>
   a.length === b.length && a.every((rate, i) => rate === b[i]);
 
 /**
- * A smooth, always-current reading of the recording's playback position.
- *
- * The resync is driven off `phase` rather than off a timer: ads, buffering,
- * seeking and pausing all arrive as a state change from the player, and each of
- * them invalidates the projection outright. Re-running on the phase takes a
- * fresh reading at the exact moment the old one stopped being trustworthy,
- * which is what stops the chart running on through an ad break and coming back
- * thirty seconds ahead of the record.
+ * A smooth reading of the recording's playback position. It resyncs on `phase`, because ads,
+ * buffering, seeking and pausing all arrive as a state change and each makes the projection wrong.
+ * Otherwise the chart would run on through an ad.
  */
 export function usePlayerClock(player: YTPlayer | null, phase: PlaybackPhase): PlayerClock {
   // Created once and held in state rather than in a ref, so the object handed

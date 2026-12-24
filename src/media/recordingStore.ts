@@ -1,21 +1,6 @@
-// The index of what has been filmed, and the settings that govern filming.
-//
-// Deliberately its own store with its own localStorage key, and deliberately
-// NOT part of the practice store in src/store.
-//
-// The practice store is uploaded to Firestore whole, and `syncFromRemote`
-// rebuilds an account field by field from a whitelist. An index of files that
-// exist only in this machine's Origin Private File System has no business
-// travelling to another device: on the phone, every entry would name a clip
-// that is not there, offer to play it, and fail. And anything not in that
-// whitelist is dropped on the first sync, so the index would quietly empty
-// itself the first time the author signed in.
-//
-// The recordings are local by decision this pass. Their index is local for the
-// same reason, and the two stay consistent because they are the same fact.
-//
-// What lives here is small: one row per clip, no bytes. A hundred clips is
-// well under 40 kB of JSON.
+// The index of what has been filmed and the settings for filming, in a localStorage key of its
+// own. It is not in the practice store, because that is uploaded to Firestore and the files exist
+// only on this device. One small row per clip, no video data.
 
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
@@ -152,14 +137,9 @@ export function surveyOrphans(): Promise<OrphanReport> {
 }
 
 /**
- * Delete those files.
- *
- * Deliberately only ever run because someone asked for it. The recorder writes
- * a clip's file long before it writes the clip's row, so a recording in progress
- * is indistinguishable from an orphan by anything the disk can tell us; the
- * in-flight registry and the grace period in findOrphans() both guard that, and
- * requiring a deliberate press is the third guard. Reclaiming footage is not
- * worth one chance in a thousand of eating the session someone just played.
+ * Deletes those files, only when someone asks. A recording in progress looks like an orphan on
+ * disk, since its row is written last. The in-flight registry and the grace period in
+ * findOrphans() guard against that, and the button press is the third guard.
  */
 export async function reclaimOrphans(): Promise<{ files: number; bytes: number }> {
   const report = await surveyOrphans();

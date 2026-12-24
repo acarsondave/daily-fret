@@ -1,16 +1,7 @@
-// Loading the tuner is its own small piece of product, so it has its own file.
-//
-// It used to be `lazy()` behind a bare `<Suspense fallback={<Loader label="Listening…" />}>`,
-// which failed in two ways at once. A chunk that never arrived left that overlay
-// up forever with no close button, saying the app was listening while it was in
-// fact fetching JavaScript; and a chunk that failed outright threw past the
-// Suspense into the app-level ErrorBoundary, replacing the user's whole screen
-// with "Something broke" because a tuner did not download. Both are reproducible
-// by stalling or refusing the chunk (tests/browser/tuner.mjs).
-//
-// Suspense cannot express either recovery: it has no timeout and no retry. So
-// the import is driven here, where waiting is bounded, failure is named, and
-// there is always a way out.
+// Loads the tuner on demand. Suspense has no timeout and no retry, so a stalled chunk would leave
+// its fallback up forever and a failed one would replace the whole app with the error screen. Here
+// the wait is bounded, the failure is named and there is always a way out
+// (tests/browser/tuner.mjs).
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';

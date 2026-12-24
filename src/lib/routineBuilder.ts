@@ -1,35 +1,8 @@
-// Turn "I am on Grade 1 module 4, and I can already play A, D and E" into a
-// routine worth doing tomorrow morning.
-//
-// Two rules run this file.
-//
-// The first is the one the whole product rests on: practise what is nearly there
-// and what is new, not everything ever learned. A generated routine that lists
-// all nine chords and all thirty-six pairs is technically complete and nobody
-// will ever run it.
-//
-// The second arrived with the full curriculum database. The skill taxonomy in
-// src/data/skills.ts covers Grade 1 and one lesson past it, so every Grade 2 and
-// Grade 3 module maps to no drill at all. The builder used to produce a routine
-// anyway, name it after the module and describe it as "built for" that module,
-// which was a coverage claim the app cannot back: for a Grade 3 learner it
-// emitted two timed tasks and nothing measured. Every build now records which
-// ground it stood on and says so in the routine's own description, because the
-// screen that shows the routine has to be able to repeat it.
-//
-// The third is `isPracticeSkill` below. A curriculum lesson is not a practice
-// task, and treating the two as the same thing put "How To Hold Your Guitar" on
-// a daily list next to a chord drill. See the note on that function.
-//
-// The fourth is that a task must name the thing it is actually going to do. Two
-// blocks broke that rule for a long time and both were fixed together, because
-// they were the same mistake wearing different clothes. "Anchor changes" claimed
-// a technique on any three shapes the learner had, including rings with no
-// shared finger anywhere in them; it now checks (lib/anchors.ts) and does not
-// exist when there is nothing to anchor. "Play a song" was a five minute timer
-// described as "anything you can get through with the chords you have", written
-// by an app that holds a chart for every song it ships and knows exactly which
-// of them those chords open (lib/songCatalog.ts). It now names one and runs it.
+// Turns "Grade 1 module 4, and I can play A, D and E" into a routine for tomorrow.
+//   - Practise what is new or nearly there, not everything learned.
+//   - Say what the routine is based on. Skills cover Grade 1 and one lesson past it, so later modules map to no drill, and the routine's description must not claim otherwise.
+//   - A lesson is not a practice task (see `isPracticeSkill`).
+//   - A task names what it really does: anchor changes need a shared finger (lib/anchors.ts), and the song block picks a real chart (lib/songCatalog.ts).
 
 import type { Routine, Task } from '../types';
 import { ALL_SKILLS, type Skill } from '../data/skills';
@@ -51,14 +24,9 @@ const CHORD_PERFECT_SECONDS = 90;
 const CHANGES_SECONDS = 60;
 const ROTATION_SECONDS = 60;
 /**
- * Three minutes, not the drill's own minute.
- *
- * The measurement only needs a minute, but the practice does not stop being
- * worth doing at the end of it, and the block this replaced was a four minute
- * timer. Cutting a beginner's daily rhythm work to sixty seconds because that
- * is how long the analysis takes would be the measurement deciding the
- * practice, which is backwards. The score is a rate, so a longer run still
- * compares with a shorter one.
+ * Three minutes, though the measurement only needs one: a beginner's rhythm practice shouldn't
+ * stop because the analysis is done. The score is a rate, so runs of different lengths still
+ * compare.
  */
 const RHYTHM_SECONDS = 180;
 /** The note finder joins the routine once the course has named the notes, and stays. */
@@ -147,25 +115,9 @@ export function skillsInModule(track: string, module: number): Skill[] {
 const PRACTICE_FAMILIES = new Set(['chords', 'changes', 'rhythm', 'technique', 'riffs', 'songs']);
 
 /**
- * Whether a curriculum skill can be a task in a daily routine.
- *
- * A lesson is not a practice task, and this file used to treat them as the same
- * thing. Every task in this app is now something you start and do inside it: a
- * drill the microphone counts, or a block a timer runs to zero. That makes the
- * wrong kind of lesson absurd rather than merely useless, because the app ends
- * up offering to run a five minute timer on "How To Hold Your Guitar".
- *
- * Two filters, both read off the taxonomy rather than off a list of titles:
- *
- * - `measure.kind === 'known'` is the taxonomy's own word for knowledge rather
- *   than motor skill: reading chord boxes, what makes a chord minor, what a capo
- *   does. You learn each of them once. There is nothing to repeat tomorrow.
- * - the `setup`, `theory` and `ear` families are about the instrument, or about
- *   knowing things, rather than about playing. Tuning is the sharp case. It is
- *   `measured`, it has a real drill behind it, and it is still not practice: it
- *   happens before practice, it has its own surface in this app, and a routine
- *   that opens with "tune up, two minutes" every single day is a routine people
- *   stop opening.
+ * Whether a skill can be a task in a daily routine. Two kinds can't:
+ *   - `measure.kind === 'known'` is knowledge, such as reading chord boxes: learned once, nothing to repeat
+ *   - the `setup`, `theory` and `ear` families are about the instrument, not playing. Tuning is measured, but it happens before practice and has its own screen.
  */
 const isPracticeSkill = (skill: Skill): boolean =>
   skill.measure.kind !== 'known' && PRACTICE_FAMILIES.has(skill.family);
@@ -220,18 +172,9 @@ export interface DerivedModule {
 }
 
 /**
- * The module a chord vocabulary puts someone in.
- *
- * This is the inverse of `chordsTaughtBy`, and it exists because the app used to
- * ask. Onboarding put a course picker and a module picker in front of a beginner
- * to produce a guess it then asked them to confirm, when the answer was already
- * derivable: a module is the point in the course by which everything they can
- * play has been taught, so the module that most recently introduced one of their
- * shapes is where they are standing.
- *
- * With no chords at all the answer is the start of the course, which is a fact
- * about the course rather than a guess about the player, and the routine built
- * from it says as much in its own description.
+ * The module a chord vocabulary puts someone in: the one that most recently introduced a shape
+ * they know. This is the inverse of `chordsTaughtBy`, and it spares onboarding a question. With no
+ * chords, it is the start of the course.
  */
 export function moduleForChords(chords: string[]): DerivedModule | null {
   const held = new Set(chords);
@@ -257,16 +200,9 @@ export function moduleForChords(chords: string[]): DerivedModule | null {
 }
 
 /**
- * The pairs worth drilling: every new chord against the chords already under the
- * hand, plus the new ones against each other.
- *
- * Deliberately not every combination. A learner who knows five chords and meets
- * a sixth has fifteen possible pairs; five of them involve the new shape and are
- * where all the difficulty is, and the other ten are revision they do not need.
- *
- * With no new shape this is consolidation, and the pairs come back newest first.
- * They used to come back in vocabulary order, which put D against A at the top
- * for every learner in the course and drilled the two oldest shapes they had.
+ * The pairs worth drilling: each new chord against the known ones, and new ones against each
+ * other. The other pairs are revision. With no new shape the pairs come back newest first, or
+ * everyone would start on the two oldest shapes they have.
  */
 export function pairsToDrill(
   newChords: string[],
@@ -380,17 +316,9 @@ const task = (title: string, rest: Omit<Task, 'id' | 'title'>): Task => ({
 });
 
 /**
- * A routine for one module.
- *
- * Order is the sequence Coached mode plays, so it is the shape of the session:
- * warm up, the hardest new thing while the hand is fresh, then changes, then
- * something to enjoy.
- *
- * A routine can legitimately come back empty, and that is not a failure to paper
- * over. Someone who follows no course and has ticked no chords has told the app
- * nothing it can build on, and manufacturing a block so the screen looks full is
- * the same instinct that had this file emitting "Holding the guitar" as a five
- * minute daily task. The caller checks the task count and asks for a chord.
+ * A routine for one module, in the order Coached mode plays it: warm up, the hardest new thing
+ * while the hand is fresh, changes, then a song. It can come back empty, for someone with no
+ * course and no chords. The caller checks the task count and asks for a chord.
  */
 export function buildRoutine(input: BuildInput): Routine {
   const basis = routineBasis(input);
@@ -445,19 +373,12 @@ function anchorRing(vocabulary: string[]): { ring: string[]; anchors: Anchor[] }
 }
 
 /**
- * The chart that closes the session, or null when the vocabulary opens none.
- *
- * Ranked, in this order, and every term earns its place:
- *
- * - a chart using a shape the module has just introduced, because putting
- *   today's work into music is the whole reason the block is last;
- * - one the catalogue already has a recording for, because a first session that
- *   ends by asking a stranger to go and find a YouTube link ends badly;
- * - the lowest capo, because a beginner three days in may not own one;
- * - the most chords, because everything left is playable by definition and the
- *   richer chart exercises more of what the player has;
- * - then catalogue order, so the answer is deterministic and the order chords
- *   were ticked in cannot change it.
+ * The chart that closes the session, or null when the vocabulary opens none. Ranked by:
+ *   1. uses a shape the module just introduced
+ *   2. already has a recording, so a first session doesn't end with a search for a link
+ *   3. lowest capo, because a beginner may not own one
+ *   4. most chords, to use more of what the player has
+ *   5. catalogue order, so the answer never depends on the order chords were ticked in
  */
 function pickSong(vocabulary: string[], newChords: string[]): Song | null {
   const playable = songsPlayableWith(SONGS, vocabulary);
@@ -532,20 +453,9 @@ function buildPlayingTasks(basis: RoutineBasis, module: number | null): Task[] {
     );
   }
 
-  // Rhythm. One block, and where there is a choice it is the one the microphone
-  // counts. This used to take whichever rhythm skill the module mapped first,
-  // which in module 3 is up strums, a skill nothing in the signal measures; the
-  // player got a four minute clock with a disclaimer under it while the pattern
-  // drill the same module teaches sat unreachable. The timer is still the honest
-  // answer where a module's rhythm work has no measure at all, and it says which
-  // of the two it is.
-  //
-  // Where a module maps two measured rhythm skills, the later one wins. The
-  // rhythm family is authored in teaching order in src/data/skills.ts and its
-  // own `requires` chain says so (patterns requires up strums requires on the
-  // beat), so the last one a module reaches is the newest work in it. Module 4
-  // teaches both the metronome and a written pattern, and the pattern is what
-  // that module is asking the hand to learn.
+  // One rhythm block, measured where the module has a measured rhythm skill and timed otherwise.
+  // When there are two measured ones the later wins: src/data/skills.ts lists the family in
+  // teaching order, so the last is the module's newest work.
   const rhythms = skills.filter(isPracticeSkill).filter((s) => s.family === 'rhythm');
   const rhythm = rhythms.findLast((s) => measuringDrill(s) !== null) ?? rhythms[0];
   if (rhythm) {

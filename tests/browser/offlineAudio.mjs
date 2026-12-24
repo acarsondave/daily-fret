@@ -1,19 +1,9 @@
-// "Everything works offline", proven with the network really gone.
-//
-// tests/browser/offline.mjs proves the shell opens. This one proves the rest of
-// the claim: the whole coach voice pack, the metronome, the lazy-loaded drills
-// and the tuner, the song strum and the sound effects all work in a cold tab
-// with no connection, after ONE online visit.
-//
-// How it stays honest:
-//   - the service worker's precache is read back and compared with every file
-//     the build emitted (dist/), so an asset that is not offline fails by name;
-//   - the connection is cut with context.setOffline(true) and a brand-new tab is
-//     opened, so nothing is served from the page that was loaded online;
-//   - audio is observed where it is made (HTMLMediaElement.play, scheduled
-//     AudioBufferSourceNode.start), not inferred from the UI;
-//   - waits are on state (caches, events), never on a guessed sleep.
-//
+// Everything works offline after one online visit: the coach's voice, the metronome, the
+// lazy-loaded drills and the tuner, the song strum and the sound effects.
+// tests/browser/offline.mjs covers the shell.
+//   - every file in dist/ must be in the service worker's cache
+//   - the connection is cut and a new tab opened, so nothing comes from the page loaded online
+//   - audio is observed where it is made (HTMLMediaElement.play, AudioBufferSourceNode.start)
 //   npm run build && npx vite preview --port 4173 --strictPort
 //   PREVIEW_URL=http://localhost:4173/ node tests/browser/offlineAudio.mjs
 

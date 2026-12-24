@@ -1,15 +1,6 @@
-// Time signatures, and where their weight falls.
-//
-// The click used to know one shape of bar: four beats, the first one a bell.
-// Module 6 is where the course leaves four. 6/8 is counted in six eighth-note
-// beats with the weight on one and a lighter weight on four, and that second
-// weight is the whole of what makes it feel like 6/8 rather than two bars of
-// 3/4 or a fast bar of six. A beginner cannot hear "compound time" from a
-// description, so the click has to play it.
-//
-// Pure on purpose. The metronome engine, the panel, the tempo plan and both
-// strumming drills read the same answer from here, which is the only way they
-// can agree about where a bar starts.
+// Time signatures and where their weight falls. 6/8 is six eighth-note beats, heavy on one and
+// lighter on four. The metronome, the tempo plan and both strumming drills all read it from here,
+// so they agree on where a bar starts.
 
 import type { BeatAccent } from './metronome';
 

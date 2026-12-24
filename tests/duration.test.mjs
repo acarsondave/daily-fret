@@ -1,15 +1,6 @@
-// What a written duration means.
-//
-// parseDuration is the only thing standing between a legacy free-form label and
-// the clock a timed block actually runs for, and it had no test. Its own doc
-// comment named "90s" as a supported spelling while the regex behind it could
-// not match one: \b never falls between a digit and the letter written against
-// it, so "90s" and "30 seconds" both fell through to the minutes branch and hit
-// the half-hour ceiling. A ninety-second warm-up became a thirty-minute block,
-// and in Coached mode that is a session that never reaches its next drill.
-//
-// So this states the whole contract, spelling by spelling, including the ones
-// that must NOT be read as seconds.
+// What a written duration means, spelling by spelling, including ones that must not be read as
+// seconds. A wrong reading is costly: "90s" taken as minutes turns a warm-up into a half-hour
+// block.
 
 import { parseDuration, taskMinutes, formatDuration } from '../src/lib/coached.ts';
 

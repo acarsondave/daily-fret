@@ -1,13 +1,7 @@
-// One AudioContext for everything the app plays back: the metronome click and
-// the SFX cues. Two reasons it is shared rather than one per feature:
-//
-//  1. Browsers only release audio inside a user gesture, and each context has to
-//     be released on its own. One context means one unlock to get right.
-//  2. iOS treats every context as a live audio route; fewer of them means fewer
-//     interruptions and less to recover from.
-//
-// The microphone deliberately keeps its own context — mixing capture into the
-// playback graph makes teardown much harder to reason about.
+// One AudioContext for everything the app plays: the metronome click and the sound effects.
+// Browsers unlock each context separately inside a user gesture, and iOS treats each one as a live
+// audio route, so one is simpler to unlock and recover. The microphone has its own context,
+// because capture inside the playback graph makes teardown much harder.
 
 const UNLOCK_EVENTS = ['pointerdown', 'touchend', 'keydown'] as const;
 const RETRY_MS = 1000;
@@ -163,16 +157,9 @@ export function requestOutputAudio(): void {
   resumeOutputAudio();
 }
 
-// One second-by-second look at whether the app can still be heard, running for
-// as long as anything wants to be. Two jobs, and the second is the one that was
-// missing: it asks for a suspended context back, and it *notices* a context that
-// stopped being audible with nothing fired to say so.
-//
-// It used to stop the moment audio came back, which made every recovery here
-// depend on a statechange arriving. Chrome does not fire one when a camera takes
-// the route, and since the app started filming every session on a chosen day
-// that stopped being rare. `wanted` is the honest bound: it is false the moment
-// the metronome stops, and a state read once a second costs nothing.
+// Checks once a second whether the app can still be heard, for as long as something wants to be
+// (`wanted`). It asks for a suspended context back, and it notices one that went silent without an
+// event: Chrome fires no statechange when a camera takes the audio route.
 function startRetries(): void {
   if (retryTimer) return;
   lastReady = isOutputAudioReady();

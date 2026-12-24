@@ -1,27 +1,7 @@
-// What a coached session is allowed to say it heard, and what tempo it asks for.
-//
-// Two defects, both in the same file, both of the same kind: a number reported
-// confidently about something other than what its label claims.
-//
-//   1. The summary carried the previous drill's figure into a drill that
-//      produced nothing. `lastValueRef` held the last measured value for the
-//      whole session, and every measured segment reads it to build its own
-//      summary row. A segment that never calls onResult still advances, which
-//      is exactly what happens when the microphone goes away mid-session and
-//      the player takes the drill's own offer to run it on a timer. The row
-//      then showed a pair the app had not heard a note of, with a real number
-//      beside it and a tick.
-//
-//   2. Chord Perfect's prescribed click was read against the length the task
-//      asked for rather than the length the block runs. Every shape gets a
-//      twenty-second floor, so a ninety-second task over five shapes runs a
-//      hundred seconds; dividing the score by ninety made the player look
-//      eleven per cent faster than they were and the click asked for a pace
-//      they had never reached.
-//
-// Both are asserted through the running app, because both live in the wiring
-// rather than in a pure function: the unit suites can only hold the helpers.
-//
+// What a coached session says it heard, and the tempo it asks for. Both checks run in the app,
+// because both are about wiring:
+//   1. a drill that measured nothing must not show the previous drill's number
+//   2. Chord Perfect's click is based on how long the block really runs: every shape gets at least 20 seconds, so 90 seconds over five shapes is 100
 //   PREVIEW_URL=http://localhost:4181/ node tests/browser/coached.mjs
 
 import { chromium } from 'playwright';
@@ -240,20 +220,9 @@ console.log('\nChord Perfect asks for a pace the player has actually reached\n')
   await browser.close();
 }
 
-// --- 3. a run the microphone could not hear never reaches the record --------
-//
-// The meter classifies the input as weak or unreadable all the way through every
-// drill, and the classification was thrown away when the run ended. So a run of
-// eleven changes through a failing microphone was written to the history exactly
-// like a run of eleven played badly, and it then reset the readiness streak and
-// pulled the next tempo prescription down. Three such runs are in the author's
-// July history.
-//
-// Asserted here rather than only in tests/unheardRun.test.mjs because the unit
-// suite can only hold the judgement. What it cannot say is whether the app
-// actually withholds the write, and the write is the whole defect: a version
-// that draws the results screen correctly and files the number anyway would pass
-// every unit test in the repository.
+// 3. A run the microphone could not hear is never written to the record. tests/unheardRun.test.mjs
+// checks the judgement; this checks that the app really withholds the write, because a stored
+// partial count would reset the readiness streak and lower the next tempo.
 
 /** Today's log, as the app has actually written it. */
 const todayLog = (page) =>

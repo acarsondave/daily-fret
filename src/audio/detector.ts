@@ -38,16 +38,11 @@ const SALIENCE_ADAPT_FRACTION = 0.92;
 // Reject ambiguous frames more firmly: a ringing/decaying chord drifting toward
 // the other target otherwise registers phantom transitions (false counts).
 const RESTRICTED_MARGIN_MIN = 0.12;
-// ...but ambiguity that never changes its mind is not ambiguity. The gate above
-// exists to throw away the chroma of a hand in flight between two shapes, and a
-// hand in flight drifts: its best guess wanders from frame to frame and is gone
-// inside ~150ms. A hand holding a chord the templates cannot cleanly separate
-// sits perfectly still and names the same chord for as long as you let it ring.
-// Without this exit, three-chord sets deadlock: a diagnostics export (2026-08-10)
-// has a D held through 32 consecutive frames at a median margin of 0.046, and
-// the anchor rotation reported nothing at all for 4.8 seconds while the player
-// was playing. Two-chord drills are untouched by this — in the same export their
-// ambiguous runs are one frame long.
+// A hand moving between shapes drifts: its best guess changes from frame to frame and is gone in
+// about 150 ms. A held chord that the templates can't separate keeps naming the same one, so after
+// this many frames it is accepted. Without this, drills on three chords can deadlock: one
+// recording has a D held for 32 frames at a median margin of 0.046 with nothing reported for 4.8
+// seconds.
 const AMBIGUOUS_PERSIST_FRAMES = 8;
 // A count must be backed by a strum that is clearly louder than the ambient
 // noise floor. This is the main guard against "it counted when I wasn't
@@ -56,18 +51,10 @@ const AMBIGUOUS_PERSIST_FRAMES = 8;
 // (lower) or silence still counts (raise).
 export const STRUM_RMS_RATIO = 3;
 export const MIN_STRUM_RMS = 0.02;
-// Loudness alone does not separate a strum from the chord it is still ringing
-// out. Spectral flux spikes again part-way through a decay (its baseline is
-// still recovering from the silence before the strum) and again while a hand
-// comes off the strings, and each of those spikes used to reset the analysis
-// window onto whatever happened to be sounding — which, on a lift, is the open
-// strings. That is where the phantom chords came from.
-//
-// So an onset only becomes a strum if the level RISES across it: the loudest
-// frame in the few frames after it must beat the loudest frame in the window
-// before it. Measured this way a decay scores below 1 (it is quieter than it
-// just was) whether or not it is loud, while a fresh strum lands near 1.6 even
-// when it is played on top of a chord that has not finished ringing.
+// An onset counts as a strum only if the level rises across it: the loudest of the few frames
+// after must beat the loudest in the window before. Spectral flux also spikes during a decay and
+// when a hand leaves the strings, and those are not strums. A decay scores below 1; a fresh strum
+// lands near 1.6, even over a chord that is still ringing.
 const STRUM_ATTACK_RISE = 1.2;
 // The reference is the loudest frame in the ~140ms before the attack started,
 // skipping the two frames the attack is already bleeding into. Max, not min: a
@@ -130,39 +117,23 @@ export interface LevelEvent {
   chord: string | null;
   margin: number;
   /**
-   * A strum landed at or just before this frame.
-   *
-   * Latched rather than instantaneous: the frame carrying the attack resets the
-   * chromagram and therefore produces no chroma, so reporting the strum only on
-   * that frame would report it to nobody. It is carried to the first frame a
-   * listener actually receives, which is the first frame that can describe what
-   * was struck. Anything counting player actions must key off this, because a
-   * chord alone cannot tell a fresh placement from the one still ringing.
+   * A strum landed at or just before this frame. It is latched: the attack frame resets the
+   * chromagram and carries no chroma, so the flag moves to the first frame a listener receives.
+   * Count player actions by this, because a chord alone can't tell a new placement from one still
+   * ringing.
    */
   strum: boolean;
   /**
-   * How loud the strum being reported on this frame actually hit, or 0 on frames
-   * that carry no strum.
-   *
-   * Carried alongside the flag because a strum's level is the only thing that
-   * says whether the chord arriving after it belongs to it. A hand muting the
-   * strings is a huge transient with nothing behind it: the frames that follow
-   * are the dying tail of whatever was already ringing, and without the attack
-   * level to measure them against there is no way to tell that tail from the
-   * sound of a shape genuinely placed and struck.
+   * How loud the strum reported on this frame hit, or 0 on frames without one. The level is what
+   * tells a placed chord from a hand muting the strings, which is a loud transient followed only
+   * by the dying tail of the last chord.
    */
   strumRms: number;
   /**
-   * How far the strum rose above the level it landed on: its attack over the
-   * loudest frame in the ~140ms before it. 0 on frames carrying no strum.
-   *
-   * The detector arms anything above STRUM_ATTACK_RISE, deliberately low so soft
-   * playing still registers. A guitar's sustain is not smooth — strings beat
-   * against each other — so a swell inside a chord that never went away can just
-   * clear that bar, and a drill counting placements would count it twice. The
-   * ratio is reported rather than acted on here, so a drill that needs a
-   * stronger claim than "something got louder" can ask for one without raising
-   * the bar for every drill that does not.
+   * How far the strum rose above the loudest frame in the ~140 ms before it, or 0 on frames
+   * without one. STRUM_ATTACK_RISE is low so that soft playing registers, and a swell inside a
+   * ringing chord can just clear it. A drill that needs a stronger claim can ask for a higher
+   * ratio here.
    */
   strumRise: number;
   /**

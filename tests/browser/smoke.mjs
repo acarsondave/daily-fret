@@ -1,12 +1,4 @@
-// The paths a person actually walks, driven in a real browser.
-//
-// This lives in the repo rather than in a scratch directory. The browser suites
-// used to sit in a temp folder, which meant they evaporated between sessions and
-// the visual gate had to be rebuilt from memory each time — and the visual gate
-// is the one that has caught most of the real defects here (a whole Progress tab
-// off-screen on a phone, a primary button rendering as bare text, a half-written
-// song discarded on Escape). A check that does not survive is not a check.
-//
+// The main paths through the app, driven in a real browser.
 //   npm run build && npx vite preview --port 4173
 //   node tests/browser/smoke.mjs [outputDir]
 

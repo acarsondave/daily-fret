@@ -2,21 +2,12 @@
 // Moved out of pitch.ts unchanged so the two cannot drift apart.
 
 /**
- * Two strings an octave or two apart, ringing together, are one periodic signal.
- *
- * A guitar's two E strings are exactly 4:1. Sound them both and the waveform
- * repeats at the low E's period, so YIN reports the low E at full confidence and
- * is not wrong: that is genuinely the period. It is the musical question it
- * cannot answer, because "low E alone" and "low E plus high E" have the same
- * fundamental. The same trap exists at 3:1 (low E and B, within two cents) and
- * at 2:1 (the two Ds of drop D and open G).
- *
- * What separates them is where the energy sits. A second note at m times the
- * fundamental lifts only the partials that are multiples of m, and leaves the
- * rest of the series alone, so measuring one group against the other finds it.
- * The partials are weighed from the second up: a wound low string can present
- * almost no fundamental at all, and using it as a reference would make every
- * low E look like two notes.
+ * Two strings an octave or two apart, ringing together, are one periodic signal. A guitar's two E
+ * strings are exactly 4:1, so YIN reports the low E with full confidence. The same happens at 3:1
+ * (low E and B) and 2:1 (the two Ds of drop D and open G).
+ * A second note at m times the fundamental lifts only the partials that are multiples of m, so
+ * comparing those with the rest finds it. Partials are weighed from the second up, because a wound
+ * low string can have almost no fundamental.
  */
 const PARTIAL_FIRST = 2;
 const PARTIAL_LAST = 8;

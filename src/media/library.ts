@@ -1,18 +1,6 @@
-// Turning a flat list of clips into something a person can look through.
-//
-// The index is stored newest-first and that is the right order, but a flat list
-// of eighty files is not a library. Two shapes come out of here, and they are
-// deliberately kept apart rather than merged into one feed:
-//
-//  - Technique checks, grouped into the sitting that produced them. Three angles
-//    filmed one after another are one act of looking at your own hands, and the
-//    whole value of them is comparing one sitting against another months later.
-//  - Practice sessions, grouped by day and then by the session inside the day,
-//    because "what did I do on Tuesday" is the question the history tab already
-//    answers in exactly that shape.
-//
-// Nothing here reads storage or React. It takes rows and returns rows, which is
-// what lets the grouping be tested without a browser or a camera.
+// Groups the flat list of clips two ways, kept apart: technique checks by the sitting that made
+// them, to compare one with another months later, and practice sessions by day and then session.
+// It takes rows and returns rows, so it can be tested without a camera.
 
 import type { Recording, RecordingEnd, TechniqueView } from './types';
 

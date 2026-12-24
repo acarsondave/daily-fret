@@ -1,18 +1,8 @@
 import type { TechniqueView } from '../../media/types';
 
 /**
- * Where to put the camera, drawn rather than described.
- *
- * "Film your fretting hand" is the instruction everyone has already failed to
- * follow: the phone goes on the music stand, straight on, and the fretting hand
- * spends the whole clip hidden behind the player's own wrist. Three sentences
- * of prose do not fix that, because the thing being described is a position in
- * a room and prose is the wrong medium for a position in a room.
- *
- * So each angle gets a diagram of the shot it is asking for, laid over the live
- * picture at the same aspect ratio, and the player matches one to the other.
- * The marks are drawn on the app's own grid at the app's own weight; the guide
- * is part of the interface, not an illustration dropped into it.
+ * A drawing of the shot each angle asks for, laid over the live picture at the same aspect ratio.
+ * The usual spot, straight on from the music stand, hides the fretting hand behind the wrist.
  */
 
 interface Props {

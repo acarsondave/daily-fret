@@ -1,51 +1,12 @@
-// The note circle and a string, drawn as one object.
-//
-// THESIS. B1-504 makes six claims: twelve notes in a loop, one step is a
-// semitone, one fret is a semitone, two semitones are a tone, a lap is an
-// octave, and a sharp and the flat above it are one note with two names. Five
-// of those are relationships between two things, and a relationship written in
-// a sentence has to be believed, while a relationship drawn as two figures that
-// move together is just watched. So there is no explanatory copy on this
-// surface at all. The circle and the string are the same twelve steps in two
-// shapes, they share one selection, and every claim above is something the
-// player makes happen rather than something they read.
-//
-// STORY. Tap a note. The tap sets the far end of the interval and the near end
-// takes up where you were, so tapping walks you round the loop and the arc
-// between the two picks is Justin's own exercise, drawn: pick two notes, count
-// the semitones. The count is drawn three ways at once — the arc is cut into
-// one segment per semitone so it can be counted, the string shows the same
-// number of frets, and the pips in the middle pair off, which is what a tone
-// is. Tap the note you are already on and the walk goes all the way round: a
-// full ring, twelve frets, the same letter at both ends of the string, and the
-// only place the word octave appears.
-//
-// WHAT IS NOT HERE, AND WHAT NOW IS. This file used to say: no score, no
-// percentage, no verdict, because src/data/skills.ts filed note names as
-// knowledge and the app does not grade things it has not measured. The first
-// half of that still stands and always will. What changed is the second: the
-// note finder measures it now, by calling a note and hearing it played
-// (src/lib/noteFinder.ts), so there is something true to draw.
-//
-// What is drawn is wear, not a verdict. The inner band on the ring is the whole
-// neck folded by note: one tick per place that note lives below the twelfth
-// fret, each tick standing for itself, so a glance says how much of C is
-// actually under the hand rather than giving C a mark out of ten. The board
-// carries the same fact where a fret is a place rather than a note, for the
-// twelve-fret window it happens to be showing — this string is an interval
-// ruler and not a map, and the ruler is honest about what it has room for. The
-// map of the whole instrument belongs to the drill that filled it in. There is still no score, no percentage and no
-// grade, and a position nothing has ever been asked about is drawn as nothing at
-// all, because an unasked fret is not a failure. On a neck nobody has drilled
-// this whole layer is invisible and the surface is exactly what it was: a thing
-// to play with.
-//
-// THE STRING. Standard tuning, and it says so by naming its six open strings.
-// The window always runs from the anchor's own fret to twelve frets above it,
-// which is why the octave is drawn at the right-hand end whatever note is
-// picked, rather than only when the anchor happens to be the open string.
-// Frets are spaced evenly, which no real neck is: what is being counted here is
-// the interval, and an interval is the one thing a real neck draws unevenly.
+// The note circle and a string (JustinGuitar B1-504), drawn as one object: the same twelve steps
+// in two shapes, sharing one selection. Tapping a note sets the far end of the interval, and the
+// near end becomes the note you were on. The semitones between are counted on the arc, on the
+// frets and in the pips. Tapping the current note again draws a full octave.
+// The inner band shows wear from the note finder (src/lib/noteFinder.ts): one tick per place the
+// note lives below the twelfth fret. It is not a score, and positions never asked about are not
+// drawn.
+// The string runs from the anchor's fret to twelve above it, so the octave is always at the right.
+// Frets are evenly spaced, unlike a real neck, because the interval is what is being counted.
 
 import {
   useCallback,
@@ -263,16 +224,9 @@ export function NoteCircle() {
   const reduceMotion = useReducedMotion();
   const noteMap = useNoteMap();
   const [stringPosition, setStringPosition] = useState(6);
-  // One piece of state, not two. The pair is a single fact — this surface is
-  // never in a condition with no interval in it — and holding it as one is also
-  // what lets `pick` be written as a function of the interval it is replacing
-  // rather than of whatever the last render closed over. The demonstration below
-  // is mounted once and would otherwise have carried a stale near end into its
-  // second tap.
-  //
-  // A to C. Three semitones, and the arc runs straight through the one place the
-  // alphabet has no room for a sharp, so the first thing the surface shows is
-  // the fact that costs beginners the most.
+  // One piece of state, because the pair is always both ends of an interval. It also lets `pick`
+  // be a function of the interval it replaces, so the demonstration, mounted once, never uses a
+  // stale near end. It starts on A to C: three semitones, across B to C where there is no sharp.
   const [{ from, to }, setInterval] = useState<{ from: PitchClass; to: PitchClass }>({
     from: 9,
     to: 0,
@@ -300,17 +254,8 @@ export function NoteCircle() {
     setInterval((current) => ({ from: current.to, to: next }));
   }, []);
 
-  // The one gesture on this surface nothing advertises, shown once by doing it.
-  //
-  // "Tap a note and the note you were on becomes where you came from" is the
-  // whole mechanic and there is no shape on screen that implies it, so the
-  // figure performs it: a ring closes on a note, the pick happens for real, and
-  // the walk steps out. Twice, on two different notes, so the second one is
-  // recognisably the same move rather than a one-off animation.
-  //
-  // It never runs again once it has been seen or once the player has tapped
-  // anything, because a demonstration that replays after the behaviour is
-  // learned has stopped demonstrating and become decoration.
+  // Shows the one gesture nothing on screen suggests, by doing it twice on two different notes. It
+  // never runs again once it has been seen or the player has tapped anything.
   const demo = useDemonstration(reduceMotion === true, pick);
 
   // One arrow press is one semitone, which is the surface's first claim made
@@ -355,17 +300,9 @@ export function NoteCircle() {
     fret: anchorFret + cell,
   }));
 
-  // The one authored moment: the walk steps out, one semitone at a time, on the
-  // ring and along the string at the same instant. That simultaneity is the
-  // whole argument that the two figures are one object.
-  //
-  // Reduced motion suppresses the entrance by refusing an initial state, not by
-  // giving the entrance a zero duration. `transition: { duration: 0 }` was the
-  // first attempt and it left every segment and every pip stranded at the
-  // initial opacity of nought: measured under prefers-reduced-motion, the arc,
-  // the frets and the count's pips were all invisible and stayed that way. The
-  // reading a reduced-motion player is owed is the finished drawing, arrived at
-  // without a transition, which is what `initial={false}` actually produces.
+  // The walk steps out one semitone at a time, on the ring and the string together. Reduced motion
+  // uses `initial={false}`, not a zero duration: with `duration: 0` every segment and pip stayed
+  // at its initial opacity of 0.
   const segmentDelay = (index: number) => index * 0.032;
   const glide = reduceMotion
     ? { duration: 0 }

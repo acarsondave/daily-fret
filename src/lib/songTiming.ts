@@ -1,29 +1,9 @@
-// Where every bar of a chart sits in the recording.
-//
-// The whole feature turns on one number being right: the video time of the bar
-// you are currently playing. Getting there from a single tempo and a single
-// offset does not work. A record is played by people, so its tempo wanders, and
-// the error compounds: half a percent over four minutes is more than a full bar
-// out by the last chorus, which is worse than showing no chart at all.
-//
-// So the source of truth is a per-section anchor (`SongSection.atSeconds`), and
-// bars are interpolated only between one anchor and the next. Error is then
-// bounded to the length of a section rather than to the length of the song, and
-// over fifteen or thirty seconds half a percent is about a tenth of a second,
-// which nobody can see.
-//
-// A second consequence of interpolating inside sections: each section's real
-// tempo is derived from its own span rather than declared, so a chorus that the
-// band pushed and a verse they sat back on both stay in time without anyone
-// having to notice they differ.
-//
-// Positions are carried in beats, not pixels and not seconds. The chart lays
-// bars out at a fixed width per beat, so the beat coordinate is what the view
-// translates by; and because a beat is a musical unit, a section played faster
-// scrolls faster, which is what "in time with the record" looks like.
-//
-// No React in here on purpose: this is the part that has to be right, and it is
-// tested against a fake clock rather than against a video.
+// Where every bar of a chart sits in the recording. A record's tempo wanders, and half a percent
+// over four minutes is more than a bar. So each section has its own anchor
+// (`SongSection.atSeconds`), and bars are interpolated only between anchors, which keeps the error
+// to about a tenth of a second.
+// Each section's tempo comes from its own span. Positions are in beats, because the chart has a
+// fixed width per beat. No React here, so it can be tested with a fake clock.
 
 import type { Song, SongStepDef } from '../data/songs';
 
