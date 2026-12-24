@@ -444,7 +444,7 @@ export function DailyPath({ onOpenAccount }: { onOpenAccount: () => void }) {
           }
           onOpenAccount={onOpenAccount}
           onAsking={setArpelyAsking}
-          onReturnFocus={() => routineTriggerRef.current?.focus()}
+          onReturnFocus={() => routineTriggerRef.current?.focus({ preventScroll: true })}
         />
       )}
       <nav className="path-rail path-rail-nav" aria-label="Ways into today's practice">
