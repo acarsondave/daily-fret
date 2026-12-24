@@ -110,16 +110,22 @@
   outline-offset: 2px;
 }
 
-/* The task list is its own scroller and runs under the card. This lets the last
-   row scroll clear of it, and keeps a row reached by keyboard out from under it. */
-.daily-path:has(.arpely) .task-list-scrollable {
-  padding-bottom: 200px;
-  scroll-padding-bottom: 200px;
+/* The page makes room, so everything on it can still be reached and pressed.
+   Stacked, the list ends above the card; with a right-hand column, that column
+   does too, because its last item is the button that starts the session. */
+.daily-path:has(.arpely) .task-container-wrapper {
+  padding-bottom: calc(var(--arpely-height, 0px) + var(--space-3));
 }
-@media (min-width: 900px) {
+.center-content:has(.arpely) { scroll-padding-bottom: 260px; }
+
+@media (min-width: 1200px) {
+  .daily-path:has(.arpely) .task-container-wrapper { padding-bottom: 0; }
+  .daily-path:has(.arpely) .path-rail-record {
+    padding-bottom: calc(var(--arpely-height, 0px) + var(--space-4));
+  }
   .daily-path:has(.arpely) .task-list-scrollable {
-    padding-bottom: 260px;
-    scroll-padding-bottom: 260px;
+    padding-bottom: var(--arpely-height, 0px);
+    scroll-padding-bottom: var(--arpely-height, 0px);
   }
 }
 
@@ -130,6 +136,29 @@
     bottom: calc(var(--space-6) + env(safe-area-inset-bottom));
     width: 400px;
   }
+}
+
+/* A phone on its side: low and wide, with the answers beside the words. */
+@media (max-height: 480px) and (min-width: 560px) {
+  .arpely {
+    left: calc(var(--space-3) + env(safe-area-inset-left));
+    right: calc(var(--space-3) + env(safe-area-inset-right));
+    bottom: calc(var(--space-2) + env(safe-area-inset-bottom));
+    width: auto;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--space-2) var(--space-4);
+    padding: var(--space-3) var(--space-4);
+  }
+  .arpely-mark { width: 24px; height: 24px; }
+  .arpely-acts {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    flex-direction: column;
+    justify-content: center;
+  }
+  .arpely-stay,
+  .arpely-go { flex: 0 0 auto; }
 }
 
 @media (prefers-reduced-motion: reduce) {

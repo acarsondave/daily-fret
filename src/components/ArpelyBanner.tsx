@@ -1,9 +1,9 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { useAuthStore } from '../lib/auth';
 import { useOnline } from '../lib/offline';
 import { ARPELY_URL } from '../lib/arpely';
-import { useUserData } from '../store';
+import { useStore, useUserData } from '../store';
 import { useRecordingStore } from '../media/recordingStore';
 import './ArpelyBanner.css';
 
@@ -72,13 +72,34 @@ export function ArpelyBanner({ busy, onOpenAccount, onAsking, onReturnFocus }: P
   // does not swap under the reader when the cloud answers.
   const hasAccount = useAuthStore((s) => !!s.user || s.syncing);
   const hasPractised = Object.keys(useUserData().dailyLogs).length > 0;
+  // Signed out here, but not a stranger: the practice is in their account.
+  const knownHere = useStore((s) => Object.keys(s.accounts).some((id) => id !== 'anonymous'));
   const hasFootage = useRecordingStore((s) => s.recordings.length > 0);
   const calm = useReducedMotion();
   const cardRef = useRef<HTMLElement>(null);
   const [phase, close] = useOncePerOpening(busy || !online);
   const open = phase === 'open';
 
-  useEffect(() => onAsking(phase !== 'done'), [phase, onAsking]);
+  const asking = phase !== 'done';
+
+  useEffect(() => onAsking(asking), [asking, onAsking]);
+
+  // The page ends above the card rather than under it, at the card's real
+  // height, whatever the wording or the text size. It is laid out before it is
+  // seen so that the room is there from the start and nothing moves when it shows.
+  useLayoutEffect(() => {
+    const el = cardRef.current;
+    const page = el?.closest<HTMLElement>('.daily-path');
+    if (!asking || !el || !page) return;
+    const measure = () => page.style.setProperty('--arpely-height', `${el.offsetHeight}px`);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => {
+      observer.disconnect();
+      page.style.removeProperty('--arpely-height');
+    };
+  }, [asking]);
 
   const stay = useCallback(() => {
     if (cardRef.current?.contains(document.activeElement)) onReturnFocus();
@@ -96,17 +117,18 @@ export function ArpelyBanner({ busy, onOpenAccount, onAsking, onReturnFocus }: P
     return () => window.removeEventListener('keydown', onKey, true);
   }, [open, stay]);
 
-  const away = calm ? { opacity: 0 } : { opacity: 0, y: 16 };
+  const away = { opacity: 0, y: calm ? 0 : 16 };
 
   return (
     <AnimatePresence>
-      {open && (
+      {asking && (
         <motion.section
           ref={cardRef}
           className="arpely"
           aria-labelledby="arpely-title"
-          initial={away}
-          animate={{ opacity: 1, y: 0, transition: { duration: 0.36, ease: [0.16, 1, 0.3, 1] } }}
+          initial={{ ...away, visibility: 'hidden' }}
+          animate={open ? { opacity: 1, y: 0, visibility: 'visible' } : { ...away, visibility: 'hidden' }}
+          transition={{ duration: 0.36, ease: [0.16, 1, 0.3, 1] }}
           exit={{ ...away, transition: { duration: 0.16, ease: 'easeOut' } }}
         >
           <div className="arpely-head">
@@ -123,6 +145,8 @@ export function ArpelyBanner({ busy, onOpenAccount, onAsking, onReturnFocus }: P
             <p className="arpely-carry">
               {hasAccount ? (
                 'Sign in with the same email and your routines, practice days, scores and notes come with you.'
+              ) : knownHere ? (
+                'Sign in with your Daily Fret email and the routines, practice days, scores and notes in your account come with you.'
               ) : !hasPractised ? (
                 'New here? You can start with either. Practise here with an account, and you can move it to Arpely later.'
               ) : (
