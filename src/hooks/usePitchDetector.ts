@@ -43,7 +43,7 @@ const CLARITY_MIN = 0.75;
  * Smoothing is sized in time and turned into a count of readings from the detector's hop, because the two
  * detectors report at very different rates: the in-house YIN every 46 ms, the ear-engine tracker every 12 ms.
  * The in-house numbers are the original 5 and 3 readings, kept exactly; the engine's are shorter in time because
- * its readings are individually steadier (see docs/ear-engine.md for the measurement).
+ * its readings are individually steadier (see docs/LISTENING.md for the measurement).
  */
 const SMOOTHING_MS = { legacy: { window: 232, minSamples: 139 }, engine: { window: 140, minSamples: 70 } } as const;
 const readingsFor = (source: PitchSource) => {

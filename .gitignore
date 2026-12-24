@@ -54,3 +54,11 @@ curriculum/lessons/
 
 # vite-plugin-pwa dev output.
 dev-dist
+
+# local notes and editor or agent settings
+/notes/
+.DS_Store
+.idea/
+.vscode/
+.claude/
+.impeccable/

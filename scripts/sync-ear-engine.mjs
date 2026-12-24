@@ -5,7 +5,7 @@
 //   node scripts/sync-ear-engine.mjs <tag-or-sha> --check  # fail if src/vendor differs (by content, at that ref's resolved sha)
 //   EAR_ENGINE_DIR=/path/to/checkout node scripts/sync-ear-engine.mjs <ref>   # use a local checkout instead of cloning
 //
-// Why vendored and not an npm/git dependency: see docs/ear-engine.md.
+// Why vendored and not an npm/git dependency: see docs/LISTENING.md.
 // The copy is the engine's own TypeScript, unmodified except that relative imports lose their ".js"
 // suffix (Daily Fret's test runner resolves extensionless specifiers, like the rest of src/).
 import { execFileSync } from 'node:child_process';

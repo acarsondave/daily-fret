@@ -7,7 +7,7 @@
 //   P2c passive calibration is not fed more than the built-in detector would feed it
 //   P3a a verdict for a strike that began before a retarget is dropped
 //
-// Numbers asserted are the ones measured on the reviewer's harness; see docs/engine-chords.md.
+// Numbers asserted are the ones measured on the reviewer's harness; see docs/LISTENING.md.
 
 import { EngineChordDetector } from '../src/audio/engineChords.ts';
 import { ChordDetector, FRAME_SIZE } from '../src/audio/detector.ts';
