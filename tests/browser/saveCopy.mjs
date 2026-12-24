@@ -16,6 +16,7 @@ import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { createReadStream, existsSync, mkdirSync, mkdtempSync, rmSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
+import { connect, createServer as createRelay } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -79,11 +80,34 @@ const watch = (page) => {
   return errors;
 };
 
+/**
+ * The same build through a connection the test can cut. Refusing requests in the
+ * browser is not enough: WebKit's offline worker makes its own, and gets answers.
+ */
+async function cuttable() {
+  const sockets = new Set();
+  const { hostname, port } = new URL(BASE);
+  const relay = createRelay((from) => {
+    const to = connect(Number(port), hostname);
+    for (const s of [from, to]) {
+      sockets.add(s);
+      s.on('error', () => {});
+      s.on('close', () => { from.destroy(); to.destroy(); });
+    }
+    from.pipe(to).pipe(from);
+  });
+  await new Promise((r) => relay.listen(0, 'localhost', r));
+  return {
+    url: `http://localhost:${relay.address().port}/`,
+    cut: () => { relay.close(); for (const s of sockets) s.destroy(); },
+  };
+}
+
 /** Seeded once and by hand, so a reload shows what the app itself kept. */
-async function start(ctx, { recordings = [], over = {}, store } = {}) {
+async function start(ctx, { recordings = [], over = {}, store, base = BASE } = {}) {
   const page = await ctx.newPage();
   const errors = watch(page);
-  await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+  await page.goto(base, { waitUntil: 'domcontentloaded' });
   await page.evaluate(([acc, rec]) => {
     localStorage.setItem('daily-fret-storage', JSON.stringify({ state: { currentAccountId: 'anonymous', accounts: { anonymous: acc } }, version: 0 }));
     localStorage.setItem('daily-fret-recordings', JSON.stringify(rec));
@@ -141,6 +165,8 @@ async function saved(page, name) {
   await page.waitForTimeout(2500);
   await openClip(page);
   await page.screenshot({ path: join(OUT, 'desktop.png') });
+  // A line that only joins the page along with its words is easily never read out.
+  check('a screen reader is already listening for the outcome', await page.locator('.stage-wrap').getByRole('status').count() > 0);
   const file = await saved(page, 'filmed.webm');
   const info = probe(file.path);
   check('the saved file opens with picture and sound', packets(info, 'video') > 30 && packets(info, 'audio') > 30,
@@ -176,7 +202,8 @@ for (const [name, engine] of [['Chromium', chromium], ['WebKit', webkit]]) {
   for (const kind of ['short', 'long']) {
     console.log(`\n${name}: the ${kind} clip\n`);
     const ctx = await desk();
-    const { page, errors } = await start(ctx, { recordings: [row(kind)], store: kind });
+    const line = await cuttable();
+    const { page, errors } = await start(ctx, { recordings: [row(kind)], store: kind, base: line.url });
     await openClip(page);
     const at = Date.now();
     const file = await saved(page, `${name}-${kind}.mp4`);
@@ -185,16 +212,14 @@ for (const [name, engine] of [['Chromium', chromium], ['WebKit', webkit]]) {
     check('and it opens to its full length', Math.abs(Number(probe(file.path).format.duration) - (kind === 'long' ? LONG : 6)) < 1);
     check('the button is ready to go again', await saveButton(page).isEnabled());
     if (kind === 'short') {
-      // Playwright's own offline switch also stops WebKit saving a blob: URL,
-      // which never touches a network. Refusing every request is the real case.
-      if (name === 'WebKit') await ctx.route(/^https?:/, (route) => route.abort());
-      else await ctx.setOffline(true);
+      line.cut();
       check('nothing on the network answers', await page.evaluate(() => fetch('/?gone', { cache: 'no-store' }).then(() => false, () => true)));
       const off = await saved(page, `${name}-offline.mp4`);
       check('the connection dropping changes nothing', (await sha(off.path)) === (await sha(clips.short)));
     }
     check('no page errors', errors.length === 0, errors.join(' | '));
     await ctx.close();
+    line.cut();
   }
 
   console.log(`\n${name}: the file is gone\n`);
