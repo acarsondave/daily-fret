@@ -160,6 +160,8 @@ async function saved(page, name) {
   await page.waitForTimeout(2500);
   await openClip(page);
   await page.screenshot({ path: join(OUT, 'desktop.png') });
+  // A line that only joins the page along with its words is easily never read out.
+  check('a screen reader is already listening for the outcome', await page.locator('.stage-wrap').getByRole('status').count() > 0);
   const file = await saved(page, 'filmed.webm');
   const info = probe(file.path);
   check('the saved file opens with picture and sound', packets(info, 'video') > 30 && packets(info, 'audio') > 30,

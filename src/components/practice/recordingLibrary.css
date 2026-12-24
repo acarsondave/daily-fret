@@ -561,7 +561,7 @@
   color: var(--text-secondary);
   overflow-wrap: anywhere;
 }
-.stage-saved:empty { display: none; }
+.stage-saved:empty { position: absolute; } /* takes no room, and unlike display: none is still listened to */
 
 .stage-picker {
   display: flex;
