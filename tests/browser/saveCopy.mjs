@@ -104,6 +104,11 @@ async function start(ctx, { recordings = [], over = {}, store } = {}) {
       });
     }, [MEDIA + store, store]);
   }
+  // A reload that lands while WebKit is still fetching the offline worker is
+  // reported as a page error, so let the worker settle first.
+  await page.evaluate(() => Promise.race([
+    navigator.serviceWorker?.ready, new Promise((r) => setTimeout(r, 15000)),
+  ]).then(() => {}));
   await page.reload({ waitUntil: 'domcontentloaded' });
   await page.waitForSelector('.task-container', { timeout: 25000 });
   return { page, errors };
