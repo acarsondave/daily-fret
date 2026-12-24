@@ -1,6 +1,6 @@
 // Which pitch path runs: the ear-engine (src/vendor/ear-engine) or the original in-house YIN.
 //
-// One switch, so the old path stays one edit (or one localStorage key) away. See docs/ear-engine.md.
+// One switch, so the old path stays one edit (or one localStorage key) away. See docs/LISTENING.md.
 //   localStorage 'df.earEngine' = '1' -> engine, '0' -> legacy; anything else -> EAR_ENGINE_DEFAULT.
 
 export const EAR_ENGINE_DEFAULT = true;
