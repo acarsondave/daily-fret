@@ -15,6 +15,8 @@ import { QuickPaths } from './QuickPaths';
 import { UndoStrip } from './UndoStrip';
 import { PracticeNudge } from './PracticeNudge';
 import { ModuleUpdate } from './ModuleUpdate';
+import { ArpelyBanner } from './ArpelyBanner';
+import { ARPELY_LAUNCHED } from '../lib/arpely';
 import { useUndoStore, type TaskDeletion } from '../store/undo';
 import { RoutineManagerModal } from './RoutineManagerModal';
 import { DayLedger } from './practice/DayLedger';
@@ -106,7 +108,9 @@ const MAX_TASKS = 100;
 
 const OFFLINE_UNRESOLVED = 'Offline \u2014 your practice loads when you reconnect';
 
-export function DailyPath() {
+export function DailyPath({ onOpenAccount }: { onOpenAccount: () => void }) {
+  // One thing asks at a time: these wait until the card has had its answer.
+  const [arpelyAsking, setArpelyAsking] = useState(ARPELY_LAUNCHED);
   // Listens for the day turning, so a list left open overnight is today's list.
   const today = useToday();
   const userData = useUserData();
@@ -431,6 +435,18 @@ export function DailyPath() {
 
   return (
     <div className="daily-path">
+      {ARPELY_LAUNCHED && (
+        <ArpelyBanner
+          busy={
+            isCoachedOpen || !!practiceTask || isTunerOpen || isTechniqueOpen || isNotesOpen ||
+            isFootageOpen || isProgressOpen || isQuickOpen || isJotterOpen || isTaskModalOpen ||
+            isRoutineModalOpen || isRoutineDropdownOpen || !!inlineStep
+          }
+          onOpenAccount={onOpenAccount}
+          onAsking={setArpelyAsking}
+          onReturnFocus={() => routineTriggerRef.current?.focus({ preventScroll: true })}
+        />
+      )}
       <nav className="path-rail path-rail-nav" aria-label="Ways into today's practice">
         <div className="routine-selector-container" ref={routineDropdownRef}>
           <button
@@ -562,8 +578,10 @@ export function DailyPath() {
 
           {/* Only once there is something to watch. A camera that films and then
               offers nowhere to see the footage is the state this closes, but an
-              empty shelf advertised on the main screen is its own small lie. */}
-          {recordingOn && hasFootage && (
+              empty shelf advertised on the main screen is its own small lie.
+              Whether the camera is on now does not matter: turning it off leaves
+              the clips where they are, and this is the only way to them. */}
+          {hasFootage && (
             <button
               className="progress-launch"
               onClick={() => setIsFootageOpen(true)}
@@ -625,8 +643,8 @@ export function DailyPath() {
         <div className="task-container">
           {/* Above the list, not over it: the thing it is asking you to do is
               right there underneath. */}
-          <ModuleUpdate />
-          <PracticeNudge onStart={openCoached} />
+          {!arpelyAsking && <ModuleUpdate />}
+          <PracticeNudge onStart={openCoached} held={arpelyAsking} />
           <div
             ref={listRef}
             className={clsx(

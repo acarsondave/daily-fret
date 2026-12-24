@@ -1,16 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
-import { CloseIcon, KeepIcon, SwapIcon, TrashIcon } from '../icons';
+import { CloseIcon, KeepIcon, SaveCopyIcon, SwapIcon, TrashIcon } from '../icons';
 import { containFocus, pushOverlay } from '../overlayStack';
 import { readRecording } from '../../media/storage';
 import { formatMegabytes } from '../../media/quality';
 import { endNote, formatDuration, gapLabel, viewName } from '../../media/library';
+import { copyName, saveCopy } from '../../media/saveCopy';
 import type { Recording } from '../../media/types';
 
 /** What the stage is doing with a clip's bytes. */
 type Loaded =
   | { state: 'loading' }
-  | { state: 'ready'; url: string }
+  | { state: 'ready'; url: string; blob: Blob }
   | { state: 'missing' };
 
 function useClipUrl(recording: Recording | null): Loaded {
@@ -32,7 +33,7 @@ function useClipUrl(recording: Recording | null): Loaded {
           URL.revokeObjectURL(made);
           return;
         }
-        setResolved({ id: recording.id, value: { state: 'ready', url: made } });
+        setResolved({ id: recording.id, value: { state: 'ready', url: made, blob } });
       })
       .catch(() => {
         if (!cancelled) setResolved({ id: recording.id, value: { state: 'missing' } });
@@ -91,6 +92,8 @@ interface Props {
 export function FootageStage({ clip, earlier, onClose, onStar, onDelete }: Props) {
   const [against, setAgainst] = useState<Recording | null>(null);
   const [confirming, setConfirming] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [saveNote, setSaveNote] = useState('');
   const panelRef = useRef<HTMLDivElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
 
@@ -152,6 +155,17 @@ export function FootageStage({ clip, earlier, onClose, onStar, onDelete }: Props
       if (follow && !follow.paused) follow.pause();
     };
   }, [against]);
+
+  const save = async (blob: Blob) => {
+    setSaving(true);
+    setSaveNote('');
+    const outcome = await saveCopy(clip, blob);
+    setSaving(false);
+    // Nothing after the share sheet: it showed its own result, and closing it is
+    // an answer rather than an error.
+    if (outcome === 'downloaded') setSaveNote(`Look in your downloads for \u201c${copyName(clip)}\u201d.`);
+    if (outcome === 'failed') setSaveNote('That copy did not save. Close this clip, open it again and retry.');
+  };
 
   const note = endNote(clip.endedBy);
   const canCompare = earlier.length > 0;
@@ -276,6 +290,17 @@ export function FootageStage({ clip, earlier, onClose, onStar, onDelete }: Props
             <KeepIcon size={16} />
             {clip.starred ? 'Kept' : 'Keep'}
           </button>
+          {/* Gone with the footage: there is nothing to copy once the file is. */}
+          {main.state !== 'missing' && (
+            <button
+              className="stage-act"
+              onClick={() => { if (main.state === 'ready') void save(main.blob); }}
+              disabled={main.state !== 'ready' || saving}
+            >
+              <SaveCopyIcon size={16} />
+              Save a copy
+            </button>
+          )}
           <button className="stage-act is-danger" onClick={() => setConfirming(true)}>
             <TrashIcon size={16} />
             Delete
@@ -285,6 +310,8 @@ export function FootageStage({ clip, earlier, onClose, onStar, onDelete }: Props
           </button>
         </div>
       </div>
+
+      <p className="stage-saved" role="status">{saveNote}</p>
 
       {against && earlier.length > 1 && (
         <div className="stage-picker">
