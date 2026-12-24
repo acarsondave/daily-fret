@@ -48,6 +48,15 @@ export const StorageIcon = (p: IconProps) => (
   </IconBase>
 );
 
+// A copy leaving the app: the arrow lands in a tray that is open at the top.
+export const SaveCopyIcon = (p: IconProps) => (
+  <IconBase {...p}>
+    <path d="M12 4v10.4" />
+    <path d="M7.9 10.5 12 14.6l4.1-4.1" />
+    <path d="M4.8 15.4v2.8a1.8 1.8 0 0 0 1.8 1.8h10.8a1.8 1.8 0 0 0 1.8-1.8v-2.8" />
+  </IconBase>
+);
+
 // Kept, whatever the retention count says. Drawn at the same weight as the rest
 // rather than borrowed, so a starred clip reads as this app's own decision.
 export const KeepIcon = (p: IconProps) => (
