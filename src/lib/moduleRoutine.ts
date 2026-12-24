@@ -1,18 +1,9 @@
-// A module's routine update, as data and one pure function.
-//
-// The author's routine is a living one, not one routine per module. When he
-// moves on, four things happen to it: the new module's material comes in, the
-// weaknesses his own numbers show carry over, what he is still consolidating
-// stays, and what he has outgrown goes. This file states one module's update as
-// data (MODULE_6) and applies any such update to a routine (planModuleUpdate),
-// so Module 7 is a new constant rather than new code.
-//
-// Rules it keeps, all of them the author's:
-// - Nothing he wrote himself and that the update does not name is touched.
-// - Kept tasks keep their ids, so every result filed under them still counts.
-// - Results are never edited here. A removed task's history stays in the days
-//   it was earned on; Progress already shows it as "a drill since removed".
-// - Applying an update twice is applying it once.
+// A module's routine update as data (MODULE_6) plus one function that applies any such update
+// (planModuleUpdate), so a new module is a new constant. It brings in new material, carries over weak
+// spots, keeps what is being consolidated and drops what is outgrown. Rules:
+// - Nothing the user wrote that the update does not name is touched.
+// - Kept tasks keep their ids, and results are never edited, so history still counts.
+// - Applying an update twice is the same as applying it once.
 
 import type { DailyLog, DrillConfig, Routine, Task, TaskSource } from '../types';
 import { SIX_EIGHT_PATTERNS } from '../data/strumPatterns';

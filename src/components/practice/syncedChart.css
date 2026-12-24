@@ -1,13 +1,7 @@
-/* The chart that moves with the record.
- *
- * The whole surface is built on one hierarchy: where you are is bright and
- * still, what is coming is accent, what has gone is quiet. Nothing is ever red,
- * because nothing here is graded.
- *
- * Only transform and opacity animate. The chart runs beside a decoding video on
- * a phone, and anything that touches layout during playback is a frame dropped
- * in front of someone who is trying to keep time. Colour and class changes
- * happen once a bar, which is slow enough to transition freely. */
+/* The chart that moves with the record: the current bar is bright and still, what is coming is accent,
+   what has passed is quiet, and nothing is red because nothing is graded.
+   Only transform and opacity animate during playback; the chart runs beside a decoding video on a
+   phone. Colour and class changes happen once a bar. */
 
 .chart {
   display: flex;

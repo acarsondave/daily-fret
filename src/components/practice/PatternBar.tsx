@@ -5,42 +5,13 @@ import { armDirectionAt, countAt, slotsPerBarOf, type Pattern, type SlotStroke }
 import './patternBar.css';
 
 /**
- * A phrase of eighth-note slots, and the arm travelling through them.
- *
- * One bar of eight, usually. A two-bar phrase is drawn as one continuous lane
- * of sixteen with a rule where the bar changes, because that is what it is: the
- * arm does not stop at the bar line and neither should the row. Nothing else
- * about the notation changes with the length.
- *
- * This is the drill's whole notation, and every part of it stands in for a
- * sentence the screen would otherwise have to carry.
- *
- * FOUR MARKS, FOUR MEANINGS.
- *
- *  - A plectrum sits at each slot, above the strings where the stroke comes
- *    down and below them where it comes up. Filled where the pattern sounds,
- *    an outline where it does not: "lift the pick off the strings and keep the
- *    arm moving through them" is a fill.
- *  - A cross on the strings themselves marks a percussive slap. It is drawn
- *    there rather than on the pick because that is where the difference actually
- *    is: the arm and the pick do exactly what they do on any other stroke, and
- *    what changes is that the fretting hand has killed the strings underneath.
- *    A slap keeps its filled pick for the same reason — it strikes.
- *  - A bone marker travels the strings in a zigzag, crossing them once a slot,
- *    down then up then down, whether or not anything sounds. That is the arm
- *    the player is supposed to have, and it is the reason the drill exists.
- *  - The count sits beyond each pick, the beat number over a down and the
- *    "&" under an up, bright where the pattern sounds and quiet where it does
- *    not, so the row reads the way the player says it: 1 & 2 & 3 & 4 &. The
- *    one the arm is crossing lights up as it goes past, played counts only;
- *    the quiet ones never move.
- *  - A strum that was heard is a stroke across the strings, in the accent, drawn
- *    at the position inside its slot where it actually landed. Rushing is the
- *    gap between that stroke and the pick above it, which is a thing to see
- *    rather than a number to read.
- *
- * The colour rule is the one the groove rail already set: bone is the grid the
- * player is measured against, and the accent is the player.
+ * One bar of eight eighth-note slots, or a two-bar phrase drawn as one lane of sixteen.
+ * - A pick sits above the strings on a downstroke and below on an upstroke. Filled sounds, outline not.
+ * - A cross on the strings is a percussive slap. Its pick stays filled because it still strikes.
+ * - A marker zigzags across the strings once a slot, sounding or not: the arm keeps moving.
+ * - The count (1 & 2 &) sits beyond each pick, bright where the pattern sounds. Only those light up.
+ * - A heard strum is an accent stroke where it actually landed inside its slot.
+ * Bone colour is the grid the player is measured against; the accent is the player.
  */
 
 /** What happened at one slot, as far as the surface is concerned. */
@@ -81,15 +52,9 @@ export type BarSize = 'live' | 'card' | 'deck';
 interface Props {
   pattern: Pattern;
   /**
-   * Where the arm is, in slots from the start of the phrase, read once a frame.
-   *
-   * A function rather than a number because the arm moves continuously and the
-   * rest of the row does not: reading it here and writing the marker's style
-   * directly keeps sixty frames a second of motion out of React entirely, which
-   * matters on a surface sharing a thread with the analyser.
-   *
-   * Returning null is the one state that must not be faked. A marker sweeping
-   * over a stopped metronome is the app claiming a beat nobody can hear.
+   * Where the arm is, in slots from the phrase start, read once a frame. A function so the marker's
+   * style is written directly and 60fps motion stays out of React, on a thread shared with the analyser.
+   * Null means no click is running, and the marker must not sweep then.
    */
   sweepAt?: () => number | null;
   /** One entry per slot. Absent draws the pattern by itself. */
@@ -102,14 +67,8 @@ interface Props {
 }
 
 /**
- * How tall the count's stem is at a slot, which is how the row says what to say.
- *
- * Eighths give three heights and the row reads 1 + 2 + 3 + 4 +. Sixteenths need
- * a fourth, because there are three offbeats in every beat rather than one, and
- * without it the row would draw "1 e + a" as four identical marks and say
- * nothing about where the beat is. The "and" keeps its own middle height so the
- * eighth-note pulse stays visible inside the sixteenths, which is what a player
- * counting "1 e + a" is actually holding on to.
+ * Height of the count's stem at a slot. Eighths need three heights (1 + 2 +); sixteenths need a
+ * fourth so "1 e + a" still shows the beat, with the "and" at its own middle height.
  */
 function stemTier(within: number, slotsPerBeat: number, beatsPerBar: number): string {
   if (within === 0) return 'is-one';
@@ -135,14 +94,8 @@ function directionAt(slot: number, expected: SlotStroke): 'D' | 'U' {
 }
 
 /**
- * The pick.
- *
- * The app's own plectrum outline, drawn here rather than through the icon set
- * because this notation has to fill it, point it either way and take its size
- * from the row it is drawn in, none of which an icon is allowed to decide. The
- * size comes through CSS rather than a prop so a narrow phone can shrink the
- * glyph without the component knowing anything about viewports. The pen is the
- * icon set's, and it thins with the glyph exactly as the icon set's does.
+ * The app's plectrum outline, drawn here instead of through the icon set because this needs to fill
+ * it, flip it and size it from CSS (so narrow phones can shrink it). The stroke thins with the glyph.
  */
 function Pick({ up, filled }: { up: boolean; filled: boolean }) {
   return (
@@ -202,16 +155,9 @@ export function PatternBar({
     return () => observer.disconnect();
   }, [sweepAt]);
 
-  // The arm, from one number, written straight to the element. Inside a slot it
-  // travels from one extreme to the other and crosses the strings at the slot's
-  // centre, so the sign of the travel flips every slot. That zigzag is the
-  // mechanic the lesson teaches, and it is the only thing here that moves.
-  //
-  // Both axes go through one transform. `left` used to carry the horizontal,
-  // and `left` is a layout property: every frame invalidated the lane, on the
-  // one surface where a mic capture, a metronome and often a camera are already
-  // running. A transform stays on the compositor and costs the layout engine
-  // nothing.
+  // Writes the arm's position straight to the element. It crosses the strings at each slot's centre,
+  // alternating direction. Both axes use one transform: animating `left` would force layout every frame
+  // while the mic, metronome and often a camera are running.
   useEffect(() => {
     if (!sweepAt) return;
     let lit = -1;

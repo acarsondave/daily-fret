@@ -1,17 +1,8 @@
 import { LoopIcon, MinusIcon, PlusIcon } from '../icons';
 import './playbackControls.css';
 
-// The two controls that turn watching a record into learning one.
-//
-// Speed first, and deliberately the largest thing in the row. Almost every song
-// worth playing along to is faster than a beginner can change chords, and the
-// player preserves pitch, so three quarter speed is the same song in the same
-// key with time to move a hand. It is the highest-value control on the screen
-// and it is sized like it.
-//
-// Then the section loop, which is how a chorus actually gets learned: round and
-// round until it is yours, then the whole song. It reads the section you are
-// currently in, so arming it is one tap and never a menu.
+// Speed comes first and largest: most songs are faster than a beginner can change chords, and the
+// player preserves pitch. Then the loop for the current section, armed in one tap.
 
 interface Props {
   /** The player's current rate. */

@@ -1,20 +1,6 @@
-// The app opening with no connection at all.
-//
-// This is the one claim about offline that cannot be reasoned about. Everything
-// the routine depends on already survived a disconnection (Zustand persists to
-// localStorage, diagnostics to IndexedDB, Firebase Auth to its own store) while
-// the page hosting all of it was still fetched from the network on every cold
-// load. A tab already open kept working; a cold start with no signal did not.
-//
-// So this suite serves the real build, loads it once, then takes the network
-// away for real: the browser context goes offline AND the HTTP server is shut
-// down, so nothing can be quietly served from a socket that is still listening.
-// A second tab is then opened cold and has to reach the routine.
-//
-// The last case is the control. The same cold load in a context that never
-// installed the worker must fail, or this suite would pass with no service
-// worker at all and prove nothing.
-//
+// The app opening with no connection. Serves the real build, loads it once, then sets the context
+// offline and shuts the server down; a cold tab must reach the routine. The control, the same load
+// without the worker installed, must fail.
 //   npm run build && node tests/browser/offline.mjs
 
 import { chromium } from 'playwright';

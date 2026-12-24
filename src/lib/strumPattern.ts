@@ -1,36 +1,10 @@
-// Scoring a strumming pattern, slot by slot.
-//
-// WHAT THIS IS FOR. Module 5 of the beginner course is "Basic Theory and
-// Strumming Development", and its two strumming lessons teach one mechanic: the
-// arm never stops. It is a continuous eighth-note pendulum from the elbow, and
-// for the beats you do not play you lift the pick off the strings while the arm
-// keeps travelling through them. Which of the eight slots in a bar actually
-// sound is the pattern, and the player chooses it.
-//
-// WHAT IT REPLACES. `summariseTiming` scores the share of quarter-note beats
-// that got a strum inside 50 ms. That is the right measure for the drill it was
-// built for, one down strum per click, and the wrong one for a pattern: a beat
-// the pattern deliberately leaves empty counts against you, so a perfectly
-// in-time "D-DU-UD-" scores 75 while all-downs scores 100. The player who
-// graduates to the pattern the course spends two modules teaching watches their
-// rhythm score fall and can never recover it. Up strums fare worse still: they
-// land between beats, so they were binned as extras and counted for nothing at
-// all, which is to say the one thing Module 5 is about was the one thing not
-// measured.
-//
-// WHY A GHOST STRUM DOES NOT NEED TO BE HEARD. It cannot be: the pick is off
-// the strings and there is no sound. It does not have to be. If the arm really
-// is a pendulum then every strum that *does* sound lands on its own eighth-note
-// slot, and if the arm stops and restarts the next one arrives late. Grid
-// adherence at eighth resolution is therefore a real measure of the continuous
-// motion, taken indirectly. That is worth stating plainly because the honest
-// alternative was to claim nothing.
-//
-// WHAT IS MEASURED, AND WHAT IS NOT. Direction is not in the signal and is not
-// inferred. The pattern says which slots should sound; the analyser says which
-// slots did. `D-DU-UD-` has a distinctive fingerprint across eight slots without
-// anyone knowing which way the hand was moving, and claiming to know would be
-// the kind of confident wrong number this app has already paid for once.
+// Scores a strumming pattern slot by slot. The arm swings in continuous eighths and the pattern is
+// which slots sound, as in the Module 5 strumming lessons.
+// `summariseTiming` scores quarter-note beats, so it penalises deliberate gaps and ignores upstrokes
+// between beats. Here the analyser's sounding slots are compared with the pattern's.
+// Silent "ghost" strokes cannot be heard, but a stopped arm makes the next strum late, so eighth-note
+// grid accuracy measures the continuous motion indirectly. Direction is not in the signal and is not
+// inferred.
 
 import {
   IN_TIME_MS,
@@ -40,20 +14,10 @@ import {
 } from './strumTiming';
 
 /**
- * What a pattern does at one eighth-note slot. `null` is a ghost.
- *
- * `X` IS THE PERCUSSIVE SLAP, AND IT IS A THIRD THING. The pick crosses the
- * strings and the strings are dead: an onset with no chord in it. Writing it as
- * `D` would teach the hand to strum where it should mute, and writing it as `-`
- * would teach it to skip the stroke that carries the groove, so it is neither.
- * It has no direction of its own; the arm's own direction at that slot is the
- * direction it is played with, which is the same rule a ghost already follows.
- *
- * What the drill does NOT claim about it: nothing here verifies that the strings
- * were actually muted. The analyser reports onsets, and an onset is all the
- * evidence there is, so a slap is scored exactly as a strike in the right slot
- * at the right time and no more than that. Saying "that was a proper slap" would
- * be a verdict on a measurement nobody has taken.
+ * What a pattern does at one slot; `null` is a ghost.
+ * `X` is a percussive slap: the pick crosses deadened strings, so it is neither `D` nor `-`. It takes
+ * the arm's direction at that slot. The mute is not verified: the analyser reports only onsets, so a
+ * slap scores as any stroke in the right slot.
  */
 export type SlotStroke = 'D' | 'U' | 'X' | null;
 
@@ -96,28 +60,11 @@ export const BEATS_PER_BAR = 4;
 export const SIX_EIGHT_BEATS = 6;
 
 /**
- * How finely a pattern divides the beat.
- *
- * Two is eighth notes, counted 1 + 2 + 3 + 4 +, and is what Module 5 teaches and
- * what every pattern on the ladder is written in. Four is sixteenths, counted
- * 1 e + a, and exists because some songs are not counted in eighths and reading
- * one as though it were teaches the wrong count. Get Lucky is the case that
- * forced it: laid out as eighths its sixteen slots become two bars, which puts a
- * bar line and an accented downbeat in the middle of a phrase the record counts
- * straight through, and moves the percussive slap off the backbeat where it
- * belongs onto beat three where nothing happens.
- *
- * NOT A GLOBAL. This is a property of each pattern, carried on the pattern and on
- * the string it was written as, never a constant read from anywhere. Which grid a
- * song is counted on is a claim about the record, it is decided in
- * src/data/songs.ts, and it has to stay changeable there in one line: the only
- * real test of the reading is the player putting it against the record.
- *
- * One is a whole click per slot, and exists only in 6/8, where the click is
- * already the eighth note. It is the bar a sheet counts "1 & 2 & 3 &": the arm
- * swings once for every two eighths, so it is down on clicks 1, 3 and 5 and up
- * on 2, 4 and 6. The author's Fade Into You sheet is strummed that way, and laid
- * on the twelve-slot grid its ups would sit on down-going slots and be refused.
+ * How finely a pattern divides the beat: 2 is eighths (1 + 2 +, what Module 5 and the ladder use) and
+ * 4 is sixteenths (1 e + a), for songs such as Get Lucky that would be misread as two bars of eighths.
+ * 1 is one slot per click, only in 6/8 where the click is the eighth note: a "1 & 2 & 3 &" bar with
+ * downs on clicks 1, 3, 5 and ups on 2, 4, 6, which the twelve-slot grid would refuse.
+ * It is a property of each pattern, never a global constant; a song's grid is set in data/songs.ts.
  */
 export type SlotResolution = 1 | 2 | 4;
 
@@ -159,23 +106,9 @@ export const meterOfPattern = (pattern: Pattern): '4/4' | '6/8' =>
   pattern.beatsPerBar === SIX_EIGHT_BEATS ? '6/8' : '4/4';
 
 /**
- * What marks a written pattern as sixteenths.
- *
- * A prefix on the string, and it has to be on the string rather than beside it,
- * because the string is the whole of what travels: a deck is `string[]` from the
- * task through to the drill, and a drill key is that string with a tempo on the
- * end. Two patterns of the same sixteen characters on different grids are
- * different exercises held at different tempos, and without the mark they would
- * collapse into one series in the player's history.
- *
- * `16.` and not something shorter. It cannot contain `:`, which every key is
- * split on, nor `~`, which separates a pattern from its tempo, nor `@`, which
- * belongs to the window a count was counted over. It also has to be unmistakable
- * in a stored key somebody reads months from now, and `16.` says what it is.
- *
- * ABSENCE MEANS EIGHTHS. That is the whole compatibility guarantee: no pattern
- * ever written carries this mark, so every stored key and every built-in rung
- * parses, scores and keys exactly as it did before sixteenths existed.
+ * Prefix marking a pattern as sixteenths. It is on the string because only the string travels (decks
+ * are `string[]`, drill keys are string plus tempo). It must not contain `:`, `~` or `@`, which keys
+ * use as separators. No mark means eighths, so every stored key and built-in rung is unchanged.
  */
 export const SIXTEENTH_MARK = '16.';
 
@@ -197,20 +130,8 @@ export function writePattern(slots: string, resolution: SlotResolution, beatsPer
 }
 
 /**
- * The longest phrase a pattern may be, in bars.
- *
- * Two, and the second bar is not decoration. "Exploring Strumming" asks for it
- * in as many words: "generally, every four or eight bars, a slight rhythmic
- * strumming variation should happen. Your strumming pattern should stay the
- * same most of the time, but this change will make it pop." A phrase that holds
- * for a bar and then varies is a different thing to hold than a bar that
- * repeats, and it cannot be written in eight slots at all.
- *
- * Not four or eight. A pattern is something the player is asked to produce cold
- * after switching off another one, and a four-bar phrase is a piece of music
- * rather than a pattern. Two is also where the drill stays honest about time:
- * a run has to hold a phrase MIN_PATTERN_GOES times before it is allowed an
- * opinion, and that is already eight bars for a two-bar phrase.
+ * Longest phrase, in bars. Two allows the variation "Exploring Strumming" asks for. A four-bar phrase
+ * is a piece of music rather than a pattern, and MIN_PATTERN_GOES runs of two bars is already eight.
  */
 export const MAX_PATTERN_BARS = 2;
 
@@ -220,36 +141,17 @@ export function barsIn(pattern: Pattern): number {
 }
 
 /**
- * How much later than the moment of contact each direction is detected.
- *
- * Measured, not assumed. Synthesised takes of `D-DU-UD-`, `D-DUDUD-` and
- * straight eighths at 80 BPM through the real analyser report downs about 23 ms
- * late and ups about 3 ms late. The cause is physical: a down stroke sweeps from
- * the wound E and the onset builds as the sweep crosses the strings, while an up
- * stroke starts on the thin E and rises almost at once.
- *
- * It matters because it is one axis of a 50 ms budget. Scoring both directions
- * against the same grid without this puts every up strum 20 ms early before the
- * player has done anything, which would read as rushing the offbeat, which is
- * the single most common thing a beginner is actually told off for. A bias you
- * know about and do not remove is a bias you are reporting as the player's.
+ * How much later than contact each direction is detected, measured on synthesised `D-DU-UD-`,
+ * `D-DUDUD-` and straight eighths at 80 BPM through the real analyser. A down sweeps from the wound E
+ * so its onset builds slowly; an up starts on the thin E. Uncorrected, every up would read 20 ms early
+ * inside a 50 ms budget, which looks like rushing the offbeat.
  */
 export const DOWN_DETECTION_LAG_MS = 23;
 export const UP_DETECTION_LAG_MS = 3;
 
 /**
- * How late a stroke of the given kind is detected, at a slot.
- *
- * A slap takes the lag of the direction the arm is already going, and that is
- * inherited rather than measured. The reason the two figures above differ is
- * geometry — a down stroke's onset builds as the sweep crosses from the wound E,
- * an up stroke's starts on the thin E and rises at once — and a muted stroke
- * sweeps across the same strings in the same direction, so the same geometry
- * applies to it. What is genuinely unmeasured is whether damping the strings
- * sharpens the transient enough to move the figure; if it does, the error is at
- * most the twenty milliseconds between the two, inside a fifty millisecond
- * budget. Said out loud here because it is the one number in this file taken by
- * argument instead of from a take.
+ * Detection lag for a stroke at a slot. A slap takes the lag of the arm's direction there, since it
+ * sweeps the same strings. This is argued, not measured; any error is at most the 20 ms between the two.
  */
 function detectionLagMs(expected: SlotStroke, slot: number): number {
   const direction = expected === 'D' || expected === 'U' ? expected : armDirectionAt(slot);
@@ -257,37 +159,12 @@ function detectionLagMs(expected: SlotStroke, slot: number): number {
 }
 
 /**
- * Read a pattern string into slots.
- *
- * THE GRID COMES FIRST. A string beginning `16.` is one bar of sixteenths and
- * everything else is eighths ({@link SIXTEENTH_MARK}). Nothing infers a grid from
- * a length, because sixteen characters is a real pattern under both readings and
- * guessing between them is exactly the mistake this exists to stop.
- *
- * IN EIGHTHS, three lengths are accepted and they mean different things. Eight
- * characters is one bar and is taken as written. Sixteen is a two-bar phrase,
- * read the same way straight through; see {@link MAX_PATTERN_BARS}. Four
- * characters is one bar of quarter notes, the "four down strums" every beginner
- * starts on, and is expanded by putting a ghost after each: `DDDD` becomes
- * `D-D-D-D-`, which is the same instruction, because the arm still travels
- * through the offbeats.
- *
- * IN SIXTEENTHS, exactly sixteen characters, which is exactly one bar. Not two: a
- * two-bar sixteenth phrase is thirty-two slots to hold in one go, which is a
- * piece of music rather than a pattern, and allowing it would push past every
- * length this file and the pattern manager are built around for no case anyone
- * has.
- *
- * IN 6/8, after the `68.` mark, exactly one bar and two lengths. Twelve
- * characters is six clicks split down and up (Justin's B1-604 count, 1 + 2 + 3 +
- * 4 + 5 + 6 +). Six characters is one slot per click, the arm swinging on the
- * eighth note ({@link CLICKS}). A 6/8 phrase is never two bars, so the two
- * lengths can never describe the same thing and the length is not a guess.
- *
- * Everything else returns null rather than being guessed at. Six characters in
- * particular describes three beats, which is not a bar of 4/4 at all, and a
- * matcher that quietly padded it would score the player against a bar that does
- * not exist.
+ * Read a pattern string into slots. The mark decides the grid; length alone never does.
+ * Eighths:          8 chars is one bar; 16 is two bars (MAX_PATTERN_BARS); 4 is quarter-note strums,
+ *                   expanded with a ghost after each (`DDDD` becomes `D-D-D-D-`).
+ * `16.` sixteenths: exactly 16 chars, one bar. Thirty-two slots would be too long to hold.
+ * `68.` 6/8:        one bar of 12 chars (Justin's B1-604 count) or 6, one per click (CLICKS).
+ * Anything else returns null. Six characters of 4/4 is three beats, so do not pad it.
  */
 export function parsePattern(source: string): Pattern | null {
   const upper = source.trim().toUpperCase();
@@ -355,15 +232,8 @@ export function parsePattern(source: string): Pattern | null {
 }
 
 /**
- * Whether every stroke faces the way the arm is already going at that slot.
- *
- * The arm is a pendulum: it is on its way down through every even slot and up
- * through every odd one, whatever the pattern asks of it. So a `U` on a
- * downbeat is not a hard pattern, it is an impossible one, and letting it
- * through costs twice over. The bar would draw a pick pointing against the
- * arm crossing it, and the matcher would take the up strum's detection lag off
- * a stroke that was physically a down, moving the reported offset twenty
- * milliseconds the wrong way inside a fifty millisecond budget.
+ * Whether every stroke faces the arm's direction: down on even slots, up on odd. A `U` on a downbeat
+ * is impossible to play, would be drawn against the arm and would get the wrong detection lag.
  */
 function travelsWithTheArm(slots: readonly SlotStroke[]): boolean {
   return slots.every(
@@ -374,16 +244,8 @@ function travelsWithTheArm(slots: readonly SlotStroke[]): boolean {
 }
 
 /**
- * The closest two strokes a pattern asks for, in milliseconds, at a tempo.
- *
- * Measured round the phrase rather than across it, because a pattern repeats:
- * the last slot that sounds and the first slot of the next time round are
- * neighbours in the player's hands even though they sit at opposite ends of the
- * string. `D------U` looks spacious written down and asks for two strokes an
- * eighth apart every time it comes round.
- *
- * Infinity when the pattern sounds once or not at all, which is the honest
- * answer: there is no gap to be too small.
+ * Closest two strokes a pattern asks for, in ms. Measured round the loop, since the last and first
+ * strokes are neighbours (`D------U`). Infinity when it sounds once or never.
  */
 export function closestStrokesMs(pattern: Pattern, bpm: number): number {
   const slots = closestStrokesInSlots(pattern);
@@ -403,33 +265,17 @@ function closestStrokesInSlots(pattern: Pattern): number {
 }
 
 /**
- * The closest two strokes a run may ask for and still be worth scoring.
- *
- * The analyser's own floor ({@link MIN_STRUM_GAP_MS}) plus the room a person
- * needs inside it. Two strokes written a fifth of a second apart do not arrive a
- * fifth of a second apart: the second one lands early as often as not, and
- * {@link TIMING_RESOLUTION_MS} is this app's own statement of how far a stroke
- * can move before the movement means anything. Grading right at the floor would
- * therefore drop a stroke from every player who is slightly ahead and report it
- * to them as a stroke they did not play, which is the one lie this drill exists
- * not to tell.
+ * Closest strokes a run may ask for and still be scored: the analyser's floor (MIN_STRUM_GAP_MS) plus
+ * TIMING_RESOLUTION_MS of human leeway. At the floor, an early second stroke would be dropped and
+ * reported as not played.
  */
 export const MIN_GRADED_STROKE_GAP_MS = MIN_STRUM_GAP_MS + TIMING_RESOLUTION_MS;
 
 /**
- * Whether this pattern at this tempo asks for something the microphone cannot
- * resolve, so no score taken from it would mean anything.
- *
- * This is not a judgement about difficulty and it must never be presented as
- * one. The player may well be playing it perfectly; the analyser cannot see two
- * strums that close together, so what comes back is a fact about the detector.
- * The drill's rule is the app's rule: report nothing rather than a number that
- * is really about the equipment. See src/data/skills.ts.
- *
- * The case that forced it is Get Lucky's phrase, which is counted in sixteenths.
- * At the record's 116 BPM a sixteenth is 129 ms and at the drill's own cap it is
- * 200 ms, both under the floor, so a take played exactly right came back at 20
- * per cent with two thirds of its strokes reported missing.
+ * Whether this pattern at this tempo has strokes too close for the analyser, so a score would be
+ * meaningless. This is a limit of the detector, never to be shown as a judgement of difficulty.
+ * Get Lucky's sixteenths are 129 ms at 116 BPM and 200 ms at 75, both under the floor: a clean take
+ * scored 20% with two thirds of strokes missing.
  */
 export function strokesTooCloseToHear(pattern: Pattern, bpm: number): boolean {
   return closestStrokesMs(pattern, bpm) < MIN_GRADED_STROKE_GAP_MS;
@@ -603,20 +449,9 @@ export interface PatternSummary {
   /** Strums in slots the pattern leaves silent. Never subtracts from the score. */
   added: number;
   /**
-   * The first pass in which every sounded slot landed in time, or null if none
-   * did. Zero means the pattern arrived whole.
-   *
-   * The whole reason the drill deals patterns at random rather than repeating
-   * one. Justin's own test of a pattern being automatic is that it survives
-   * without attention, and the measurable form of that is recall under switch:
-   * after coming off a different pattern, does this one come out right the first
-   * time round, or does it take two goes of fumbling to settle. Accuracy
-   * averaged over a long run hides exactly that.
-   *
-   * Still called `settledBar` because that is the name it is stored under in
-   * every daily log already written, and a field the app reads back from disk is
-   * not renamed for tidiness. Every pattern that existed when it was named was
-   * one bar long, so the two readings agreed.
+   * First pass in which every sounded slot landed in time (0 means at once), or null. The drill deals
+   * patterns at random to test recall after a switch, which a long average would hide.
+   * The name `settledBar` is kept because it is already stored in daily logs.
    */
   settledBar: number | null;
 }
@@ -684,16 +519,8 @@ export function summarisePattern(outcomes: readonly SlotOutcome[], pattern: Patt
 }
 
 /**
- * How well established a pattern is, from its own recent runs.
- *
- * Named for what the lesson asks for: "these strumming patterns should feel so
- * consistent that they almost become automatic". Three clean runs rather than
- * one, matching the rule the rest of the app already uses for a change pair, and
- * for the same reason: one good run is a good day.
- *
- * `automatic` deliberately requires settling on the first pass, not merely a
- * high score. A pattern you recover on the third go is one you are working out;
- * a pattern that arrives whole is one you have.
+ * How established a pattern is, from its recent runs. Three clean runs, as for a change pair.
+ * `automatic` requires settling on the first pass, not just a high score.
  */
 export type PatternStanding = 'new' | 'learning' | 'automatic';
 
@@ -717,16 +544,9 @@ export function patternStanding(runs: readonly PatternRunRecord[]): PatternStand
 }
 
 /**
- * Which pattern to deal next.
- *
- * Weighted towards the least established, because time spent on a pattern that
- * is already automatic is time not spent on one that is not. But never only
- * those: one established pattern is always eligible, because the switch is the
- * exercise and a switch needs something to switch away from. Dealing purely by
- * weakness would drill three shaky patterns against each other and never test
- * recall of a solid one.
- *
- * Deterministic in its input so it can be tested; the caller supplies the roll.
+ * Which pattern to deal next, weighted to the least established. One automatic pattern always stays
+ * eligible, so there is something solid to switch away from and recall.
+ * The caller supplies the roll, so it is testable.
  */
 export function dealNext(
   deck: readonly { pattern: string; standing: PatternStanding }[],

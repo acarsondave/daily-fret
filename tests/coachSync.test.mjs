@@ -1,17 +1,6 @@
-// What a cloud read is allowed to do to a session that is still running.
-//
-// The defect: `syncFromRemote` merged every other field by falling back to the
-// local copy and then wrote `coachProgress: data.coachProgress ?? null`. A
-// coached session paused on this device — the phone propped on the music stand,
-// mid-routine, five segments in — was discarded the moment any equal-or-newer
-// snapshot arrived from the cloud without one, which is what every write from
-// the laptop looks like. The session cannot be reconstructed: the segment index
-// and the results so far live nowhere else.
-//
-// So the rule pinned here is that an in-progress session is only ever replaced
-// by a newer in-progress session, and the awkward case is the one the old code
-// got right by accident: a session genuinely started on another device after
-// this one, which must win.
+// What a cloud read may do to a running session. A newer in-progress session replaces the local one;
+// a remote snapshot without a session must not discard it, since the segment index and results exist
+// nowhere else. A session started later on another device must win.
 
 import assert from 'node:assert/strict';
 

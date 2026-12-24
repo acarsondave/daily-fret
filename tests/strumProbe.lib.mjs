@@ -1,25 +1,10 @@
-// The strum-pattern drill against the metronome, end to end, on synthesised
-// takes whose answers are known. The machinery behind tests/strumProbe.test.mjs.
-//
-// Every stage between the speaker and the score is driven with the shipping
-// code: the metronome's own click voices and its heard-phase arithmetic, the
-// TimingAnalyser, fitBeatGrid, the drill's clock (DrillClock and
-// onsetsBeforeDeal, src/lib/strumClock.ts) and matchPattern. What is synthesised
-// is only what a browser and a room add, and each of those is a parameter:
-//
-//   - output latency, either reported by the browser or, as on WebKit which
-//     only has baseLatency, reported as a few milliseconds
-//   - input latency, never reported
-//   - frame delivery: a 1024-sample worklet frame reaches the page 1-4 ms after
-//     its last sample was captured, with an occasional 20-80 ms main-thread stall
-//   - the output context's clock, read in render-quantum steps
-//   - sample rate; input level, nominal or +14 dB into a soft clip
-//   - strummed chords that ring until each string is struck again, strings
-//     spread 10-30 ms, up strums quieter and on the top four strings only
-//   - a player on time, leaning, or jittering
-//
-// Levels are set from the author's own sessions (see LEVELS below), and every
-// random number comes from a seeded generator, so a run is reproducible.
+// The strum-pattern drill against the metronome on synthesised takes with known answers; the machinery
+// behind tests/strumProbe.test.mjs. Shipping code drives every stage: click voices and heard phase,
+// TimingAnalyser, fitBeatGrid, DrillClock and onsetsBeforeDeal (src/lib/strumClock.ts), matchPattern.
+// What a browser and room add is synthesised as parameters: output and input latency (WebKit reports
+// only baseLatency), 1-4 ms frame delivery with 20-80 ms stalls, render-quantum clock steps, sample
+// rate, input level, ringing chords with strings spread 10-30 ms, and player timing.
+// Levels come from real sessions (see LEVELS). The random numbers are seeded.
 
 import { parsePattern, matchPattern, summarisePattern } from '../src/lib/strumPattern.ts';
 import { TimingAnalyser, TIMING_FRAME_SIZE } from '../src/audio/timing.ts';
@@ -58,20 +43,12 @@ export const STRUM_FROM_BAR = 1;
 export const BARS = 9;
 
 /**
- * Input levels, from the author's sessions.
- *
- * Nominal is the 6 Dec input (48 kHz device): chord-drill frames ran at an rms
- * median of 0.018-0.025. Hot is the 7 Dec input (44.1 kHz device), about five
- * times that, rms median 0.10: +14 dB. The soft clip is a tanh, so +14 dB only
- * flattens the very top of a downstroke, matching 7 Dec's 6 frames at full
- * scale in 17 053.
- *
- * The click's level at the microphone is the one figure the sessions only give
- * indirectly. On 7 Dec (hot) the drill heard 148 of 181 clicks, and the 33 it
- * missed were 30 on two alternate beats of the bar, the quietest voice: the
- * click there sat at the detector's floor. CLICK_GAIN is set so the probe
- * reproduces that at +14 dB on the code the sessions ran, and is then the same
- * click at nominal level.
+ * Input levels, from recorded sessions.
+ * Nominal (6 Dec, 48 kHz): chord-drill frames at rms median 0.018-0.025. Hot (7 Dec, 44.1 kHz):
+ * about 5x, median 0.10, +14 dB. The tanh soft clip then only flattens the top of a downstroke,
+ * matching 6 full-scale frames in 17 053.
+ * CLICK_GAIN is set so that at +14 dB the probe reproduces 7 Dec: 148 of 181 clicks heard, with 30 of
+ * the 33 misses on two alternate beats (the quietest voice). Nominal uses the same click.
  */
 export const LEVELS = { strumAmp: 0.034, clickGain: 0.072, hotDb: 14 };
 

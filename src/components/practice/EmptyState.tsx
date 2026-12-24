@@ -12,17 +12,8 @@ interface Props {
 }
 
 /**
- * The shape every "nothing here yet" moment takes.
- *
- * It used to be a mark in a ring, a title, and a sentence describing the screen
- * the player would get if they practised: "Every day you practise lands here,
- * with what you played and how it went." Three panels, three descriptions, all
- * of them asking someone to picture something the app could simply draw.
- *
- * So it draws it. The panel is outlined the way a missing surface is outlined in
- * surfaceBoundary.css, unfilled and dashed, with the shape of the filled screen
- * ghosted inside it. What is left in words is the state itself, which no drawing
- * can assert, and the one tap that ends it.
+ * The shape of every empty state: a dashed outline (as in surfaceBoundary.css) with a ghost of the
+ * filled screen inside, the state in words and the one tap that ends it.
  */
 export function EmptyState({ preview, title, action }: Props) {
   return (

@@ -1,17 +1,6 @@
-// A guitar for a browser that does not have one.
-//
-// Chromium will play a WAV file into getUserMedia in place of a real microphone
-// (--use-file-for-fake-audio-capture), which is the only way a test can prove
-// the thing this product is built on: that a note played in the room reaches the
-// screen. Its own built-in fake device emits a beep pattern no pitch detector
-// would call a guitar string, so the file is generated here instead.
-//
-// Four open strings, plucked in turn with a real decay envelope so each one dies
-// before the next begins. The detector's note tracking re-arms on that silence,
-// so four plucks are four separate events rather than one long tone.
-//
-// Written to a temp path at run time rather than committed: it is 350 kB of
-// samples that a dozen lines can regenerate exactly.
+// A guitar for the browser: Chromium plays this WAV into getUserMedia
+// (--use-file-for-fake-audio-capture); its built-in beep is not a string. Four open strings plucked in
+// turn, each decaying to silence so the note tracker re-arms. Generated at run time, not committed.
 
 import { writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';

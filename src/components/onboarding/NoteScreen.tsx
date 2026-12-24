@@ -7,14 +7,8 @@ import { usePitchDetector } from '../../hooks/usePitchDetector';
 import { DEFAULT_TUNING_ID, getTuning, nearestString, readPitch } from '../../audio/tuning';
 
 /**
- * One. The note.
- *
- * The proof the whole product rests on, done rather than described: play a
- * string, and the string lights on the headstock while the letter is drawn at
- * the size of the only thing on screen. The wizard this replaced spent five
- * screens talking about the microphone before opening it once, and then
- * reported the result as a line of text reading "Heard G. That is the
- * microphone working."
+ * Screen one: play a string, and it lights on the headstock while the letter shows large.
+ * This proves the app can hear the guitar by doing it instead of describing it.
  */
 
 /** Marks that unlock the way on. Three is two more than a coincidence. */

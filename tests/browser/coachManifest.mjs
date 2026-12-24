@@ -1,14 +1,6 @@
-// The coach's list of spoken names has to reach a phone that already has one.
-//
-// The voice clips are cached CacheFirst, which is right: a clip at a given name
-// never changes. The manifest that lists them sat under the same rule and was
-// fetched with `cache: 'force-cache'` besides, so the first copy a device ever
-// saw was the copy it kept. A drill added to the pack stayed unannounced on
-// every installed app forever.
-//
-// Asserted against a real service worker. (Originally a NetworkFirst runtime
-// cache; the pack is precached now, see vite.config.ts.)
-//
+// A new coach manifest must reach a phone that already has one. Clips are cached CacheFirst; the
+// manifest must not be, or a drill added to the pack is never announced. Uses a real service worker
+// (the pack is precached, see vite.config.ts).
 //   npm run build && npx vite preview --port 4173
 //   PREVIEW_URL=http://localhost:4173/ node tests/browser/coachManifest.mjs
 

@@ -1,15 +1,6 @@
-// The twelve notes as a closed loop, and the same loop as a length of string.
-//
-// Everything here is derived from src/audio/tuning.ts rather than restated.
-// That file already owns the note-name table and says why it is written in
-// sharps; a second table here would be a second answer to the same question,
-// and the two would disagree the first time either changed. So the names come
-// out of `midiToName`, which is defined over every MIDI number and therefore
-// over every pitch class, and the flat spellings are computed from the sharp
-// ones instead of listed.
-//
-// A pitch class is a MIDI number with the octave discarded: 0 is C, 11 is B,
-// which is the convention `midiToName` already indexes by.
+// The twelve notes as a loop and as a length of string. Names come from `midiToName` in
+// src/audio/tuning.ts so there is one note table; flats are computed from the sharps.
+// A pitch class is a MIDI number without the octave: 0 is C, 11 is B.
 
 import { midiToName } from '../audio/tuning';
 

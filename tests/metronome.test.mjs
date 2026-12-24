@@ -1,17 +1,7 @@
-// The click, as arithmetic and as a waveform.
-//
-// Two failures this covers, both of which sound like a broken metronome rather
-// than a broken program, so nothing else here would have caught them:
-//
-//  1. Drift. The grid must stay exact over a long session. Adding one beat
-//     period repeatedly is the obvious implementation and is the one that
-//     accumulates; the scheduler steps from the origin instead, and this pins
-//     that down over ten thousand beats.
-//  2. The burst. When a tab is backgrounded its timers are clamped to a second
-//     or more, so the scheduler wakes to find the grid well behind the audio
-//     clock. Queuing those beats anyway starts every one of them immediately,
-//     which is a machine-gun stutter the moment you switch back. They have to be
-//     skipped, and the bar has to survive the skip.
+// The click as arithmetic and as a waveform. Covers:
+//  1. Drift: beats are stepped from the origin, not accumulated, checked over ten thousand beats.
+//  2. Burst: a backgrounded tab's timers are clamped, so overdue beats must be skipped (keeping the
+//     bar), not queued to play all at once.
 
 import {
   planBeats,
@@ -169,15 +159,8 @@ console.log('\nThe click itself\n');
 }
 
 // --- the browser takes the speakers away ------------------------------------
-//
-// A camera opening hands the output route to the media stack and leaves the
-// context suspended, which the app now does on purpose in the middle of a drill
-// on filming day. A suspended context does not throw away the clicks already
-// handed to the audio thread: its clock stops and it holds them, so every one
-// of them sounds the instant the route comes back — on a grid the count has by
-// then re-based off. Stopping the metronome has always silenced the queue for
-// exactly this reason. Being interrupted did not, and being interrupted is the
-// case that happens without anybody asking for it.
+// A camera opening suspends the context, which holds queued clicks and plays them all when the route
+// returns, on a grid that has since re-based. Interrupting must silence the queue as stopping does.
 console.log('\nThe route is taken and given back\n');
 {
   const started = [];

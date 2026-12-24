@@ -3,21 +3,9 @@ import { recoveryFor, type RecordingError } from '../../media/failure';
 import './recording.css';
 
 /**
- * The one thing this feature owes the person in front of the camera.
- *
- * It has a hard job. Honest means unmissable: nobody may ever discover after
- * the fact that they were filmed. Kind means calm: a flashing red badge in your
- * eyeline while you are trying to hold an F chord makes you play worse, and an
- * app that makes you self-conscious about being watched has defeated the point
- * of watching.
- *
- * So it is two marks with different jobs. A hairline frame around the whole
- * viewport, breathing slowly, sits entirely in peripheral vision: it is
- * impossible to be in this room and not know the camera is on, and it never
- * occupies the part of the screen the eye is using. And a small pill in the top
- * bar carries the facts, elapsed time included, for when you actually want to
- * know. Neither of them moves quickly, because nothing here is urgent; it is
- * simply true.
+ * Tells the player they are being filmed, unmissably but calmly: a hairline frame round the viewport
+ * breathes slowly in peripheral vision, and a small pill in the top bar shows elapsed time.
+ * Neither moves quickly, so it does not distract from playing.
  */
 
 interface Props {

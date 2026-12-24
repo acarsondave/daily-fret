@@ -1,27 +1,8 @@
-// What filming a session costs the thing that was already running.
-//
-// The chord detector is the product. It runs on the main thread: the audio
-// worklet hands frames over by postMessage and every chromagram, template match
-// and vote happens in ordinary JavaScript beside React. Encoding 720p video on
-// the same machine is not free, and until this file existed nobody had measured
-// whether it was free enough.
-//
-// The measurement is deliberately end-to-end rather than a profile. Chromium
-// takes a WAV file as its microphone, so the same thirty-four strums of Am and
-// Em go into every run; the only thing that changes between runs is whether a
-// camera is rolling and at what quality. What comes out is the number the player
-// would see (changes counted), the main thread's own duty cycle, and the gaps
-// between detector frames, which is where main-thread starvation shows up first.
-//
-// Why frame gaps are the sensitive metric: diagnostics timestamps every frame
-// with `performance.now()` at the moment the detector processes it, so a frame
-// that arrives late because the main thread was busy encoding is visible as a
-// gap wider than the nominal 1024-sample hop. Detection can survive a few of
-// those. A run of them is a drill that quietly stops counting.
-//
-//   node tests/browser/recordingLoad.mjs
-//
-// Set PREVIEW_URL to point at a build.
+// What filming costs the chord detector, which shares the main thread with 720p encoding. The same
+// 34 Am/Em strums are fed as a WAV with the camera off and at each quality, measuring changes counted,
+// main-thread duty cycle and gaps between detector frames. Gaps show starvation first: frames are
+// timestamped with `performance.now()`, so a late one is wider than the 1024-sample hop.
+//   node tests/browser/recordingLoad.mjs      (PREVIEW_URL to point at a build)
 
 import { chromium } from 'playwright';
 import { mkdtempSync } from 'node:fs';

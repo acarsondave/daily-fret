@@ -1,35 +1,9 @@
-// The headstock, drawn straight on, at the scale of the thing in your hand.
-//
-// A tuner's real question is "which peg do I turn", and the answer has a shape:
-// three machine heads a side, the string you are sounding running from the nut
-// out to one of them. Six abstract rows could say which string; only the
-// headstock says which peg, which is the part the hand acts on.
-//
-// ORIENTATION. The neck leaves the top of the frame and the headstock points
-// down, which is the guitar as its own player sees it: sitting with the
-// instrument in your lap, the neck runs off to your left and the thick string is
-// the one nearest you, and turning that view upright to fit a screen puts the
-// nut at the top with the low E on the left. It was drawn the other way up
-// before, tip at the top, which is how a guitar is photographed rather than how
-// it is played, and it put every peg somewhere the hand had to translate.
-//
-// So, reading down: the pegs nearest the nut carry the D and the G, because the
-// two middle strings have the furthest to travel sideways and so must reach
-// their posts soonest; the low E and the high E take the far pair at the tip.
-// The outer strings therefore fan across the inner posts on their way past,
-// which is what the real thing does and what a photograph of any three-a-side
-// headstock shows.
-//
-// It is rendered rather than drawn: the face is a shaded wood, the posts and
-// buttons are lit metal with real speculars, and the strings vibrate at the
-// measured input level. That last part is the whole point. The display is not a
-// picture of a guitar, it is a mirror of this one, moving because the instrument
-// is moving.
-//
-// Geometry lives in shared constants because two layers depend on it: the SVG
-// that draws the pegs, and an HTML layer of real buttons sitting exactly on top
-// of them, so the targets are focusable, labelled, and 44px without inventing
-// keyboard semantics for <g> elements.
+// The headstock, three pegs a side, so the tuner can show which peg to turn.
+// It is drawn tip down, as the player sees it: the neck leaves the top and the low E is on the left.
+// D and G take the pegs nearest the nut; low and high E take the pair at the tip.
+// The strings vibrate with the measured input level.
+// Geometry is in shared constants because the SVG and an HTML layer of real buttons over the pegs
+// both use it. The buttons give focusable, labelled 44px targets.
 
 import { useEffect, useMemo, useRef } from 'react';
 import clsx from 'clsx';
@@ -121,17 +95,10 @@ const MAX_SWING = 5.2;
 /** The eye reads a slow shimmer as a live string; faster reads as noise. */
 const SWING_HZ = 6;
 
-/* --- The dial around the peg ---------------------------------------------- *
- *
- * How far the string is out, drawn where the hand is: an arc wrapped round the
- * post it is about. It starts at the top of the post, which is true pitch, and
- * runs clockwise when the string is sharp and anticlockwise when it is flat. It
- * shortens as the peg turns and disappears when the string arrives.
- *
- * The arc is a distance, not a hand instruction. Which way a machine head turns
- * to tighten depends on the hardware and on how the string was wound, neither of
- * which the app can see, so the drawing says how far and which side, and the one
- * word beside it says which way. */
+/* --- The dial around the peg ----------------------------------------------
+ * An arc round the string's post showing how far out it is. It starts at the top (in tune), runs
+ * clockwise when sharp and anticlockwise when flat, and shrinks as the string arrives.
+ * It shows distance only: which way to turn a machine head depends on hardware and winding. */
 
 /** The dial's radius, clear of the halo and the aim ring so nothing overlaps,
     and wide enough to be read at practice distance. */
@@ -196,14 +163,8 @@ interface Props {
   strings: TuningString[];
   activePosition: number | null;
   /**
-   * How far the sounding string is from where it belongs, signed: negative is
-   * flat. Null whenever there is nothing to be sure about, which is what stops
-   * the dial drawing a distance the tuner has not actually measured.
-   *
-   * Optional because the tuner is not the only surface that draws this
-   * instrument. First run uses it to show which string just sounded and is not
-   * measuring distance at all, and defaulting to null is the same statement the
-   * doc above makes: no arc, because nothing was measured.
+   * Signed distance of the sounding string from pitch, negative is flat. Null when nothing is certain,
+   * so no arc is drawn. Optional because first run uses this drawing without measuring distance.
    */
   cents?: number | null;
   /** The reading is closer to some other note, so the distance means nothing. */

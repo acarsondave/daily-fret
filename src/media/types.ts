@@ -1,22 +1,8 @@
-// What a practice recording is, as a piece of data.
-//
-// The app cannot watch the player's hands, and a teacher is not available. The
-// answer is footage: the camera stays where it is and the app films the session
-// as a side effect of running it. This file is the model everything else in
-// src/media/ reads and writes, and it is deliberately shaped for two things
-// that do not exist yet, because retro-fitting either one would mean rewriting
-// every clip already on disk:
-//
-//  - Cloud upload. `location` names where the bytes are rather than assuming,
-//    and `upload` records what has been sent. A later pass adds a backend to
-//    the union and fills the field in; nothing already stored has to move.
-//  - Automated technique analysis. `analysis` is absent until an analyser has
-//    looked at a clip, which is a different statement from "found nothing", and
-//    it carries the engine version so old verdicts can be told apart from new
-//    ones and re-run.
-//
-// Nothing here holds video bytes. The index is small enough to sit in
-// localStorage; the footage never goes anywhere near it.
+// The data model for a practice recording, used by everything in src/media/. It leaves room for:
+//  - cloud upload: `location` says where the bytes are and `upload` what has been sent;
+//  - technique analysis: `analysis` is absent until a clip is analysed (not the same as "found
+//    nothing") and carries the engine version so old verdicts can be re-run.
+// No video bytes here: the index is small enough for localStorage.
 
 /** Why a clip exists, which is also what may prune it. */
 export type RecordingKind =

@@ -1,14 +1,6 @@
-// The arithmetic and the honesty of the note finder.
-//
-// Three things are settled here. The first is what a played pitch is allowed to
-// prove: a prompt that named a string is answered only by the exact MIDI number
-// that position makes, and the same letter an octave away is reported as a
-// different position rather than waved through. The second is that a position
-// played against a lit answer is never counted as one recalled from memory,
-// anywhere. The third is the ladder: which rung a session runs at comes from that
-// rung's own history, three clean runs clear it, one poor run takes it back.
-//
-// The drawing is checked in a browser; this is where the maths is settled.
+// The note finder's rules: a string prompt is answered only by the exact MIDI number; a position
+// played against a lit answer never counts as recalled; a session's rung comes from its own history
+// (three clean runs clear it, one poor run takes it back).
 
 import {
   ALL_NOTES,

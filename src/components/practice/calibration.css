@@ -29,15 +29,7 @@
   margin: var(--space-1) 0 var(--space-2);
 }
 
-/* No z-index here on purpose. The calibration surface takes its shell from
-   `.practice-overlay` and its layer from the overlay stack at runtime (see
-   components/overlayStack.ts).
-
-   It used to declare `.calibration-overlay { z-index: 1200 }` — a
-   same-specificity override of the shell class, from a second stylesheet. The
-   tuner's built chunk carries its own copy of that shell rule, so whichever
-   chunk the browser loaded last decided the winner: use the tuner, then
-   recalibrate, and the whole flow opened behind the settings dialog that
-   launched it, leaving only the settings close button reachable. Which overlay
-   is in front is a fact about what is already open, and a stylesheet cannot
-   know it. */
+/* No z-index here on purpose. The layer comes from the overlay stack at runtime (see
+   components/overlayStack.ts). A z-index override of `.practice-overlay` from this file depends on
+   chunk load order, because the tuner chunk ships its own copy of the shell rule, and it can open
+   calibration behind the settings dialog. */

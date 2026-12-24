@@ -1,14 +1,6 @@
-/* Guitar tab, engraved.
-   Drawn on the same pen as the chord boxes and the neck inside the note circle:
-   hairlines for the instrument, solid marks for the music, and one accent that
-   only ever means "here, now".
-
-   The rendering this replaced was the note text in a monospace grid with a
-   pinned string-name gutter. That fixed which-string-is-which and nothing else:
-   a riff wider than the phone still had to be dragged sideways with the hand
-   that is supposed to be holding the guitar, and every piece of musical
-   structure in it (bars, repeats, ties) was a punctuation character sitting at
-   the same weight as the dashes around it. There are no characters left. */
+/* Engraved guitar tab in the style of the chord boxes: hairlines for the instrument, solid marks for
+   the music, one accent meaning "here, now". No text characters, and a riff wraps instead of
+   scrolling sideways, since the player's hands are on the guitar. */
 
 /* A riff is the thing being read while playing, so the cue column takes the
    width rather than shrinking to its own contents. Without this the staff is

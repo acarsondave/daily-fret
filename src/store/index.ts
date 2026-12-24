@@ -90,21 +90,10 @@ export interface CoachProgress {
 }
 
 /**
- * Which of two saved sessions is the one still being played, local or cloud.
- *
- * The merge used to take the cloud's answer outright: `data.coachProgress ??
- * null`. Every other field in the snapshot falls back to the local copy, and
- * this one alone threw it away, so a session paused mid-routine on this device
- * was deleted by the next write from any other device — which carries no
- * session of its own precisely because the session is here. Nothing else holds
- * the segment index or the results so far, so there is no recovering it.
- *
- * A session is replaced only by a session, and the later one wins: `startedAt`
- * when both builds wrote one, the date they are filed under otherwise. What
- * this deliberately does not do is treat the absence of a remote session as a
- * finish. A session completed on the laptop therefore lingers on the phone
- * until it is finished or abandoned there, which costs one dismissal; the
- * alternative cost a live session.
+ * Which saved session to keep, local or cloud. A session is only replaced by a session, the later by
+ * `startedAt`, else by date. A missing remote session is not a finish: nothing else holds the segment
+ * index and results, so dropping it would lose a live session. The cost is that a session finished on
+ * another device lingers here until dismissed.
  */
 function laterSession(
   local: CoachProgress | null | undefined,
@@ -180,17 +169,8 @@ export interface UserData {
   // code. Set in onboarding, moved on by hand. Absent means never asked.
   currentLesson?: string;
   /**
-   * Every lesson this account has stood on, in the order it reached them.
-   *
-   * `currentLesson` is one overwritten string, so on its own the app can say
-   * where you are and can never say how you got here: the day you left module 3
-   * is gone the moment you set module 4. That makes the long look back a
-   * snapshot rather than a path, and unlike everything else here the missing
-   * days cannot be recovered later. Hence a journal, appended to rather than
-   * replaced.
-   *
-   * One entry per arrival, never per set: moving back and forth between two
-   * lessons in an afternoon is one journey, not four.
+   * Every lesson the account has stood on, in order, because `currentLesson` is overwritten and past
+   * days cannot be recovered. One entry per arrival; moving back and forth does not add more.
    */
   lessonJournal?: LessonStand[];
   // Mirrors chord diagrams. A left-handed player reading a right-handed chord
@@ -208,18 +188,9 @@ export interface UserData {
   // without being asked is one you turn off rather than tune.
   reminder?: ReminderSettings;
   /**
-   * The neck, as the note finder has filled it in.
-   *
-   * One entry per position the drill named and was answered at, keyed
-   * `string:fret` (src/lib/noteFinder.ts). Not a daily log and deliberately not
-   * keyed by day: what a position is worth is the accumulation of every time it
-   * was asked, and the note circle draws it as a record that grows over months.
-   *
-   * What it records is exactly what the app can stand behind: the prompt named
-   * this position and the note that position makes came back. A microphone
-   * cannot see which string a pitch came off, so this is never a claim that the
-   * finger went here. An answer played while the drill had it lit on the neck is
-   * counted separately again, under `shown`, and never moves the standing.
+   * The neck as the note finder has filled it, keyed `string:fret` (src/lib/noteFinder.ts), accumulated
+   * over all time, not per day. It records that the named position's note came back, not where the finger
+   * went. Answers played while lit count under `shown` and never move the standing.
    */
   noteMap?: NoteMap;
   /**
@@ -228,19 +199,10 @@ export interface UserData {
    * routine keeps every schedule. Merged per item by last-answered.
    */
   recall?: RecallState;
-  // What a task id used to mean, for the two drills that once filed their
-  // results under one.
-  //
-  // Chord Perfect and the anchor rotation wrote their numbers under the id of
-  // the task they were launched from, so renaming, rebuilding or regenerating a
-  // routine orphaned every one of them. They are keyed by what was played now
-  // (src/lib/drillKeys.ts), and this map is the only thing left that can say
-  // what a given task id was drilling. It is captured from the routines the
-  // first time this build loads them and is append-only after that, because the
-  // task an entry describes may already be gone by the time anything asks.
-  //
-  // Nothing rewrites a day. Old logs are read through this map and stay on disk
-  // exactly as they were recorded.
+  // What a task id used to mean, for Chord Perfect and the anchor rotation, which once filed results
+  // under it. Results are keyed by what was played now (src/lib/drillKeys.ts). Captured from the
+  // routines on first load and append-only, since the task may be gone later.
+  // Old logs are read through this map and never rewritten.
   drillKeyAliases?: Record<string, string>;
   /**
    * What each combined task became when it was split into atomic ones
@@ -1151,14 +1113,9 @@ export const useUserData = () =>
   useStore((s) => s.accounts[s.currentAccountId] ?? defaultUserData);
 
 /**
- * The practice logs with every result under the key it would be written under
- * today.
- *
- * The stored days are untouched; this is a read adapter over them (see
- * src/lib/drillKeys.ts). Every analysis of the history goes through here rather
- * than through `useUserData().dailyLogs`, because a reader that skips it sees
- * the last few months of Chord Perfect and anchor-rotation numbers as belonging
- * to task ids and therefore to nothing.
+ * The logs with every result under today's key: a read adapter, the stored days are untouched. All
+ * history analysis must use this rather than `dailyLogs`, or older Chord Perfect and anchor-rotation
+ * results count for nothing (src/lib/drillKeys.ts).
  */
 export const drillLogsOf = (acc: UserData): Record<string, DailyLog> =>
   resolveDrillLogs(acc.dailyLogs, acc.drillKeyAliases);

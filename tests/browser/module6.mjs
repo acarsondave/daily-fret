@@ -1,13 +1,8 @@
-// Module 6, in a real browser: the routine update, alternate picking and 6/8
-// strumming, each driven from the Home screen the way the author will meet them.
-//
+// Module 6 in a real browser: the routine update, alternate picking and 6/8 strumming, from Home.
 //   node tests/browser/module6.mjs [shotsDir]      (PREVIEW_URL to point elsewhere)
-//
-// Decoded PCM feeds the real capture worklet on its own audio clock. Set
-// M6_AUDIO_SOURCE=native to diagnose the OS fake microphone separately; busy
-// Linux hosts can drop its chunks. Scores are never mocked or relaxed.
-// Phone width throughout, with the browser's light preference (the app has
-// one established dark palette, not a separate light theme).
+// Decoded PCM feeds the real capture worklet on its own clock. M6_AUDIO_SOURCE=native uses the OS fake
+// mic for diagnosis (busy Linux hosts can drop chunks). Scores are never mocked or relaxed.
+// Phone width, with a light colour preference (the app has only a dark palette).
 
 import { chromium, webkit } from 'playwright';
 import { isWebKit as IS_WEBKIT, contextOptions } from './engine.mjs';

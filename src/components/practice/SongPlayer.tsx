@@ -31,23 +31,11 @@ interface Props {
   onFinish?: (reachedEnd: boolean) => void;
 }
 
-// A song, two ways.
-//
-// **Record mode: play with the band. Chart mode: play the song.** They are not a
-// good one and a degraded one. Playing to a record is where you find out whether
-// you have it; playing the chart at seventy percent with the chords under you is
-// where you get it. Neither is the fallback for the other, and the app never
-// switches between them on its own: a connection dying mid-song leaves the
-// record stage stalled where it always stalled, with the chart card there.
-//
-// Nothing on either stage is scored. The microphone would hear the record
-// through the speakers, so any accuracy number would be grading the band and
-// reporting it as the player's, and a generated backing would be worse: it would
-// be grading the app. There is no streak, no miss count and no fail state
-// anywhere inside a song, and that rule is older than chart mode.
-//
-// This component keeps the phases, the chords, the choice and the results. The
-// two engines live in their own files, and neither knows the other exists.
+// A song in two modes: record mode plays with the recording, chart mode plays the chart. Neither is a
+// fallback and the app never switches between them by itself.
+// Nothing is scored in either: the mic would hear the backing through the speakers, so any accuracy
+// number would grade the backing. No streak, miss count or fail state inside a song.
+// This component keeps phases, chords, choice and results; the two engines live in their own files.
 export function SongPlayer({
   songId,
   onClose,

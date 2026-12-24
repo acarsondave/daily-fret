@@ -1,18 +1,7 @@
-// Practice video, driven in a real browser.
-//
-// Everything in this feature that can be tested without a camera is tested in
-// tests/recording.test.mjs. What is left is the part that only a browser knows:
-// whether a MediaRecorder actually produced bytes, whether those bytes reached
-// the Origin Private File System, whether the index that points at them agrees
-// with the disk, and whether a drill still runs when none of that works.
-//
-// That last one is the promise the whole design rests on: the session is the
-// product and the recording is a passenger. It is checked twice here, once with
-// recording switched off and once with the camera refused.
-//
-//   node tests/browser/recording.mjs [outputDir]
-//
-// Against the shared dev server by default; set PREVIEW_URL for a build.
+// Practice video in a real browser (tests/recording.test.mjs covers the rest): MediaRecorder produces
+// bytes, they reach the Origin Private File System, the index matches the disk, and a drill still runs
+// with recording off or the camera refused.
+//   node tests/browser/recording.mjs [outputDir]      (PREVIEW_URL for a build)
 
 import { chromium } from 'playwright';
 import { mkdirSync } from 'node:fs';
@@ -242,16 +231,9 @@ const filesOnDisk = (page) =>
 }
 
 // --- what a minute actually costs, at each setting --------------------------
-//
-// The settings pane quotes a rate derived from the bitrate the encoder is asked
-// for. This films at each setting and divides bytes by minutes, so the quoted
-// number can be compared against a real file rather than trusted.
-//
-// Chromium's fake capture device is a synthetic pattern, which VP9 encodes far
-// under its bitrate target because there is almost nothing in the frame to
-// encode. The numbers below are therefore a floor, not the figure a camera
-// pointed at a room will produce; what they prove is the ordering, the ratio
-// between settings, and that the quoted rate is never an understatement.
+// Films at each setting and compares bytes per minute with the quoted rate. Chromium's fake camera
+// compresses far below the bitrate target, so these are a floor: they check the ordering, the ratios
+// and that the quoted rate is never an understatement.
 {
   console.log('\nmegabytes a minute, measured\n');
   for (const quality of ['light', 'standard', 'detail']) {

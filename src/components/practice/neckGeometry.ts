@@ -1,17 +1,7 @@
-// Where a neck's frets and strings sit, for however much of the neck is drawn.
-//
-// Split out of NeckMap so a caller can lay real buttons over the figure without
-// importing a component to get at a number: a tap target has to be focusable,
-// named and thumb-sized, and an SVG rect is none of those without inventing
-// semantics for it. The note circle solves the same problem the same way.
-//
-// THE DRAWING IS ALWAYS THE SAME WIDTH. A rung that only asks about the first
-// four frets used to be drawn across all twelve, which put the whole of its
-// world in a quarter of a picture and made a fret about four millimetres of a
-// propped laptop. So the window narrows and the cells fatten to fill the same
-// canvas, which means every stroke weight, letter size and row height on the
-// figure keeps the meaning it already had: a narrower question is drawn bigger,
-// not drawn differently.
+// Where frets and strings sit for the stretch of neck drawn. Separate from NeckMap so callers can lay
+// real buttons over the figure (an SVG rect is not a focusable, named, thumb-sized target).
+// The drawing is always the same width: fewer frets means fatter cells, so strokes, letters and row
+// height keep their size.
 
 import { STRING_POSITIONS } from '../../lib/noteFinder';
 

@@ -1,23 +1,8 @@
-// Practice reminders.
-//
-// The honest constraint first, because it shapes everything below: a web page
-// cannot wake a sleeping phone. Scheduled delivery needs the Push API, which
-// needs a server holding VAPID keys and a job that fires while nobody is
-// watching. There is no such server here, and pretending otherwise would mean
-// shipping a reminder that silently never arrives — the exact failure that
-// makes someone stop trusting an app they were relying on.
-//
-// So there are three mechanisms, strongest first, and the settings screen says
-// which is which rather than implying one reminder that always works:
-//
-//   1. A calendar event. Downloaded once, it lives in the OS calendar and fires
-//      whether or not this app is open, running or installed. It is the only
-//      one that survives a closed phone, so it is offered first.
-//   2. A notification, while the app is open in a tab. Genuinely useful on a
-//      desktop left open all day, useless on a phone in a pocket.
-//   3. A nudge on the next visit. Not a reminder at all, but the thing that
-//      actually catches a missed day, so it needs no permission and is on by
-//      default.
+// Practice reminders. A web page cannot wake a sleeping phone without push, which needs a server with
+// VAPID keys and a scheduled job, and there is none. So, strongest first (settings says which is which):
+//   1. A calendar event. It lives in the OS calendar and is the only one that works with the app closed.
+//   2. A notification while the app is open in a tab.
+//   3. A nudge on the next visit. Needs no permission and is on by default.
 
 import type { DailyLog } from '../types';
 
@@ -89,15 +74,8 @@ export interface NudgeDecision {
 }
 
 /**
- * Whether to say something about practice on this visit.
- *
- * Deliberately conservative. It stays quiet before the chosen time (the day is
- * not over, and being chased at breakfast for an evening habit is what makes
- * people mute an app), on days that are not practice days, and once a day.
- *
- * `missed` counts scheduled days already gone, so the wording can be "it has
- * been three days" instead of a generic prod. Unscheduled days are skipped
- * rather than counted: a rest day the user asked for is not a failure.
+ * Whether to nudge on this visit. Quiet before the chosen time, on non-practice days and after one
+ * nudge a day. `missed` counts scheduled days gone by; unscheduled rest days are not counted.
  */
 export function nudgeDecision(
   logs: Record<string, DailyLog>,

@@ -14,18 +14,8 @@ interface QuickSetupProps {
 }
 
 /**
- * The three facts that decide whether a drill can hear you, one tap from the
- * practice screen: where the capo is, which microphone is open, and which guitar
- * the detector is matching against.
- *
- * They are here rather than only in settings because they are the settings that
- * change between sessions. Everything else in there (handedness, the reminder
- * schedule, strum patterns, the account) is set once and left. Putting the
- * volatile three behind three taps and a scroll is how a capo gets left on and
- * a whole practice quietly counts nothing.
- *
- * The label carries the capo state, because the app should say out loud what it
- * is assuming about the instrument in the room.
+ * The settings that change between sessions, one tap from the practice screen: capo, microphone and
+ * guitar profile. A capo left on makes a whole session count nothing, so the label shows its state.
  */
 export function QuickSetup({ onOpenSettings }: QuickSetupProps) {
   const account = useUserData();

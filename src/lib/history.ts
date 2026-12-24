@@ -49,18 +49,10 @@ interface Labelled {
 const REMOVED: Labelled = { label: 'A drill since removed', unit: '' };
 
 /**
- * A labeller with the routines' tasks indexed once.
- *
- * Built up front rather than scanned per result: a five-year history holds
- * thousands of results, and looking each one up by walking every task of every
- * routine turned reading the history into a nested loop over data that never
- * changes inside the call.
- *
- * A key that names what was played answers for itself, and is asked first: the
- * task index only knows about keys written under a task id, and a `pool:` or
- * `ring:` number falling through it would be labelled "A drill since removed" on
- * the day it was practised. Task ids stay behind it for the history recorded
- * before drillKeys.ts existed and never aliased.
+ * A labeller with the routines' tasks indexed once, since a long history has thousands of results.
+ * A key that names what was played is asked first, because the task index only knows keys written
+ * under a task id and `pool:` or `ring:` keys would be labelled "A drill since removed".
+ * Task ids are still checked for history recorded before drillKeys.ts.
  */
 function makeLabeller(routines: readonly Routine[]): (key: string) => Labelled {
   const byTaskId = new Map<string, Labelled>();
@@ -187,16 +179,8 @@ export interface WeekTotal {
 }
 
 /**
- * Practice days per week, for half a year at a glance.
- *
- * Weeks with no practice are emitted as zeros rather than skipped. Skipping
- * them compressed time: a month away drew as no gap at all, so a run of
- * practice that was broken read as unbroken, which is the one thing this chart
- * exists to tell the truth about.
- *
- * `through` is any date in the week the caller considers "now". Without it the
- * series stops at the last week practised, and someone who put the guitar down
- * three weeks ago would see a chart that ends on a full bar.
+ * Practice days per week. Empty weeks are emitted as zeros, or a month away would not show as a gap.
+ * `through` is any date in the current week; without it the series ends at the last week practised.
  */
 export function weeklyTotals(days: readonly HistoryDay[], through?: string): WeekTotal[] {
   const weeks = new Map<string, number>();

@@ -1,16 +1,9 @@
 import type { Routine } from '../../types';
 
 /**
- * What the second screen hands the third.
- *
- * Deliberately plain data, and deliberately already reduced to what gets drawn.
- * The whole beginner curriculum and the song catalogue both live behind the
- * chord screen's chunk, and passing the finished shape of the summary rather
- * than the inputs to compute one is what keeps the last screen, and the shell
- * around it, free of either.
- *
- * This file holds types only. Anything here that needed a function would put a
- * course-sized import in front of the microphone.
+ * What the second screen hands the third: plain data, already reduced to what gets drawn.
+ * The curriculum and song catalogue stay in the chord screen's chunk. Types only: a function here
+ * would pull a course-sized import in front of the microphone.
  */
 
 /** A chart, as the last screen draws it: a name and the shapes it asks for. */

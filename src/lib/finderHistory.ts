@@ -13,14 +13,8 @@ import { baseKey } from './drillWindow';
 import { RUNGS, type FinderRunRecord } from './noteFinder';
 
 /**
- * Every recorded run at one rung, oldest first.
- *
- * Counts come back as a rate, because a run is filed under a key that states the
- * window it was counted over and a ninety-second block is not worth more finds
- * than a sixty-second one. A run recorded before the median find time was kept
- * comes back with none, and `rungStanding` reads that as a run that does not
- * clear: the conservative direction and the only available one, since a time
- * cannot be recovered from a count.
+ * Every recorded run at one rung, oldest first, with counts as rates since the window varies.
+ * A run with no median find time reads as not clearing (`rungStanding`), as it cannot be recovered.
  */
 export function rungRuns(
   dailyLogs: Record<string, DailyLog>,

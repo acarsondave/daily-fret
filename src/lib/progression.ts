@@ -1,27 +1,9 @@
-// Where a learner actually stands, per skill.
-//
-// The design rule here is that competence is *derived*, never stored. Every
-// number comes from the practice logs that already exist, so nothing can go
-// stale, nothing needs migrating, and the app can never claim a skill is solid
-// on the strength of a flag somebody set once. The only thing written down is a
-// self-report for the skills the app admits it cannot measure, and that is
-// recorded as a claim rather than as a fact.
-//
-// What "solid" means is not decided here. lib/readiness.ts owns it: the bar, and
-// the three runs running that turn clearing it into a fact about the player.
-// This module used to fold the history into a lifetime maximum and call anything
-// over the bar solid, which meant one lucky minute on one pair marked a chord
-// permanently learned, unlocked what sat behind it, and took it off the list of
-// things to work on. The two halves of the app then disagreed out loud: Numbers
-// said "1 of 3" while the Journey said the same pair was done. Runs are carried
-// through to the rule now, and there is exactly one definition of good enough.
-//
-// Chord competence is read from *change* results rather than from Chord
-// Perfect. Chord Perfect does now say which shape earned what, but it counts
-// placements per block and the bar for a chord is a change rate, and folding
-// one unit into the other would be inventing a conversion nobody measured. Pair
-// results are per pair, they go back the full history, and a pair moving at
-// speed is real evidence for both of its chords.
+// Where a learner stands, per skill. Competence is derived from the practice logs and never stored,
+// so it cannot go stale or need migrating. Only self-reports for unmeasurable skills are written down,
+// and as claims. lib/readiness.ts owns what "solid" means (the bar, three runs running), so runs are
+// passed to that rule, not folded into a lifetime maximum.
+// Chord competence comes from per-pair change results, not Chord Perfect, which counts placements:
+// converting that to a change rate would be a conversion nobody measured.
 
 import type { DailyLog } from '../types';
 import { ALL_SKILLS, getSkill, type Skill } from '../data/skills';
@@ -425,18 +407,9 @@ function measure(skill: Skill, evidence: Evidence, claimed: boolean, today: stri
   }
 
   if (skill.id === 'technique.anchor-fingers') {
-    // Only a rotation counts. This used to take the best of every task-keyed
-    // result there was, which at the time meant Chord Perfect's totals as well,
-    // so a good block of placements could carry the anchor skill to solid
-    // without a rotation ever having been run. Ring keys name the drill, so the
-    // question has an exact answer now.
-    //
-    // Both prefixes, because the drill changed shape and the practice did not.
-    // Rotations used to loop and now sweep back and forth, which is a different
-    // enough exercise to deserve its own key and its own personal best; but a
-    // player who ran the old loop at the bar really did demonstrate the anchor
-    // move, and taking that away would be the app forgetting something true
-    // because we renamed something.
+    // Only rotation keys count, so other task results (such as Chord Perfect totals) cannot mark the
+    // anchor skill solid. Both prefixes count: the sweep has its own key and best, but a run of the old
+    // looping rotation still showed the anchor move.
     const rotations = runsUnderPrefixes(evidence.tasks, [SWEEP_PREFIX, RING_PREFIX]);
     const reading = read(rotations, ROTATION_BAR, today);
     if (!reading) return noRuns(ROTATION_BAR, 'changes', 'No anchor rotation run yet.');
@@ -613,15 +586,8 @@ export function allStandings(
 }
 
 /**
- * What to work on, best first.
- *
- * Closest to done wins, and done means the three-run rule, not one good result.
- * A learner with two runs banked finishes that this week; one who has never
- * touched a skill is starting from nothing, and putting that at the top of the
- * list is how a plan stops feeling achievable.
- *
- * Lapsed skills belong here and near the top: one run brings them back, which is
- * the cheapest real progress available on the whole list.
+ * What to work on, best first. Closest to done wins (done means the three-run rule). Lapsed skills
+ * are near the top because one run brings them back.
  */
 export function nextUp(standings: readonly SkillStanding[], count = 5): SkillStanding[] {
   return standings

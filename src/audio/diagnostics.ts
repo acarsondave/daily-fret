@@ -51,16 +51,14 @@ const CODE_LEGEND: Record<DiagCode, string> = {
 type FrameTuple = [number, number, number, number, number, number, number];
 
 // One engine verdict = [tMs, target, verdict, reason, confidence, latencyMs, source, suspects, missing, escape, dropped,
-//                        repeat, biChord, biSalience, biMargin, biRms]  (the last five were added 8 Dec 2026; older exports end at `dropped`).
-//   verdict  accept | partial | reject | unclear (what the verifier said, before the adapter's own rules)
-//   source   strike | sustain
-//   suspects ["<guitar string 1=high E..6=low E or ?>:<kind>"], e.g. "5:extra", "3:wrong-note"
-//   missing  MIDI notes of strings the verifier found missing
-//   escape   0, or why the adapter turned a held-back strum into an accept: 'stuck' (stuck-learner rule) | 'ringover'
-//   dropped  0 when the adapter acted on it, else why it did not: 'other-target' | 'pre-retarget' | 'phantom' | 'opening-sustain' | 'sustain-after-reject'
-//   repeat   0, 1 = a reject of the chord the drill is NOT waiting for while the built-in detector reads the chord just credited (the player is
-//            still on it: a normal extra strum, not a miss), 2 = same but the built-in detector read nothing (probably a repeat)
-//   biChord / biSalience / biMargin / biRms  what the built-in detector read around this strike (chord or 0, chroma salience, template margin, rms)
+//                        repeat, biChord, biSalience, biMargin, biRms]  (older exports end at `dropped`)
+//   verdict  accept | partial | reject | unclear (the verifier's answer, before the adapter's rules); source: strike | sustain
+//   suspects ["<guitar string 1=high E..6=low E or ?>:<kind>"], e.g. "5:extra"; missing: MIDI notes of missing strings
+//   escape   0, or why the adapter accepted a held-back strum: 'stuck' | 'ringover'
+//   dropped  0 when acted on, else 'other-target' | 'pre-retarget' | 'phantom' | 'opening-sustain' | 'sustain-after-reject'
+//   repeat   0; 1 = reject of a chord not waited for while the built-in detector reads the chord just credited (not a miss);
+//            2 = the same but the built-in detector read nothing
+//   biChord / biSalience / biMargin / biRms  built-in detector's chord (or 0), chroma salience, template margin and rms at this strike
 export type VerdictTuple = [number, string, string, string, number, number, string, string[], number[], number | string, number | string, number, string | number, number, number, number];
 export interface VerdictInput {
   target: string;

@@ -1,44 +1,11 @@
-// Finding a named note on the neck, and what the app is entitled to say about it.
-//
-// THE CORRECTION THIS MAKES. src/data/skills.ts used to file note names as
-// `known` on the grounds that "a naming quiz would work; listening would not".
-// The second half of that is wrong. Reciting the names is not the skill; putting
-// a finger on a named note quickly is, and that is a playing action with a pitch
-// on the end of it. So the app calls a note, the player plays it, and the pitch
-// detector confirms it.
-//
-// SHOWN, THEN RECALLED. This started life as a test of knowledge the player did
-// not have. Rung one named a note, drew a blank neck and started a clock, which
-// is a wall rather than a drill for anyone who has not already learnt where the
-// naturals are. A position nobody has ever recalled is therefore lit on the neck
-// and simply played; only once it has come back from memory is it asked with
-// nothing drawn, and a failed recall lights it again. The two are different
-// facts about a player and are kept apart everywhere: `found` counts recalls and
-// nothing else, `shown` counts placements, and `positionStanding` reads only the
-// first of them.
-//
-// WHAT THE MICROPHONE CAN AND CANNOT SETTLE. A pitch is a frequency, and a
-// frequency does not carry the string it came off: C at the third fret of the A
-// string and C at the eighth fret of the low E are the same 130.81 Hz and no
-// analysis of the sound will ever separate them. What a pitch does settle,
-// exactly, is the note and its octave, and on one named string a note and its
-// octave belong to exactly one fret. So the honest claim is:
-//
-//   the prompt named a position, and the pitch that position makes came back.
-//
-// It is not "you played it there". Everything downstream is written to that
-// standard: `judge` compares MIDI numbers rather than pitch classes wherever the
-// prompt named a string, the neck map records the position that was *asked for*,
-// and the two prompt forms where the app was never told where to look
-// (`free`, `echo`) deliberately write nothing to the map at all.
-//
-// THE LADDER. The six open strings by name is a week. This drill has to still be
-// worth opening in Grade 5, so the rungs run from the nut to the whole neck with
-// accidentals, then to finding a note with no string named at all, then to
-// finding the same note somewhere other than where it was shown. Which rung a
-// session runs at comes from that rung's own history and never from ambition:
-// exactly the rule lib/tempo.ts applies to BPM. `RUNGS` carries the argument for
-// where the bottom of it is, which is a place the course has actually reached.
+// Find a named note on the neck, confirmed by the pitch detector.
+// A position never recalled is lit and simply played; once recalled from memory it is asked with
+// nothing drawn, and a failed recall lights it again. `found` counts recalls and `shown` placements.
+// A pitch does not carry its string (C at A string fret 3 and low E fret 8 are both 130.81 Hz), so the
+// claim is only that the asked position's pitch came back. `judge` compares MIDI numbers when a string
+// is named, the neck map records the position asked for, and `free` and `echo` write nothing to it.
+// Rungs run from the open strings to the whole neck, then drop the string name. A session's rung comes
+// from that rung's own history, as lib/tempo.ts does for BPM.
 
 import { pitchClass, noteAtFret, fretOf, type PitchClass } from './noteCircle';
 import { DEFAULT_TUNING_ID, getTuning } from '../audio/tuning';
@@ -83,17 +50,11 @@ export const OPEN_STRING_NOTES: readonly PitchClass[] = [
 export const ALL_NOTES: readonly PitchClass[] = Array.from({ length: 12 }, (_, i) => pitchClass(9 + i));
 
 /**
- * How the prompt is put, which is not a cosmetic choice.
- *
- * - `string` names the note and the string. The answer is a position, and the
- *   pitch that comes back settles it exactly.
- * - `free` names the note and nothing else. The answer is any position on the
- *   neck that makes that note, so only the pitch class can be checked, and the
- *   app never learns where the hand went.
- * - `echo` shows a position and no letter. To answer it you have to name the
- *   note in your head and then find it somewhere else, which is the reverse
- *   direction: reading a position back into a name. A pitch that matches the
- *   class and is not the pitch that was shown is the proof.
+ * How the prompt is put.
+ * - `string` names the note and string; the pitch that comes back settles the position.
+ * - `free` names only the note; any position counts, so only the pitch class is checked.
+ * - `echo` shows a position and no letter; the answer is the same note elsewhere, proved by a pitch
+ *   with the same class that is not the pitch shown.
  */
 export type PromptForm = 'string' | 'free' | 'echo';
 
@@ -115,17 +76,9 @@ export interface FinderRung {
   /** A find inside this is what the rung is asking for. */
   budgetMs: number;
   /**
-   * The course lesson this rung's question needs, and cannot be asked before.
-   *
-   * Every rung on this ladder needs the note names, so every rung rests on the
-   * lesson that delivers them, and none of them is askable until a player has
-   * reached it. That is the whole of the sequencing failure this drill shipped
-   * with, stated as data so a gate outside the drill can act on it rather than a
-   * convention nobody can enforce.
-   *
-   * Checked against src/data/skills.ts by a test: this must be one of the
-   * lessons that skill already records as covering note names, so the code here
-   * cannot drift into a second, private opinion about what teaches what.
+   * The course lesson that must be reached before this rung can be asked, stated as data so a gate
+   * outside the drill can use it. A test checks it is one of the lessons src/data/skills.ts lists as
+   * covering note names.
    */
   taughtBy: string;
   /**
@@ -149,31 +102,12 @@ export interface FinderRung {
 const NOTE_NAMES_LESSON = 'b1-605';
 
 /**
- * The ladder, lowest first.
- *
- * WHERE THE BOTTOM OF IT CAME FROM. This started at "naturals on the low two
- * strings", and that was a sequencing mistake with a real cost: the first player
- * to use it said, correctly, that he did not know where the notes were. The
- * course teaches the system of note names in Grade 1 Module 5 and the six open
- * strings by name in Module 6, and nothing about the rest of the neck until well
- * after that. A drill whose first question is "where is C on the A string" is
- * therefore ahead of the course, and the two rungs below that question are the
- * fix: the open strings, which is exactly the Module 6 lesson, then the naturals
- * on one string, then two strings, then the neck.
- *
- * Above that it is ordered by what it costs a hand rather than by how much of
- * the neck it covers: the naturals below the fifth fret are the ones a beginner
- * needs for chord roots, the accidentals come next because they are the same map
- * with the gaps filled, and the whole neck only opens once first position is
- * quick. The last two rungs stop naming the string, which is where the exercise
- * turns from "where is C on the A string" into "where is C", the question barre
- * chords, CAGED and every scale shape actually ask.
- *
- * Ids never change. Inserting rungs below an existing one moves where it sits on
- * the ladder but not what its history is filed under, so nothing recorded before
- * this is orphaned. A player who had cleared a rung and now finds two easier ones
- * underneath is taken back down to them, which is the ladder's own rule working:
- * it never runs above a pace already proven, and three quick runs clear a rung.
+ * The ladder, lowest first. It starts at the open strings (Grade 1 Module 6, after note names in
+ * Module 5) because the course teaches nothing else on the neck until well after that.
+ * Above them it is ordered by cost to the hand: naturals below fret five (chord roots), accidentals,
+ * then the whole neck. The last two rungs stop naming the string.
+ * Ids never change, so inserting a rung does not orphan history. A player is taken back down to new
+ * easier rungs, because the ladder never runs above a proven pace.
  */
 export const RUNGS: readonly FinderRung[] = [
   {
@@ -353,15 +287,8 @@ export function fretOn(stringPosition: number, midi: number): number | null {
 const MIN_DRAWN_FRETS = 4;
 
 /**
- * The stretch of neck a rung's questions live on, plus a fret either side.
- *
- * The drill used to draw all twelve frets whatever it was asking, so the first
- * rung's four-fret world was a quarter of a picture nobody could read from a
- * propped laptop. Drawing the window instead makes a fret a target the size of a
- * fingertip. The margin is there so the window still reads as part of a neck
- * rather than as a diagram of nothing in particular, and the floor under it is
- * for the open-strings rung, whose questions all live at the nut and which drawn
- * to its own width would be two enormous cells rather than a fretboard.
+ * The stretch of neck a rung draws: its frets plus one either side, so frets stay large and it still
+ * reads as a neck. A floor on the width keeps the open-strings rung from being two huge cells.
  */
 export function rungWindow(rung: FinderRung): { from: number; to: number } {
   const from = Math.max(0, rung.minFret - 1);
@@ -436,16 +363,8 @@ export const QUICK_RUNS = 3;
 export type PositionStanding = 'unasked' | 'found' | 'quick';
 
 /**
- * Where one position stands, as a matter of recall.
- *
- * Reads `found` and nothing else, so a position played a dozen times against a
- * lit answer still stands at `unasked`. That is not a technicality: the whole
- * value of this record is that it says what the player can do from memory, and a
- * mark earned by copying a light would make it say something else.
- *
- * `unasked` is not a failure and must never be drawn as one. It is the app
- * saying nothing, which is the only honest thing to say about a fret it has
- * never had a recall out of.
+ * Recall standing of one position. Reads `found` only: copying a lit answer leaves it `unasked`.
+ * `unasked` is not a failure and must never be drawn as one.
  */
 export function positionStanding(find: NoteFind | undefined): PositionStanding {
   if (!find || find.found === 0) return 'unasked';
@@ -643,26 +562,10 @@ export function nextPrompt(
 }
 
 /**
- * What arrived, judged against what was asked.
- *
- * `right` on a `string` prompt is an exact MIDI match and nothing looser, which
- * is the whole of the drill's honesty: the same letter an octave away is a
- * different position and is reported as one.
- *
- * THE LOOSENING THAT WAS CONSIDERED AND REJECTED. A rule accepting the pitch
- * class wherever the rung's own frets left one place the note could be was built
- * here and then taken out again. The case for it was that a monophonic estimator
- * mis-octaves a low string, so refusing an octave-off reading would be the app
- * blaming the player for its own hearing. This estimator does not mis-octave:
- * tests/pitch.test.mjs asserts zero octave errors across the guitar range on
- * signals built to trip a naive detector, and src/audio/pitch.ts engineered that
- * out deliberately. Measured again while this was being written, over plucks
- * with no fundamental at all, quiet plucks, and inharmonic reverberant ones: not
- * one octave error in any of them.
- *
- * So the only thing the loosening would have bought is accepting the twelfth
- * fret when the nut was asked for, which is a wrong placement and not a misread.
- * A drill that cannot be failed measures nothing.
+ * Judges what arrived against what was asked. On a `string` prompt `right` is an exact MIDI match;
+ * the same letter an octave away is a different fret.
+ * Do not accept by pitch class there: the estimator does not mis-octave (tests/pitch.test.mjs asserts
+ * zero octave errors), so it would only accept wrong placements such as fret 12 for the open string.
  */
 export type FindOutcome =
   | { kind: 'right' }

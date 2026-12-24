@@ -1,16 +1,5 @@
-// The riff block, driven in a real browser.
-//
-// The old renderer put a monospace staff in the slot a description would
-// otherwise take, beside a countdown ring, and left it there. Three of its
-// faults could only ever be seen in a running page and none of them by a unit
-// test: whether the riff actually fits the screen it is read on, whether the
-// structure in it is drawn as structure, and whether anything moves.
-//
-// So every check below is about the rendered page. Nothing here asserts that a
-// component mounted: this project has already shipped a feature whose tests all
-// passed while the feature did not work, because they confirmed the code ran
-// rather than that the thing happened.
-//
+// The riff block in a real browser: the riff fits the screen, its structure is drawn as structure, and
+// movement is checked. Assert what the rendered page shows, not that a component mounted.
 //   npm run build && npx vite preview --port 5413 --strictPort
 //   PREVIEW_URL=http://localhost:5413/ node tests/browser/tabDrill.mjs
 

@@ -30,15 +30,9 @@ import {
 import './journey.css';
 
 /**
- * Where you are in a course that takes years, and what the part you are standing
- * in actually asks of you.
- *
- * Numbers live in Progress. This answers the question underneath them, and it
- * has one job the flat list it replaced could not do: a module is a mix of
- * things you drill for weeks and things you watch once, and the two are not the
- * same commitment. Showing "Holding The Guitar" in the same row shape as a chord
- * change turned a course map into a to-do list nobody would work through. See
- * journeyCourse.ts for where that split is decided.
+ * Where the player is in the course and what the current module asks. A module mixes things drilled
+ * for weeks with things watched once, so they are drawn differently. journeyCourse.ts decides which
+ * is which.
  */
 export function JourneyPanel() {
   const standings = useProgression();

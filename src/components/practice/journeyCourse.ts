@@ -1,18 +1,6 @@
-// The beginner course as a map, and the one distinction a map of it has to make.
-//
-// Every module holds two kinds of thing. Some of it is practice: a shape, a
-// change, a pattern, something you come back to for weeks and the app can put a
-// number on. The rest is taught once: how to hold the guitar, what a capo does,
-// how to read a chord box. You watch it, you have it, it never appears again.
-//
-// Rendered in the same visual language the second kind reads as a to-do list
-// full of items nobody would ever do. lib/routineBuilder reached the same
-// conclusion when it stopped putting "How To Hold Your Guitar" on a daily list;
-// this is the map's own statement of it, so the Journey can show a module's real
-// shape instead of a flat roll of lesson titles.
-//
-// Structure only, read from src/data/curriculum.ts. Every count here is the
-// course's own.
+// The beginner course as a map. Each module mixes things practised for weeks (shapes, changes,
+// patterns, which can be measured) with things taught once (holding the guitar, reading a chord box),
+// and the two are drawn differently. Structure and counts come from src/data/curriculum.ts.
 
 import {
   CURRICULUM,
@@ -144,22 +132,10 @@ export const gradeOf = (module: JourneyModule): JourneyGrade | null =>
   BEGINNER_PATH.find((g) => g.modules.includes(module)) ?? null;
 
 /**
- * Whether a skill is something the learner comes back to.
- *
- * Two reads off the taxonomy, never off a list of titles:
- *
- * - `measure.kind === 'known'` is the taxonomy's own word for knowledge rather
- *   than motor skill: reading chord boxes, what makes a chord minor, what a capo
- *   does. Each is learned once and there is nothing to repeat tomorrow.
- * - the `setup`, `theory` and `ear` families are about the instrument, or about
- *   knowing things, rather than about playing. Tuning is the sharp case: it is
- *   measured, it has a real drill behind it, and it is still not practice. It
- *   happens before practice and it has a surface of its own.
- *
- * Tapping your foot is the case that shows why the other half of the split is
- * labelled "taught here, not drilled" rather than "taught once". It is a motor
- * skill, it is worth repeating, and a foot is not in the microphone, so this app
- * has nothing to offer it beyond naming it. Saying so is the honest version.
+ * Whether a skill is something the learner comes back to, read from the taxonomy, not from titles.
+ * `measure.kind === 'known'` is knowledge, learned once. The setup, theory and ear families are not
+ * playing (tuning is measured but happens before practice). Foot tapping is why the other group is
+ * labelled "taught here, not drilled": it repeats, but the mic cannot hear a foot.
  */
 const PLAYING_FAMILIES = new Set<SkillFamily>([
   'chords',

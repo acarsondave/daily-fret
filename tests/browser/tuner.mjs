@@ -1,25 +1,8 @@
-// The tuner, in both engines, under every way it can fail to hear.
-//
-// This suite exists because of one bug report: "that tuner section is not even
-// working, just stuck at listening and doesn't really even open". Two separate
-// code paths produced that sentence, and neither raised an error anywhere:
-//
-//   1. The tuner's chunk stalled. The Suspense fallback said "Listening…" over
-//      the whole screen, forever, with no close button.
-//   2. The overlay shell's stylesheet only ever arrived with the drill
-//      components, so a tuner opened before any drill had `position: static`
-//      and laid itself out below the fold. Everything was in the DOM and
-//      nothing was on screen, which is exactly "doesn't really even open".
-//   3. WebKit refused to start the AudioContext (it is created after
-//      `await getUserMedia`, by which point the click has expired) and left the
-//      resume() promise pending rather than rejecting it, so start() never
-//      returned. The tuner opened and sat there reading "listening".
-//
-// Every check below is one of those, or one of the states next to them.
-//
-//   node tests/browser/tuner.mjs [outputDir]
-//
-// Against the shared dev server by default; set PREVIEW_URL for a build.
+// The tuner in both engines, under each way it can fail to hear:
+//   1. its chunk stalls and the Suspense fallback covers the screen with no close button;
+//   2. the overlay shell's stylesheet has not loaded, so the tuner lays out below the fold;
+//   3. WebKit refuses the AudioContext after `await getUserMedia` and leaves resume() pending.
+//   node tests/browser/tuner.mjs [outputDir]      (PREVIEW_URL for a build)
 
 import { chromium, webkit } from 'playwright';
 import { mkdirSync, mkdtempSync } from 'node:fs';

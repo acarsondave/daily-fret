@@ -1,13 +1,6 @@
-// The strum-pattern drill against the metronome, end to end, on synthesised
-// takes whose answers are known.
-//
-// The author's report: the drill "doesn't match the metronome well and
-// mis-detects strums, so correct playing looks wrong". This drives every stage
-// between the speaker and the score with the shipping code (see
-// tests/strumProbe.lib.mjs for what is real and what is modelled) over a matrix
-// of sample rates, input levels, tempos, patterns, players and latencies, and
-// holds the result to a stated tolerance.
-//
+// The strum-pattern drill against the metronome end to end, on synthesised takes with known answers,
+// over sample rates, levels, tempos, patterns, players and latencies, held to a stated tolerance.
+// See tests/strumProbe.lib.mjs for what is real and what is modelled.
 // Run alone: node tests/run.mjs strumProbe    (PROBE_VERBOSE=1 for every row)
 
 import {

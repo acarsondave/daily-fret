@@ -1,19 +1,7 @@
-// Where every bar of a chart sits when the app is the one keeping time.
-//
-// The sibling of songTiming.ts, and deliberately not a function inside it. That
-// file answers "where is this bar in the recording", which is a question about a
-// performance somebody else played and needs an anchor per section because a
-// real band's tempo wanders. This one answers "where is this bar at this
-// tempo", which is a question about a grid we are generating, and a generated
-// grid does not wander. Blurring the two would put a "no drift here" branch
-// through three hundred lines that exist entirely to handle drift.
-//
-// The output is byte-for-byte the same `SongTimeline` shape, which is the whole
-// point: SyncedChart, the section loop, the count-in and PlaybackControls take a
-// timeline and a clock, and none of them ever knew what a recording was.
-//
-// Time starts at zero on the first downbeat. A count-in is the clock starting
-// negative, not a bar bolted onto the front of the chart.
+// Where every bar sits when the app keeps time. Separate from songTiming.ts, which fits a recording
+// whose tempo wanders and needs anchors. A generated grid does not drift. The output is the same
+// `SongTimeline` shape, so chart, loop, count-in and controls work with either.
+// Time is zero on the first downbeat; a count-in is negative time.
 
 import type { Song, SongStepDef } from '../data/songs';
 import type { TempoPlan } from './tempo';

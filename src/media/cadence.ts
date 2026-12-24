@@ -1,24 +1,6 @@
-// How often the camera should bother.
-//
-// Filming every coached session was the wrong default and the author said so
-// plainly: it is heavy, and the size adds up. It is also the wrong shape for
-// what the footage is for. Twenty takes a week is a landfill nobody opens; one
-// deliberate take a week is a record, and a record is the thing that shows a
-// hand changing over months.
-//
-// So the question a session asks is not "is recording on" but "is this session
-// one of this week's".
-//
-// It used to be "is this the one this week", answered by measuring six days from
-// the last clip. That rolled: film on Saturday, film again the next Friday, and
-// the filming day walked backwards through the week until it landed somewhere
-// inconvenient. It also stopped after one take, so a day with two sessions in it
-// filmed the warm-up and not the run that went well.
-//
-// Now the player names the day. Every session on that day is filmed, and none on
-// any other day. That is a pure function of the calendar rather than of the
-// library: it needs no scheduler, no stored cursor, and no clock to keep in
-// sync, and deleting a clip cannot change whether today is Saturday.
+// Which sessions to film. Filming every one is heavy and rarely watched, so the player names a day of
+// the week: every session that day is filmed and no other. It depends only on the calendar, so there
+// is no stored cursor and deleting a clip changes nothing.
 
 import type { RecordingCadence, RecordingSettings } from './types';
 

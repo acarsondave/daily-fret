@@ -66,17 +66,9 @@ const VOICE_INTRO_BUDGET_MS = 12000;
 const delay = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
 /**
- * A finished run, held on the results screen rather than written on the spot.
- *
- * The write used to happen the instant a drill ended, which made both of the
- * results screen's new controls impossible to honour. Again cannot keep the
- * better of two takes if the worse one is already in the day's record, and Skip
- * cannot advance without recording something the store was told about five
- * seconds earlier.
- *
- * So a run is a proposal until the session leaves the segment. Nothing is lost
- * by waiting: the same commit runs when the countdown expires, when Again's
- * replacement lands, and when the player exits the overlay mid-hand-off.
+ * A finished run, held on the results screen until the session leaves the segment, so Again can keep
+ * the better take and Skip advances without a write. The same commit runs when the countdown expires,
+ * when the retake lands, and when the player exits during the hand-off.
  */
 interface PendingRun {
   /** Tells the day's record what happened. Runs exactly once, or never. */
@@ -183,16 +175,9 @@ export function CoachedSession({ routine: fullRoutine, taskIds, onClose }: Props
     return cp;
   });
 
-  // The date this session records under, decided once when it opens and never
-  // recomputed.
-  //
-  // It used to be read on every render, so a session running through midnight
-  // measured a drill against one date and settled it against the next. `settle`
-  // finds nothing to settle on a day with no measurement, returns the log
-  // unchanged, and the day the practice actually happened on ends up with no
-  // record of it at all. The clock is not allowed to move under a session in
-  // progress: a session belongs to the date it started, and a resumed one keeps
-  // the date of the sitting it is continuing.
+  // The date this session records under, fixed when it opens. If it were read on each render, a session
+  // crossing midnight would measure on one date and settle on the next, and `settle` would find nothing
+  // and record nothing. A resumed session keeps the date of the sitting it continues.
   const [today, setToday] = useState(() => resumeData?.date ?? getTodayString());
   // When this sitting began, which is what decides whether it is still the same
   // sitting later. A resumed session inherits it rather than restarting it, so
@@ -370,14 +355,9 @@ export function CoachedSession({ routine: fullRoutine, taskIds, onClose }: Props
   }, [index]);
 
   /**
-   * What this drill has recently been worth, and the window today's run is
-   * counted over.
-   *
-   * Snapshotted with the segment, for the same reason the tempo above is: a run
-   * must be judged against the history it started with, not against a history it
-   * has itself just moved. Only the three drills that produce a count have one;
-   * strum timing and patterns report a percentage, which says nothing about
-   * whether the microphone was working.
+   * This drill's recent rates and the window today's run is counted over. Snapshotted with the segment,
+   * like the tempo above, so a run is not judged against history it has just changed. Only the three
+   * drills that produce a count have one.
    */
   const priorRuns = useMemo<{ rates: number[]; windowSec: number } | null>(() => {
     if (!seg) return null;
@@ -423,16 +403,8 @@ export function CoachedSession({ routine: fullRoutine, taskIds, onClose }: Props
     });
   };
 
-  // The camera follows the segments rather than the session.
-  //
-  // One clip per drill, filed under the task it belongs to, which is what makes
-  // "show me the last time I played this" answerable later. It also means the
-  // rests are not filmed: an empty chair, eight times a session, is storage
-  // spent on nothing and footage nobody will scrub past.
-  //
-  // A retake is its own clip. The take is in the key because the footage of an
-  // attempt the player chose to redo is a different piece of practice from the
-  // one that replaced it, and overwriting either would lose whichever went well.
+  // One clip per drill, filed under its task, so rests are not filmed. The take number is in the key
+  // so a retake does not overwrite the earlier attempt.
   const clip = useMemo<ActiveClip | null>(
     () =>
       phase === 'segment' && seg

@@ -1,32 +1,8 @@
-// The neck, as the note finder has filled it in.
-//
-// THESIS. A fretboard wears where it is played. That is the figure: every
-// position the drill has asked about and been answered at is drawn as light on
-// the wood, and a position it has never put a question to is drawn as wood.
-// Nothing on it is a score, a percentage or a verdict — an unasked fret is not a
-// failure and must never look like one, so the only honest mark for it is none.
-//
-// It is therefore blank on the day it is first opened, and that is correct. What
-// makes it worth opening is what it looks like after a month and after a year:
-// the low strings filling first, first position going bright before the fifth
-// fret has been asked about at all, and the gaps that are still gaps.
-//
-// THREE LEVELS, NOT TWO. A position the drill lit and the player simply played
-// is drawn, and drawn as the different thing it is: a hairline outline rather
-// than light in the wood. Seeing where a note lives is worth recording and is
-// not worth claiming as knowing where it lives, and the two must be tellable
-// apart at a glance or the record stops meaning anything.
-//
-// ONE DRAWING, ANY STRETCH OF NECK. The same figure draws all twelve frets,
-// which is the record, and four of them, which is a rung being drilled. The
-// cells fatten to fill the same canvas rather than the canvas shrinking
-// (./neckGeometry.ts), so both are the same drawing at two zooms rather than two
-// drawings that would drift apart the day either changed.
-//
-// WHAT IT IS NOT A CLAIM ABOUT. A microphone hears a pitch, and a pitch does not
-// carry the string it came off. Every mark here means the prompt named this
-// position and the note that position makes came back — never "your finger was
-// here". src/lib/noteFinder.ts holds that argument in full.
+// The neck as the note finder has filled it in. Each asked and answered position is drawn as light;
+// an unasked fret is left as bare wood so it never looks like a failure.
+// A note played while its position was lit is only a hairline outline: seeing it is not knowing it.
+// The same figure draws all twelve frets or a four-fret rung; cells widen to fill (neckGeometry.ts).
+// A mark never claims which finger or string was used, since a mic hears only pitch (noteFinder.ts).
 
 import { useMemo, type CSSProperties } from 'react';
 import clsx from 'clsx';
@@ -54,15 +30,10 @@ const STANDARD = getTuning(DEFAULT_TUNING_ID);
 const STRING_LABEL = new Map(STANDARD.strings.map((s) => [s.position, s.name]));
 
 /**
- * What a mark on the board is saying.
- *
- * - `show` is an instruction: put a finger here, now. Filled, because it is the
- *   one mark the player is meant to act on rather than read.
- * - `found` is this run's recall, called out over the wear underneath.
- * - `shown` is this run's placement against a lit answer, which is a quieter
- *   claim and is drawn as one.
- * - `miss` is what arrived instead, drawn where it actually is, so the distance
- *   between the two is a distance rather than a sentence.
+ * - `show`: put a finger here now (filled, the one mark to act on).
+ * - `found`: this run's recall, over the wear underneath.
+ * - `shown`: this run's placement against a lit answer, a weaker claim.
+ * - `miss`: what arrived instead, drawn where it is.
  */
 export type NeckMarkKind = 'show' | 'found' | 'shown' | 'miss';
 
