@@ -27,18 +27,12 @@ let manifest: Manifest | null = null;
 let manifestPromise: Promise<void> | null = null;
 const lastIdx: Record<string, number> = {}; // event -> last index, to avoid immediate repeats
 
-// Serial playback core. Exactly one clip is ever audible: every clip runs
-// through a promise queue so lines never overlap. A generation counter lets a
-// hard interrupt (stopVoice, or an interrupting `speak`) invalidate anything
-// still queued or in flight, so a stale fire-and-forget line (a drill's "done",
-// a rest tip) can't jump in on top of a newer sequence. This is what prevents
-// the "voices stack up / play late over each other" failure when drills, rests
-// and count-ins fire close together.
-// ONE element for every line, reused. A coached session speaks dozens of clips,
-// and WebKit both caps how many media elements a page may hold and reclaims them
-// lazily, so allocating one per line runs the page out partway through a session
-// and play() starts rejecting — the "voice stops working after a while" failure.
-// Reuse also keeps the playback permission the first clip earned.
+// Plays one clip at a time from a queue. A generation counter lets a hard interrupt (stopVoice, or
+// an interrupting `speak`) drop anything queued or in flight, so a stale line can't play over a
+// newer one.
+// One element is reused for every line. WebKit caps how many media elements a page may hold and
+// frees them lazily, so one per clip makes play() start rejecting partway through a session. Reuse
+// also keeps the playback permission the first clip earned.
 let el: HTMLAudioElement | null = null;
 let currentFinish: ((ok: boolean) => void) | null = null;
 let queueTail: Promise<void> = Promise.resolve();

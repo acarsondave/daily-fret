@@ -1,16 +1,6 @@
-// A session that runs past midnight.
-//
-// Two defects, one cause: the date was read on every render. A drill measured
-// against one date and settled against the next, and a settle finds nothing to
-// settle on a day that holds no measurement, so the day the practice actually
-// happened on ended up with no record of it at all. The same clock decided
-// whether a paused session could be resumed, so a session paused at 23:50 was
-// unresumable ten minutes later and its saved progress was never cleared.
-//
-// The first half is pinned in the browser (tests/browser/midnight.mjs), where
-// the render that recomputed the date actually happens. This half pins the two
-// pure rules underneath it: what a split-date settle does, and when a paused
-// session is still the same sitting.
+// A session past midnight: a drill must measure and settle on the same date, and a session paused at
+// 23:50 must be resumable ten minutes later. The render path is tested in
+// tests/browser/midnight.mjs; this covers the two pure rules under it.
 
 import assert from 'node:assert/strict';
 import { applyMeasurements, blankLog, isComplete, settle } from '../src/store/completion.ts';

@@ -1,13 +1,10 @@
-// Regression tests for the engine-chords review (P1, P2a/b/c, P3a): the adapter driven through the same
-// One-Minute-Changes / Chord-Perfect logic the drills use, on synthesized strums with a virtual clock.
-//
-//   P1  Chord Perfect with a lift ring counts every rep (engine accepts used to be wiped by the built-in strum flag)
-//   P2a a restrum-with-lift is not a chord change; a real change with a lift counts once each
+// Regression tests for engineChords: the One-Minute Changes and Chord Perfect logic on synthesised
+// strums with a virtual clock.
+//   P1  Chord Perfect counts every rep when the chord rings through the lift
+//   P2a a restrum with a lift is not a chord change; a real change with a lift counts once each
 //   P2b a chord outside the drill's pair is not forced onto the pair
-//   P2c passive calibration is not fed more than the built-in detector would feed it
+//   P2c passive calibration gets no more than the built-in detector would feed it
 //   P3a a verdict for a strike that began before a retarget is dropped
-//
-// Numbers asserted are the ones measured on the reviewer's harness; see docs/engine-chords.md.
 
 import { EngineChordDetector } from '../src/audio/engineChords.ts';
 import { ChordDetector, FRAME_SIZE } from '../src/audio/detector.ts';

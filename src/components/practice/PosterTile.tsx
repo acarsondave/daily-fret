@@ -5,17 +5,9 @@ import { readRecording } from '../../media/storage';
 import type { Recording } from '../../media/types';
 
 /**
- * A clip's own still, decoded only once it is nearly on screen.
- *
- * Decoding is the expensive thing on this screen: each still costs a video
- * element, a seek and a canvas draw. Doing that for every clip on mount would
- * make a long archive crawl on exactly the machine that has been encoding video,
- * so nothing starts until the tile is within a screen's reach of the viewport,
- * and the first decode is cached to disk so it never happens twice.
- *
- * A still that cannot be made is not an error state. Old footage whose bytes
- * have gone, or a container this browser will not decode, gets the mark instead
- * of a broken image, and the row around it still works.
+ * A clip's still, decoded only when the tile is near the viewport because decoding costs a video
+ * element, a seek and a canvas draw. The first decode is cached to disk. If no still can be made
+ * (missing bytes, unsupported container) the mark is shown and the row still works.
  */
 export function PosterTile({ recording, alt }: { recording: Recording; alt: string }) {
   const [poster, setPoster] = useState<string | null>(null);

@@ -1,15 +1,5 @@
-// Chart mode, reached the way the owner actually reaches a song.
-//
-// The defect this suite exists for is not a broken function. It is that the
-// feature was invisible: the synced chart shipped, every song returned
-// no-anchors so it never once ran, a coached session went straight to the video,
-// and the owner concluded after a fortnight that the song work had never been
-// built. So the assertions here are about a person finding it and it working,
-// from inside a coached session, which is the only surface he uses.
-//
-// It serves the real build rather than a dev server, because the offline state
-// it checks is a property of the shipped bundle.
-//
+// Chart mode, reached from inside a coached session. It serves the real build, because the offline
+// state it checks belongs to the shipped bundle.
 //   npm run build && node tests/browser/songChartMode.mjs
 
 import { chromium } from 'playwright';

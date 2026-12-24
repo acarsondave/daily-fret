@@ -1,30 +1,7 @@
-// A riff, engraved and paced.
-//
-// THESIS. Tab is a timeline drawn on six strings, and this app draws real
-// instruments everywhere else: the chord boxes, the tuner's headstock, the neck
-// inside the note circle. The riff was the one surface that dropped to monospace
-// dashes and pipes, which is a text file pretending to be music and read as
-// exactly that next to everything around it. So the strings are strings, drawn
-// at their real gauge; the fret numbers break the string the way engraved tab
-// does; a bar division is a division; a repeat is a repeat with the return drawn
-// as a return. Nothing on this surface is a character.
-//
-// STORY. The riff is read, not followed. A note in brackets is drawn as a tie
-// arriving from the note before it, and a repeat is drawn with the return
-// bracket that says where it sends you: the two questions the owner had to ask
-// out loud, answered in the drawing rather than in a caption.
-//
-// WHAT IS NOT HERE. A playhead. This surface carried one for a day: a marker
-// walking the staff at the click's tempo, with a count-in of four pips. Two
-// things were wrong with it. It was broken, reading a bar-relative beat count as
-// though it were elapsed time, so it could never leave the first bar. And the
-// idea was wrong underneath the bug, which is why it is not being repaired. The
-// tempo it walked at was the block's own BPM or the default practice click,
-// a number with nothing to do with how the riff is actually played, so it asked
-// the player to sync to an arbitrary pace on a surface that hears nothing. A
-// screen that invites matching while measuring nothing is the same overclaim as
-// a number nobody earned. The click is still there for anyone who wants it; it
-// simply no longer pretends the sheet is following it.
+// A riff drawn as engraved tab: strings at real gauge, fret numbers breaking the string, bar lines and
+// drawn repeats. Bracketed notes are ties from the note before.
+// No playhead on purpose: the surface hears nothing and the block's tempo is not how the riff is
+// actually played, so a marker would ask the player to sync to an arbitrary pace.
 
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -458,14 +435,8 @@ function repeatDots(top: number, lines: number, mid: number): [number, number] {
 }
 
 /**
- * Where the repeat sends the player, drawn as the journey it is.
- *
- * The owner asked out loud how to restart a riff, and the answer was two
- * characters that looked like every other character on the staff. This is the
- * same answer as a path: up out of the closing rule, back across the music, and
- * down onto the opening one with the arrow on the end. A bracket rather than a
- * slur, because a slur drawn over six hundred pixels of staff is a straight
- * line, and a straight line above the music says nothing at all.
+ * The repeat drawn as a path: up from the closing bar line, back over the music, down onto the opening
+ * one with an arrow. A bracket, because a slur this long would look like a straight line.
  */
 function ReturnArc({
   repeat,

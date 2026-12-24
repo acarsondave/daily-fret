@@ -9,14 +9,9 @@ export type SignalQuality =
   /** Plenty of clean signal arriving, and none of it is matching any chord. */
   | 'unreadable'
   /**
-   * The microphone is gone: revoked, unplugged, or taken by something else.
-   *
-   * Not a measurement, and not something the frames can say. A dead input
-   * stops delivering frames rather than delivering quiet ones, so from in here
-   * it is indistinguishable from a silent room, and telling a player to strum
-   * louder at a microphone that no longer exists is the worst reading the meter
-   * can give. The capture layer knows (src/audio/micStream.ts watches the
-   * track's `ended` event); this is where it says so.
+   * The microphone is gone: revoked, unplugged or taken. The frames can't show this, because a
+   * dead input stops sending them, which looks like a silent room. The capture layer knows from
+   * the track's `ended` event (src/audio/micStream.ts).
    */
   | 'lost'
   | 'good'
@@ -66,7 +61,7 @@ const UNREADABLE_MIN_FRAMES = 60;
  * frames shows no evidence of being read at all. Evidence is a matched chord label OR the ear engine having returned a
  * verdict (`engineHeard`): the engine adapter's frames carry the engine's chord only while a verdict is held, so between
  * strums a perfectly working microphone legitimately shows no label, and judging it on labels alone filed no runs
- * (owner's session, build 6371381: 'unreadable for 97%' with engine verdicts accepted throughout).
+ * (one real session read as unreadable for 97% of its run while the engine kept accepting chords).
  */
 export class UnreadableWindow {
   private frames: { at: number; matched: boolean }[] = [];
@@ -159,20 +154,9 @@ function useQualityDwell() {
 }
 
 /**
- * Mic-quality state for the chord drills.
- *
- * This used to classify one frame at a time on tonal salience alone, and its
- * comment claimed that made it agree with the detector's matching floor. It did
- * not. Salience is computed before any template is compared, so a guitar
- * producing a perfectly clean tonal signal that matched no chord at all read
- * "good". The owner's own diagnostic exports show what that cost: two sessions,
- * forty-eight minutes of real practice, a quarter of all frames matching nothing
- * and almost nothing counted, behind a green meter the whole way. A meter that
- * is wrong in this direction is worse than no meter, because it sends the player
- * looking for the fault in their hands.
- *
- * So the window, not the frame, is the unit. Loudness still comes per frame;
- * whether anything is being recognised can only be asked over time.
+ * Mic-quality state for the chord drills. Loudness is read per frame, but whether chords are being
+ * recognised is judged over a window. Tonal salience alone reads "good" for a clean signal that
+ * matches no chord, and then the player looks for the fault in their hands.
  */
 export function useSignalMeter(route?: MicRouteState | null) {
   const { quality, set, reset } = useQualityDwell();
@@ -213,14 +197,9 @@ export function useSignalMeter(route?: MicRouteState | null) {
 }
 
 /**
- * The same meter, fed by the strum-timing analyser.
- *
- * Carries the two readings that are not about the signal at all, because a
- * meter without them is the defect `useSignalMeter` above was rebuilt to fix and
- * this one kept: frames stopping, and the route saying the input is gone. Strum
- * timing opens its own capture rather than the shared one, so it went on drawing
- * whatever it last saw over a microphone that had been revoked, through the one
- * drill in the app that grades rhythm.
+ * The same meter for the strum-timing analyser, which opens its own capture. It also reads frames
+ * stopping and the route closing, so it never keeps drawing the last level of a microphone that is
+ * gone.
  */
 export function useTimingSignalMeter(route?: MicRouteState | null) {
   const { quality, set, reset } = useQualityDwell();
@@ -251,25 +230,10 @@ export function useTimingSignalMeter(route?: MicRouteState | null) {
 }
 
 /**
- * Run `onLost` once, the moment the microphone goes away mid-drill.
- *
- * Every listening drill needs the same reaction and none of them had it: the
- * meter learned to say `lost` and the clock carried on regardless, so a run
- * would sit there counting down over an input that no longer existed and then
- * file whatever partial count it had reached as a genuine result. That number
- * measures the microphone, not the player, and it was going into the history
- * where it reset a three-run readiness streak and dragged the next tempo
- * prescription down with it.
- *
- * The decision this implements: the run ends and is filed as time played with no
- * number, which is exactly what the microphone-denied path already does. The
- * count is dropped rather than kept for the seconds it covered, because a track
- * that has ended cannot tell us when it stopped being trustworthy: a mic dying
- * at fifty-five seconds and a mic degrading for thirty look the same from here.
- *
- * Once, and only while the drill is actually running. A drill that has already
- * ended must not be ended again, and the meter reads `lost` for as long as the
- * route stays closed.
+ * Runs `onLost` once, when the microphone goes away during a drill. The run is filed as time
+ * played with no number, as when the microphone is denied. The count is dropped, because an ended
+ * track can't say when it stopped being reliable, and a partial count would reset a readiness
+ * streak and lower the next tempo.
  */
 export function useMicLoss(quality: SignalQuality, active: boolean, onLost: () => void): void {
   const firedRef = useRef(false);

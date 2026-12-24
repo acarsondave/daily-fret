@@ -1,21 +1,6 @@
-// How long a stored count was counted over.
-//
-// A drill's number is a count, and a count only means something beside the
-// window it was taken in. The app compared those counts against per-minute bars
-// (thirty changes a minute is the course's own gate) and drew a personal best
-// across them, while the blocks they came from were built at sixty seconds in
-// one place and ninety in another. Nothing showed, because every path that
-// builds a changes drill happens to use sixty; a thirty-second block would have
-// halved what "held" means without a word about it, and Chord Perfect's longer
-// block already out-ranked its shorter one on the same shapes.
-//
-// So the window goes in the key, beside the shapes, for exactly the reason the
-// shapes are there: a number that was not taken the same way is not the same
-// number. Unlike the pool, though, a window divides out, so the readers fold
-// every window of one drill back into a single series of rates.
-//
-// A key with no window is a result from before this existed. Those are read as
-// sixty seconds, which is what every path wrote, and nothing about them moves.
+// How long a stored count was counted over. The window is part of the key, and readers fold every
+// window of a drill into one series of rates. A key without one is read as sixty seconds. See
+// src/lib/drillWindow.ts.
 
 import {
   ASSUMED_WINDOW_SEC,

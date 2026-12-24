@@ -48,16 +48,10 @@
   --capture-glow: rgba(255, 77, 109, 0.14);
   --capture-edge: rgba(255, 77, 109, 0.42);
 
-  /* The room behind the day's list. Two lights whose centres sit outside the
-     frame, given as channel triples because App.css composes them at several
-     alphas. Warm lamp low and right, cold room air high and left; deliberately
-     neither of them the accent, because cyan is the app's live-state voice and
-     a ground already tinted with it has nothing left to say when something
-     actually goes live. Their combined peak composites to rgb(40,37,34) at the
-     lamp's own corner, measured off the rendered ground. Nothing is drawn
-     there, and the dimmest token that does sit on the ground measures 5.6:1,
-     better than the 5.18:1 the same token holds on a panel. Used only by
-     .app-ambient-light. */
+  /* The ground behind the day's list, as channel triples so App.css can use several alphas: a warm lamp
+     and cool room air, neither the accent (which means "live"). Their peak composites to rgb(40,37,34).
+     Nothing is drawn there; the dimmest text token on the ground measures 5.6:1 (5.18:1 on a panel).
+     Used only by .app-ambient-light. */
   --ambient-lamp: 255 214 170;
   --ambient-air: 154 176 206;
 
@@ -240,17 +234,9 @@ select:focus-visible {
   }
 }
 
-/* Glass.
-
-   Write the standard property on its own and put the -webkit- fallback in an
-   @supports block, every time, in every file. Declared as an adjacent pair,
-   the CSS minifier treats the two as duplicates and keeps only the prefixed
-   one, and Chromium and Firefox do not support the prefixed form at all. The
-   blur silently vanished on every browser but Safari. Seven surfaces shipped
-   that way, including the full-screen practice overlay, which left the drill
-   screen readable straight through to the task list underneath.
-
-   tests/css.test.mjs fails the build if a prefix-only rule reappears. */
+/* Glass. Write the standard property alone and put the -webkit- fallback in an @supports block, always.
+   As an adjacent pair the CSS minifier keeps only the prefixed one, which Chromium and Firefox do not
+   support, so the blur vanishes everywhere but Safari. tests/css.test.mjs fails on prefix-only rules. */
 .glass-panel {
   background: rgba(24, 24, 27, 0.7);
   backdrop-filter: blur(12px);

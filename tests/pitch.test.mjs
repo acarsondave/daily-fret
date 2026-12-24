@@ -149,7 +149,7 @@ console.log('\n4. Octave errors (the classic failure)');
   check('no octave errors across the guitar range', wrong === 0, `${wrong} misreads`);
 }
 
-// The failure the owner actually hit: not the estimator picking the wrong
+// The failure seen in practice: not the estimator picking the wrong
 // octave, but two strings an octave apart sounding at once. Their sum repeats at
 // the lower string's period, so the estimate is right about the period and the
 // tuner was wrong to read it as an identification. There is no correct single
@@ -279,7 +279,7 @@ console.log('\n5. Theory helpers');
 
   // String matching compares frequencies. Nothing anywhere folds a reading to a
   // pitch class, which would make every E the same E and is the shape of the bug
-  // the owner reported. These are the readings that would pass a pitch-class
+  // a player reported. These are the readings that would pass a pitch-class
   // test and must not pass this one.
   const standard = getTuning('standard');
   check('the high E is never attributed to the low E string',

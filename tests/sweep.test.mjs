@@ -1,14 +1,5 @@
-// Turning round at the ends of an anchor path.
-//
-// The anchor drill used to loop, so D, A, E ran D→A→E→D→A→E for as long as you
-// held it. That drilled each transition one way only and threw in an E→D jump
-// between two chords that are not neighbours in the exercise at all. It now
-// sweeps: D→A→E→A→D→A→E, both directions of every neighbouring pair and nothing
-// else.
-//
-// Tested as the whole sequence rather than as single steps, because the bug this
-// kind of code has is never one wrong index, it is a turn that repeats a chord
-// or skips one, and only a run of steps shows that.
+// The anchor drill sweeps D→A→E→A→D, both directions of every neighbouring pair, with no E→D jump.
+// Tested as a whole sequence because the likely bug is a turn that repeats or skips a chord.
 
 import { sweepStep } from '../src/lib/sweep.ts';
 
@@ -29,7 +20,7 @@ function walk(ring, startAt, steps, startDir = 1) {
   return out;
 }
 
-console.log('\nThe owner\'s own drill\n');
+console.log('\nA real drill\n');
 {
   const ring = ['D', 'A', 'E'];
   const seq = walk(ring, 0, 8).join(' ');

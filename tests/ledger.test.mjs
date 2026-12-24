@@ -1,13 +1,6 @@
-// What the day's screen is allowed to say about the numbers.
-//
-// Two things here are honesty rules rather than arithmetic, and both have a
-// wrong answer that looks perfectly reasonable in code review.
-//
-// A drill that ran and heard nothing stores a zero, and the app must not read
-// that as a personal best of zero or as a day of practice. And a delta is only
-// meaningful against the same drill: comparing today's chord changes with last
-// week's Chord Perfect block produces a number with no meaning that a screen
-// would print with total confidence.
+// What the day's screen may say about the numbers. A drill that ran and heard nothing stores a
+// zero, which is neither a best nor a day of practice. A change is only shown against the same
+// drill.
 
 import { readLedger } from '../src/lib/ledger.ts';
 

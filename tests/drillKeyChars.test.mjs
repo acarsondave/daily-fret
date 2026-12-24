@@ -1,16 +1,6 @@
-// One character, one meaning.
-//
-// Two branches met here. One gave `@` to the window a count was counted over
-// (lib/drillWindow.ts); the other, written before that existed, had already
-// given `@` to the tempo a strumming pattern was held at. Both merged without a
-// textual conflict in the files that matter, and the result would have read
-// `pattern:D-DU-UD-@80` as a pattern measured over eighty seconds: its tempo
-// stripped off the base key, every tempo of one pattern collapsed into a single
-// series, and its score, which is a share and not a count, multiplied by 60/80.
-//
-// The last two checks below are the interesting ones. They assert what the old
-// spelling would have done, so this file keeps failing if anyone reaches for
-// `@` again on a key that is not a window.
+// One character, one meaning. `@` marks the window a count was counted over (lib/drillWindow.ts) and
+// must not also mark a strum tempo: `pattern:D-DU-UD-@80` would read as an 80 s window, merging every
+// tempo and multiplying the score by 60/80. The last two checks assert what that would do.
 
 import { patternKey, parsePatternKey, isDrillKey, countedDrillKey, ratePerMinute, describeDrillKey } from '../src/lib/drillKeys.ts';
 import { baseKey, keyWindow } from '../src/lib/drillWindow.ts';

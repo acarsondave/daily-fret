@@ -1,5 +1,5 @@
-// Stand By Me in place of This Year's Love, and Fade Into You on his own sheet,
-// in a real browser at phone width, the way the owner meets them from Home.
+// Stand By Me in place of This Year's Love, and Fade Into You on its chord sheet,
+// in a real browser at phone width, the way a player meets them from Home.
 //
 //   node tests/browser/standByMe.mjs [shotsDir]   (PREVIEW_URL, BROWSER=webkit)
 //
@@ -143,7 +143,7 @@ for (const scheme of ['light', 'dark']) {
   await browser.close();
 }
 
-console.log('\nFade Into You, on his sheet\n');
+console.log('\nFade Into You, on its sheet\n');
 {
   const account = structuredClone(swapped);
   account.moduleUpdates['bg1-m6-songs'] = { outcome: 'accepted', at: 2 };

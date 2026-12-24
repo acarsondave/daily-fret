@@ -1,16 +1,6 @@
-/* Points, level and awards.
- *
- * Restrained on purpose: this app's job is to make practice feel worth doing,
- * not to make a game out of it, and a wall of gold trophies would undercut every
- * honest number elsewhere in the product.
- *
- * Two colours carry the whole surface, and they mean different things.
- * `--record-color` is the system's existing token for records, streaks and
- * personal bests, so it is what an earned award is painted in. `--accent-primary`
- * is the app's voice for cues and targets, so it marks the thing being aimed at
- * and nothing else. Earned used to be green, which is the token for a completed
- * task and made the awards read as a checklist.
- */
+/* Points, level and awards, kept restrained on purpose.
+   `--record-color` paints earned awards, as for records and personal bests. `--accent-primary` marks
+   only the thing being aimed at. Green is not used: it means a completed task. */
 
 .ach {
   /* Named once here rather than sprinkled through the rules below. */

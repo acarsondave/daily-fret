@@ -1,17 +1,6 @@
-// The Origin Private File System backend: the one we want.
-//
-// The reason it is preferred is not that it is newer. MediaRecorder hands back
-// a chunk every second or so, and OPFS gives a writable stream, so each chunk
-// goes straight to disk and the peak memory cost of a half-hour recording is
-// one chunk. Every other option in a browser means holding the whole clip in
-// memory until the recording stops, which for a 25-minute session at 720p is
-// roughly 270 MB of JavaScript heap on a machine that is also running a
-// real-time chord detector. That is the difference, and it is why the fallback
-// in ./indexeddb.ts is a fallback rather than a peer.
-//
-// The bytes never leave the machine. Nothing here uploads, and OPFS is not
-// reachable by any other origin or by the user's file manager, which is the
-// other half of why it suits footage of someone's living room.
+// The Origin Private File System backend, used where available. It gives a writable stream, so
+// each chunk goes straight to disk and memory holds one chunk instead of the whole clip. Nothing
+// is uploaded, and other sites and the file manager can't reach the files.
 
 import type { RecordingSink, RecordingStore, StoredFile } from './backend';
 import { describeStorageFailure, type RecordingError } from '../failure';
@@ -20,14 +9,9 @@ import { markFinished, markWriting } from './inflight';
 const DIRECTORY = 'daily-fret-recordings';
 
 /**
- * How often the bytes written so far are landed into the real file.
- *
- * The trade is between how much of an interrupted take is lost and how often
- * the stream is closed and reopened. Thirty seconds costs two extra closes a
- * minute against a recorder already handing over a chunk a second, and it bounds
- * the loss from closing the tab mid-take to the last half minute rather than the
- * whole take. Chosen over a minute because a technique check only runs for 60 to
- * 90 seconds, and at a minute an interrupted one would keep nothing.
+ * How often the bytes written so far are moved into the real file. An interrupted take loses at
+ * most this much, at the cost of two extra closes a minute. A minute would be too long: a
+ * technique check runs 60 to 90 seconds and could lose everything.
  */
 const CHECKPOINT_MS = 30_000;
 
@@ -76,15 +60,9 @@ export const opfsStore: RecordingStore = {
     // stream throws "already locked" and the tail of the recording is lost.
     let queue: Promise<void> = Promise.resolve();
     /**
-     * Bytes that are in the real file, recoverable even if this page dies now.
-     *
-     * Separate from `pending` because a writable stream is not a pipe to the
-     * file. Chromium writes into a sibling swap file and only moves it into
-     * place at close(), so a twenty-minute recording interrupted by a reload
-     * leaves the real file at exactly zero bytes with every frame in a swap the
-     * browser then discards. This was measured, not assumed: the first version
-     * of the interrupted-clip salvage filed a row claiming 137 KB against a file
-     * of size 0, and the library gained an entry that could not play.
+     * Bytes that are in the real file, safe even if the page dies now. Chromium writes to a swap
+     * file and moves it into place only at close(), so an interrupted stream leaves the real file
+     * at zero bytes.
      */
     let committed = 0;
     /** Written to the current stream but not yet closed into the file. */

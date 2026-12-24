@@ -1,30 +1,8 @@
-/* --- The day, in three columns -------------------------------------------
-
-   THE PROBLEM IT SOLVES. Three different kinds of thing were stacked in one
-   800px column: the ways into the day, the day's list, and what the practice
-   has produced. Only one of them is looked at constantly. The other two took
-   184px off the top of it on every screen, and on a 1366x572 laptop that left
-   the list 121px to show 504px of tasks — six tasks, one of them visible, the
-   rest behind a scroll nobody could see the handle of. Meanwhile 566px of the
-   width, 41% of the screen, held nothing at all. Height was the scarce axis and
-   width was the abundant one, and the layout spent the scarce one.
-
-   THE ARRANGEMENT. Three verbs, three places. Go on the left: the routine and
-   every way into or out of the day. Do in the middle: the list, which now gets
-   the whole vertical budget the other two were taking. Know on the right: the
-   week, and what the practice has measured. Nothing was invented to fill the
-   sides; everything there was already on the screen, in the way.
-
-   WHY THE MIDDLE DOES NOT GROW. It stays near 780px because task rows are read,
-   and a line of text 1200px wide is harder to read, not easier. The width the
-   rails took was never the list's to use.
-
-   THREE STATES, NOT A SIDEBAR THAT COLLAPSES. Below 900 the rails are not rails
-   at all: the nav is the wrapping pill row it has always been, and the record
-   is a band above the list, because a phone has one column and pretending
-   otherwise is how a layout starts fighting the device. Between 900 and 1200
-   the nav is a rail and the record is still a band, because there is width for
-   one and not for two. */
+/* The day in three columns: ways in on the left, the task list in the middle, the week and the
+   measurements on the right. The list gets the full height, because height is what a laptop screen
+   lacks. It stays near 780px wide, since longer lines are harder to read.
+   Below 900px the nav is a row of pills and the record is a band above the list. From 900 to 1200
+   the nav is a rail and the record is still a band. */
 .daily-path {
   width: 100%;
   max-width: 1400px;
@@ -955,17 +933,9 @@
     border-bottom: none;
   }
 
-  /* Anchored at both ends, the way the rail opposite is. The week heads the
-     column because it is the thing you glance at; the numbers settle at the
-     foot of it, where the lamp is and where the left rail's own last item
-     sits. Pinning the whole block to the top left a void under it and pinning
-     the whole block to the bottom left the week floating a long way down a tall
-     window — either way one rail was framing the list and the other was hanging
-     off the top of it.
-
-     A margin rather than justify-content, because a margin gives up when the
-     content grows and flex-end does not: on a short window this collapses to
-     zero instead of pushing the week off the top of a scrolling rail. */
+  /* The week heads the column and the numbers sit at its foot, level with the last item of the
+     left rail. A margin rather than justify-content: it collapses to zero on a short window, where
+     flex-end would push the week off the top. */
   .path-rail-record > .rail-wire {
     margin-top: auto;
   }

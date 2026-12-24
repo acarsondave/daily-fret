@@ -14,7 +14,7 @@ const check = (name, fn) => {
   try { fn(); console.log('  ok   ' + name); }
   catch (e) { failed++; console.error('  FAIL ' + name + ': ' + e.message); }
 };
-check('a fresh visit opens the owner-approved Module 6 task list without borrowing progress', () => {
+check('a fresh visit opens the bundled Module 6 task list without borrowing progress', () => {
   assert.equal(starter.routines.length, 1);
   const routine = starter.routines[0];
   assert.equal(routine.id, starter.activeRoutineId);

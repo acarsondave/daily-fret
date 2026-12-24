@@ -1,24 +1,10 @@
-// Chord-only song catalog for the play-along drill. Playing a song runs two
-// passes: Learn (self-paced, advance when you strum the chord, following the
-// full song bar by bar) then Real play (the actual recording streams from
-// YouTube with the lyrics on screen — no grading, just play along).
-//
-// HOW TO ADD A SONG (copy an entry and edit):
-//   id/title/artist/level  display + a unique slug
-//   strum      DEFAULT strum for a bar: a string of D (down) / U (up) / - (rest),
-//              e.g. 'DD' = two downs, 'DDDD' = four downs. Per-bar overrides below.
-//   chords     distinct chords used (drives detection). Only: A C D E G Am Dm Em F
-//   sections   the song in order. Each section is { label, steps }. A step is one
-//              bar: s('A') or s('A','lyric sung here') or s('E','','DDDDDD') to
-//              override the strum for a long-held chord.
-//
-//   atSeconds  OPTIONAL, per section: where its first downbeat lands in the
-//              linked recording. Tapped in, not typed — the song editor's timing
-//              mode captures a whole song in one pass. With every section
-//              anchored (plus the song's `endSeconds`) the chart scrolls in time
-//              with the record; without them it stays a plain play-along.
-//
-// `s(chord, lyric?, strum?)` keeps authoring terse. That's the whole job.
+// Chord-only song catalog for the play-along drill: Learn (advance on each strummed chord), then Real
+// play (the YouTube recording with lyrics, ungraded). To add a song, copy an entry:
+//   id/title/artist/level  unique slug and display   chords  distinct chords: A C D E G Am Dm Em F
+//   strum      default per bar, D (down) / U (up) / - (rest), e.g. 'DDDD'
+//   sections   in order, each { label, steps }; one step is one bar: s(chord, lyric?, strum?)
+//   atSeconds  optional per section: its first downbeat in the recording, tapped in the song editor.
+//              With all sections anchored (plus `endSeconds`) the chart scrolls with the record.
 
 /**
  * One slot of arrow art: a down, an up, a percussive slap, or nothing.
@@ -42,45 +28,26 @@ export interface SongStepDef {
 export interface SongSection {
   label: string;
   steps: SongStepDef[];
-  // Where this section's first downbeat lands in the linked recording.
-  //
-  // The chart scrolls in time with the record, and extrapolating four minutes
-  // of bars from one tempo and one offset does not survive contact with a real
-  // performance: half a percent of tempo error is over a bar out by the last
-  // chorus, which is worse than showing no chart. So every section carries its
-  // own anchor and bars are interpolated only inside it. Error stays bounded to
-  // the length of one section, where half a percent is a tenth of a second.
-  //
-  // Optional because a chart is perfectly playable untimed. A song where these
-  // are missing falls back to the plain video, and says so.
+  // The section's first downbeat in the linked recording. Each section has its own anchor because one
+  // tempo and offset drift: half a percent of error is over a bar by the last chorus, but only about a
+  // tenth of a second within a section. Without anchors the song falls back to plain video and says so.
   atSeconds?: number;
   // Beats in a bar through this section, when it differs from the song's.
   beatsPerBar?: number;
 }
 
 /**
- * One strumming phrase a song asks the hand to own, in the drill's own alphabet.
- *
- * Separate from {@link Song.strum} because the two answer different questions.
- * `strum` is what to draw in one bar of the chart and may be any number of
- * arrows; this is a phrase the pattern matcher can score, which means whole bars
- * of eighth-note slots and nothing else (src/lib/strumPattern.ts). A song's real
- * strumming is often longer than one of its chart's bars, and a chart cell has
- * no room to say so.
+ * A strumming phrase the pattern matcher can score: whole bars of eighth-note slots
+ * (src/lib/strumPattern.ts). Separate from {@link Song.strum}, which is one chart bar's arrows; a
+ * song's real strumming is often longer than that.
  */
 export interface SongStrum {
   /** D, U, X (a percussive slap) and `-` for a slot the arm passes through. */
   pattern: string;
   /**
-   * How finely this phrase divides the beat: 2 for eighths, 4 for sixteenths.
-   * Absent is eighths, which is what almost every chart is.
-   *
-   * THIS LINE IS THE READING, AND IT IS MEANT TO BE EASY TO CHANGE. Which grid a
-   * song is counted on is a claim about the record, and the only real test of it
-   * is the player putting the pattern against the record and hearing whether it
-   * sits. Nothing downstream hardcodes an answer: the matcher, the drill, the
-   * drawn count and the history key all read the grid off the pattern itself, so
-   * changing this number here is the whole of changing the reading.
+   * How finely the phrase divides the beat: 2 for eighths (the default when absent), 4 for sixteenths.
+   * The grid is a reading of the record and easy to change: the matcher, drill, drawn count and history
+   * key all read it from the pattern.
    */
   slotsPerBeat?: SlotResolution;
   /**
@@ -526,28 +493,11 @@ const fiveOhFive: Song = {
 
 
 // --- Get Lucky (Daft Punk) ---
-//
-// JustinGuitar's Module 5 song list names this one: Am, C, Em and D on a loop
-// that never changes, every shape a Module 5 player has, and a first C song that
-// spends the whole time jumping from C to a minor chord.
-//
-// THE KEY, WHICH IS NOT OPTIONAL. The record is in B minor. Am C Em D is the
-// beginner transposition a whole tone down, so played against the original it
-// clashes on every chord. The owner's own chord sheet states it plainly at the
-// top: "Capo: 2nd fret. Key: Bm. The chords without the capo are Bm7, D, F#m7, E."
-// On the second fret these shapes sound the record's own chords.
-//
-// ONE CHORD PER BAR, NOT HALF. Justin's lesson text says half a bar; the sheet
-// the owner actually reads notates "| Am | C | Em | D |", one chord to a bar, and
-// puts one sung line under each. Where the two disagree, the chart follows the
-// page in his hands, because a chart that does not match the sheet beside it is
-// a second thing to reconcile rather than a help. Nothing rests on it either
-// way: with no anchors this chart is self-paced, so the choice changes what is
-// read and not what is timed.
-//
-// NO ANCHORS. Anchors are tapped in against one specific recording through the
-// song editor, and no recording is linked yet. An untimed chart is a working
-// play-along; a guessed anchor puts the chart on the wrong chord.
+// On JustinGuitar's Module 5 song list: Am, C, Em, D on a loop.
+// The record is in B minor and these shapes are a whole tone down, so capo 2 is required (the chord
+// sheet: "Capo: 2nd fret. Key: Bm", without capo Bm7, D, F#m7, E).
+// One chord per bar as the sheet notates it, though Justin's lesson text says half a bar.
+// No anchors: no recording is linked, and a guessed anchor would put the chart on the wrong chord.
 const gl = (chord: string, lyric?: string): SongStepDef => s(chord, lyric);
 const glLoop = (times: number): SongStepDef[] => {
   const out: SongStepDef[] = [];
@@ -560,74 +510,14 @@ const getLucky: Song = {
   title: 'Get Lucky',
   artist: 'Daft Punk',
   level: 'Beginner',
-  // THE STRUM, AND WHY FOURTEEN SYMBOLS ARE SIXTEEN SLOTS.
-  //
-  // THE SOURCE. Marty Schwartz's lesson (youtube.com/watch?v=eAIrWJZY9Ck), as
-  // the owner wrote it down from the video:
-  //
+  // Strum source: Marty Schwartz's lesson (youtube.com/watch?v=eAIrWJZY9Ck), transcribed as
   //   DOWN - UP DOWN(slap) - - UP UP - UP DOWN UP DOWN UP
-  //
-  // Fourteen symbols. Sixteen is what a bar of sixteenths needs, so either the
-  // grid is not sixteenths or two slots went missing on the way from the video
-  // to the page. Two things settle it, and neither is padding it out to fit.
-  //
-  // THE ARM DECIDES WHERE THE STROKES GO. The strumming arm is a pendulum: it is
-  // on its way down through every even slot and up through every odd one, so a
-  // stroke can only land on a slot facing the way it is already going, and two
-  // up strokes can never be adjacent — something has to bring the arm back down
-  // between them, even if it does not sound. Lay those fourteen symbols on a
-  // continuous grid under that one rule and ask how many rests have to be added
-  // for every stroke to face the right way, and the answer is exactly two, in
-  // exactly two places, giving exactly sixteen slots:
-  //
-  //   D - - U X - - U - U - U D U D U
-  //
-  // One rest after the opening down, so the up that follows it is the "a" of one
-  // rather than the "e"; and one between the two ups the transcription writes
-  // side by side, which is the down the arm has to pass through to get back up
-  // there. No other number of rests fits at all, and no other arrangement of two
-  // fits. That exactness is the argument. `tests/songs.test.mjs` re-derives it
-  // rather than trusting this comment.
-  //
-  // THE GRID IS SIXTEENTHS, NOT TWO BARS OF EIGHTHS. Sixteen slots could be one
-  // bar of sixteenths or two bars of eighths, and the shape is identical either
-  // way; only the tempo it sits at differs, by a factor of two. Sixteenths, for
-  // three reasons. The slap lands on beat two under that reading, which is the
-  // backbeat and where a funk chuck belongs; under the two-bar reading it lands
-  // on beat three, which is nowhere in particular. The record is a sixteenth-note
-  // groove at 116 and the chords change once a bar, so one figure per chord is
-  // what a loop of Am C Em D actually is. And read as two bars, the two bars
-  // hold four strokes and six: not a phrase that varies on the repeat but a
-  // groove sawn in half at the wrong place.
-  //
-  // WHAT THAT COSTS THE DRILL, STATED PLAINLY. The pattern matcher's slot is an
-  // eighth note (src/lib/strumPattern.ts), so it reads these sixteen slots as two
-  // bars of eighths and grades them against a click counting eighths. The arm
-  // movement and every interval between strokes are identical, which is why a
-  // sixteenth groove is practised this way anyway. What is not identical is the
-  // number on the click, and it goes the opposite way to the obvious guess: a
-  // drill slot has to be as short as a sixteenth of the record, so
-  //
-  //   drill click = twice the song tempo
-  //
-  // 232 on the drill is Get Lucky at 116. The default practice click of 80 is the
-  // same groove at 40, about a third of record speed. The metronome tops out at
-  // 240 (src/audio/metronome.ts), so the record's own tempo is reachable, but
-  // only just, and nothing on screen currently tells the player any of this.
-  // Written down here rather than guessed at twice.
-  //
-  // THE SLAP. `X` is the percussive slap Marty mentions, and it is its own
-  // symbol rather than a `D`, because muting the strings and strumming them are
-  // different jobs for the fretting hand and the owner picked this version for
-  // exactly that sound. The drill scores it as a stroke that has to arrive in
-  // the right slot and claims nothing about whether it was actually muted.
-  //
-  // WHY `strum` IS STILL ONE BAR. A song's `strum` is the default for one bar of
-  // the chart and this chart holds one chord to a bar, so the phrase cannot live
-  // here without printing all of it under every chord. It lives in
-  // `strumPatterns` below, which is where the drill reads it from; this stays as
-  // it was, the first half of the figure, which is what one bar of the chart has
-  // room to say.
+  // The arm goes down on even slots and up on odd ones, so those fourteen symbols need exactly two rests
+  // to give sixteen slots: D--UX--U-U-UDUDU (tests/songs.test.mjs re-derives this). They are sixteenths,
+  // not two bars of eighths: the slap lands on beat two and the chord changes once a bar.
+  // The drill's slot is an eighth, so its click is twice the song tempo (232 for 116; the max is 240).
+  // `X` is a percussive slap; muting is not verified. `strum` is one chart bar; the full phrase is in
+  // `strumPatterns`, which the drill reads.
   strum: 'D--UX--U',
   strumPatterns: [{ pattern: 'D--UX--U-U-UDUDU', slotsPerBeat: SIXTEENTHS }],
   capo: 2,
@@ -702,38 +592,14 @@ const getLucky: Song = {
   ],
 };
 
-// --- Module 6 songs: Fade Into You and Stand By Me ---------------------------
-//
-// The owner's two Module 6 songs, both from his own Ultimate Guitar sheets.
-// Chords only: no lyric is charted for either, by rule.
-//
-// Fade Into You is counted on the eighth-note click, six to a bar, the weight on
-// 1 and a lighter weight on 4, which is what the metronome plays in 6/8. `bpm`
-// is therefore the eighth-note pulse, three times the dotted-quarter figure most
-// sites quote.
-//
-//   Fade Into You, checked 2026-10-15 against the owner's own sheet, UG chords
-//   910099 (ver 2, "absolute beginner", torilynn): capo 2, G D Am with C on the
-//   chorus turn, 157 BPM. Same form line for line as this chart; also UG 945178
-//   (ver 3, the top-rated, in A without a capo: A E Bm D, the same harmony),
-//   Songsterr s12522 (127 bars, bar for bar this chart, written in 12/8 at the
-//   same 2.29 s bar) and Hooktheory (6/8, 52 dotted-quarter). Measured on the
-//   record: 127 bars, every 'G D Am' line four 6/8 bars with Am held for two,
-//   the C at bars 52, 68, 100 and 116, first downbeat at 0.51 s. His sheet's
-//   final chorus has a ninth line; that is the outro's first cycle here, then
-//   G D Am into the fade. The lesson linked below agrees on capo, shapes and
-//   form. Capo 2 G/D/Am/C is the record's A/E/Bm/D exactly; nothing simplified.
-//   STRUM CHANGED 2026-10-15 to his sheet's: down 1, down 3, up 4, down 5, up 6
-//   (`D-DUDU`, the sheet counts it "1 & 2 & 3 &"), one slot per eighth-note
-//   click. It used to carry Justin's B1-604 `D--UD-D--UD-`, which stays the
-//   Module 6 "6/8 Strumming" task; the song now follows the sheet he learns from.
-//
-// This Year's Love (David Gray) left Module 6 on 2026-10-15 at the owner's
-// request, replaced by Stand By Me. It stays defined below as a retired chart so
-// a routine or a day that still names it keeps resolving; it is no longer offered.
-//   Sources, checked 2026-10-11: JustinGuitar BS-309 (6/8, C D G Em A; capo 1),
-//   UG 69812, Songsterr s32940 (112 bars with its repeat), Hooktheory (6/8, 55).
-//   SIMPLIFIED: the record's Bb7 is played as A, its Cadd9/Dsus2 as C and D.
+// --- Module 6 songs: Fade Into You and Stand By Me. Chords only, no lyrics, by rule. ---
+// Fade Into You: 6/8 counted on the eighth-note click (accents 1 and 4), so `bpm` is three times the
+// dotted-quarter figure sites quote. From UG chords 910099 (ver 2, torilynn): capo 2, G D Am with C on
+// the chorus turn, 157 BPM; checked against UG 945178, Songsterr s12522, Hooktheory and the record
+// (127 bars, first downbeat 0.51 s). Strum `D-DUDU` is that sheet's; JustinGuitar B1-604 `D--UD-D--UD-`
+// stays the Module 6 "6/8 Strumming" task.
+// This Year's Love (David Gray) is retired but kept so old routines and days still resolve. Sources:
+// JustinGuitar BS-309, UG 69812, Songsterr s32940, Hooktheory. Bb7 is simplified to A, Cadd9/Dsus2 to C/D.
 const SIX_EIGHT_STRUM = 'D--UD-D--UD-';
 const FADE_STRUM = 'D-DUDU';
 const fiy = (): SongStepDef[] => [s('G'), s('D'), s('Am'), s('Am')];
@@ -750,7 +616,7 @@ const fadeIntoYou: Song = {
   strumPatterns: [{ pattern: FADE_STRUM, slotsPerBeat: CLICKS, beatsPerBar: 6, name: 'Fade Into You' }],
   beatsPerBar: 6,
   capo: 2,
-  // 157, not 156: his sheet, Songsterr and the record all say 157. A bar of the
+  // 157, not 156: the chord sheet, Songsterr and the record all say 157. A bar of the
   // record measures 2.288 s; at 156 the chart fell a whole bar behind by the end.
   bpm: 157,
   chords: ['G', 'D', 'Am', 'C'],
@@ -801,27 +667,14 @@ const thisYearsLove: Song = {
   ],
 };
 
-// --- Stand By Me (Ben E. King) ------------------------------------------------
-//
-// From the owner's sheet, UG chords 1724608 (ver 7, "absolute beginner", the
-// most-voted version): 4/4, capo 2, so the shapes G Em C D are the record's
-// A F#m D E. One chord a bar round one eight-bar cycle, `G G Em Em C D G G`.
-// STRUM_SBM is the sheet's "whole song" pattern, on eighths: down on 1, a muted
-// down on 2, up on 2+, up on 3+, a muted down on 4.
-//
-// Checked 2026-10-15 against the record and two more sources:
-//   The record: the 1961 Atlantic master as Ben E. King - Topic serves it
-//   ("Provided to YouTube by Rhino Atlantic"), 175 s. Measured by beat tracking
-//   with the bar grid checked against chord chroma: first downbeat at 1.03 s
-//   (no start offset needed), 8 bars of bass intro, then the sheet's form bar
-//   for bar; the cycle stays in phase to the fade.
-//   Songsterr s61064: 88 bars of 4/4, bass alone for bars 1-8, the same cycle.
-//   Hooktheory: A major, I I vi vi IV V I I, 4/4.
-// DIFFERS FROM THE SHEET, FOLLOWING THE RECORD: `bpm` is 119, not the sheet's
-// 120. The record averages 119.0; at 120 the chart is 1.5 s ahead by bar 73.
-// The record fades out inside the last cycle (below -40 dB at bar 85, the video
-// ends in bar 87); the chart keeps the sheet's 88 bars, as Songsterr does.
-// The lesson linked below strums `D XD DU` instead; the sheet's strum is kept.
+// --- Stand By Me (Ben E. King) ---
+// UG chords 1724608 (ver 7): 4/4, capo 2, G Em C D sounding as the record's A F#m D E, one chord a bar
+// over `G G Em Em C D G G`. STRUM_SBM is the sheet's eighth-note pattern. The lesson linked below
+// strums `D XD DU`; the sheet's is kept.
+// Checked against the 1961 Atlantic master (175 s, first downbeat 1.03 s, 8 bars of bass intro),
+// Songsterr s61064 (88 bars) and Hooktheory (A major, I I vi vi IV V I I).
+// `bpm` is 119, not the sheet's 120: the record averages 119.0, and 120 is 1.5 s ahead by bar 73.
+// The record fades inside the last cycle; the chart keeps all 88 bars.
 const STRUM_SBM = 'D-XU-UX-';
 const sbm = (): SongStepDef[] =>
   ['G', 'G', 'Em', 'Em', 'C', 'D', 'G', 'G'].map((chord) => s(chord));

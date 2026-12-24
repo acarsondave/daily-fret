@@ -144,7 +144,7 @@ console.log('\nWhere the learner is standing\n');
 
 console.log('\nThe two kinds of thing in a module\n');
 {
-  // The owner's complaint, as an assertion. "Holding the guitar" is a real part
+  // "Holding the guitar" is a real part
   // of the course; it is not practice, and it must never be shown as if it were.
   const zero = moduleByNumber(0);
   check('module 0 is "Before You Begin: Guitar Basics"',

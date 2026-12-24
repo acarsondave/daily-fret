@@ -1,22 +1,7 @@
-// The clock the chart runs on when there is no recording to follow.
-//
-// MediaClock exists because YouTube's clock is coarse, remote and occasionally
-// lying: it is polled four times a second and the frames between are projected,
-// corrected and sometimes snapped. None of that applies here. This clock is not
-// tracking anything, it *is* the truth, so there is no smoothing, no drift
-// correction and no error to converge.
-//
-// It reads the audio context's own clock by preference, because that is the
-// clock the backing is scheduled against. Driving the picture from
-// `performance.now()` while the sound is queued on `ctx.currentTime` is how a
-// chart and a chord end up half a beat apart on a stalling main thread.
-//
-// A suspended context is the case that had to be designed for rather than
-// discovered. Opening a camera hands the output route away and the context
-// stops advancing, sometimes with no event at all. Because the position is
-// derived from that clock and never from the wall, the chart holds where it was
-// and picks up from there when the sound comes back. It cannot lurch forward
-// through the silence, which is what a wall clock would have made it do.
+// The chart's clock when there is no recording. Unlike MediaClock it needs no smoothing or drift
+// correction. It reads the audio context's clock because the backing is scheduled on it;
+// `performance.now()` would let chart and chord drift apart on a stalling main thread. A suspended
+// context (opening a camera can do this, with no event) holds the position, so the chart does not jump.
 
 import { getOutputContext } from '../audio/outputContext';
 import type { MediaClockRead, TimeSource } from './mediaClock';

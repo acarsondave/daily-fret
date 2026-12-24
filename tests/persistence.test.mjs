@@ -1,14 +1,5 @@
-// What the user sees when the disk is full.
-//
-// The defect this pins: recording a drill result threw out of the click handler
-// at Safari's origin cap, no crash screen appeared because a handler is not a
-// render, the BPM readout moved anyway, and every result from that point on was
-// memory-only and gone on reload. The app said saved and had not saved.
-//
-// The fake disk below refuses a write the way WebKit actually refuses one: a
-// synchronous DOMException named QuotaExceededError, thrown before anything is
-// written, leaving the previous value exactly where it was. Anything gentler
-// than that would pass against the broken code too.
+// What the user sees when the disk is full. The fake disk refuses a write the way WebKit does: a
+// synchronous QuotaExceededError before anything is written, with the old value left in place.
 
 import assert from 'node:assert/strict';
 

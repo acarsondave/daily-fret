@@ -1,13 +1,7 @@
-// Guitar tab parsing. A riff's practice note is authored as plain text, so the
-// app has to recognise a tab staff and take it apart before it can be rendered
-// as one. Everything here is pure and total: unparseable input falls back to
-// being treated as prose, never throws, and never invents a note.
-//
-// Two layers, and the split matters. `parseTab` finds the staff in the prose and
-// hands back the author's own monospace grid, unchanged. `readScore` reads that
-// grid as music: which fret sits on which string at which column, where the bars
-// are, which of them send the player back, and where the beats fall. The
-// renderer draws the second layer and never sees a dash or a pipe.
+// Guitar tab parsing, pure and total: text that isn't tab is treated as prose, and no note is ever
+// made up. `parseTab` finds the staff and returns the author's own grid unchanged. `readScore`
+// reads that grid as music: strings, frets, bars, repeats and beats. The renderer draws only the
+// second.
 
 import { DEFAULT_TUNING_ID, getTuning } from '../audio/tuning';
 
@@ -356,24 +350,10 @@ export function readScore(block: TabBlock): TabScore {
 }
 
 /**
- * A count row written over the first bar only, carried across the rest.
- *
- * Authors write the count once and stop at the first barline, which is what a
- * person does when the count is obviously the same in every bar. The riff then
- * draws with a ruler over its opening and nothing over the rest of itself, and
- * that is exactly what it looks like: unfinished.
- *
- * Carrying it is not inventing a rhythm. A count row is a ruler, the bars it is
- * being carried into are the same width as the one it was measured on, and the
- * grid inside it is uniform. Under those three conditions the continuation is
- * the only thing the row could have said, so the app writes down what the author
- * already meant rather than drawing half a ruler.
- *
- * All three conditions are required, and each of them fails closed. A count
- * already reaching the last bar is left alone. Ragged bars mean the app cannot
- * tell where a bar ends, so nothing is carried. And an author who counts two
- * bars differently has said so explicitly, which is a statement, not an
- * omission.
+ * Carries a count row written over the first bar across the rest, which is what an author means by
+ * stopping at the first barline. Only when the count stops there, every bar has the same width and
+ * the grid is uniform. If the count reaches the last bar, the bars are ragged or two bars are
+ * counted differently, nothing is carried.
  */
 function carryCount(beats: TabBeat[], bars: TabBar[]): TabBeat[] {
   if (!beats.length || bars.length < 3) return beats;
@@ -417,14 +397,9 @@ function carryCount(beats: TabBeat[], bars: TabBar[]): TabBeat[] {
 // ---------------------------------------------------------------------------
 
 /**
- * How precisely a riff states its own rhythm, which is exactly how precisely a
- * playhead is allowed to move through it.
- *
- * `beat` means a count row placed every beat over its own fret, so a marker can
- * be drawn on the beat. `bar` means only the barlines are known, so the most the
- * app can honestly show is which bar is being played. There is no third value:
- * a riff with neither gets no timeline and no playhead at all, because a marker
- * sweeping to a rhythm nobody wrote is the app inventing music.
+ * How precisely a riff states its own rhythm, and so how precisely a playhead may move through it.
+ * `beat`: a count row places every beat. `bar`: only the barlines are known, so only the current
+ * bar can be shown. A riff with neither gets no playhead.
  */
 export interface TabString {
   /** 1 is the thinnest string. It is what the line's drawn gauge comes from. */
@@ -436,17 +411,10 @@ export interface TabString {
 }
 
 /**
- * Match the staff's lines to real strings.
- *
- * Top line is the thinnest, which is the one convention every tab in existence
- * agrees on. Labels are matched against standard tuning in order, so a two-line
- * riff labelled "D" and "A" lands on the fourth and fifth strings rather than on
- * the first and second, and both the gauge and the spoken name follow.
- *
- * An unlabelled six-line staff is standard tuning, because a six-line tab staff
- * with no letters is a thing only standard tuning is ever written as. It is only
- * claimed in the drawing: what is spoken stays "string 6", because the drawing
- * is describing the instrument and the words would be describing the author.
+ * Matches the staff's lines to real strings, with the thinnest on top. Labels are matched against
+ * standard tuning in order, so a two-line riff labelled D and A lands on strings four and five.
+ * Six unlabelled lines are drawn as standard tuning but still spoken as "string 6", because the
+ * author didn't name them.
  */
 export function readStrings(labels: readonly string[]): TabString[] {
   const strings = [...getTuning(DEFAULT_TUNING_ID).strings].sort((a, b) => a.position - b.position);
@@ -484,14 +452,8 @@ export interface TabSystem {
 }
 
 /**
- * Break the staff into systems that fit, the way notation has done for
- * centuries, rather than leaving one line to be dragged sideways with the hand
- * that is supposed to be holding the guitar.
- *
- * Breaks land on barlines wherever one is close enough, because a bar split in
- * half across two lines is unreadable. A bar longer than a whole line is cut
- * where it has to be; nothing else can be done with it, and it is better than a
- * scrollbar.
+ * Breaks the staff into lines that fit, at a barline where one is close enough. A bar longer than
+ * a whole line is cut, which is still better than scrolling sideways with a guitar in hand.
  */
 export function readSystems(score: TabScore, maxColumns: number): TabSystem[] {
   const width = Math.max(1, Math.floor(maxColumns));

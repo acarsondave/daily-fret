@@ -11,24 +11,10 @@ import type { TimeSource } from '../../lib/mediaClock';
 import './syncedChart.css';
 
 // The chart that moves with the record.
-//
-// Three decisions carry this component.
-//
-// One: the bar you are playing is calm and the bar after it is already on
-// screen. A beginner cannot read a chord and form it in the same instant, so a
-// chart that reveals the chord as it arrives is a chart that is always one beat
-// too late. The whole ribbon is laid out so the next chord has announced itself
-// a full bar early, and that lead is the point of the layout, not a side effect.
-//
-// Two: nothing here is measured, scored, or failed. The microphone would hear
-// the record through the speakers, so any accuracy number would be grading the
-// band rather than the player. Nothing turns red. Nothing keeps count.
-//
-// Three: motion is written straight to the DOM, never through React. The
-// transform is set on one element per frame while a video decodes beside it;
-// re-rendering a tree sixty times a second to move a strip sideways is how this
-// screen would stutter on the phone it is actually used on. React handles what
-// changes once a bar, which is the chord, the strum and the section.
+// - The next chord is on screen a full bar early: a beginner cannot read and form it at once.
+// - Nothing is scored, because the mic would hear the record through the speakers.
+// - Motion is written straight to the DOM each frame, not through React, so it does not stutter on a
+//   phone decoding video. React handles what changes once a bar: chord, strum, section.
 
 /**
  * The chart before it can move: the same frame, holding its own space, saying

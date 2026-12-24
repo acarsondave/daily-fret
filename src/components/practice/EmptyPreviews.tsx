@@ -1,15 +1,7 @@
 /**
- * What each empty panel will look like once it has something in it.
- *
- * These are drawings, not data. Every one of them replaced a sentence that
- * described the filled screen in words ("Every day you practise lands here,
- * with what you played and how it went"), and a picture of the screen does that
- * job without asking anyone to imagine anything. They carry no numbers, no
- * dates and no labels, because a ghosted panel that looked like a record would
- * be the app showing practice that never happened.
- *
- * They are drawn in the icon set's own terms: one stroke weight, currentColor,
- * round caps, nothing filled that is not a solid in the real screen either.
+ * What each empty panel will look like once it has something in it. These are drawings with no
+ * numbers, dates or labels, so they can't be mistaken for practice that happened. They use the
+ * icon set's stroke, round caps and currentColor.
  */
 
 const STROKE = 1.75;

@@ -1,57 +1,11 @@
-// Strum patterns. A pattern is a string of D (down), U (up), and - (a slot the
-// arm travels through with the pick off the strings). Built-ins ship with the
-// app; users add their own, which are stored on the account. A block keeps the
-// pattern string directly, so deleting a saved pattern never breaks a task that
-// already uses it.
-//
-// EIGHT SLOTS TO A BAR. A bar of 4/4 has eight eighth-note slots and the
-// strumming arm passes through all of them: 1 + 2 + 3 + 4 +. Every rung here is
-// eight characters, or sixteen where the phrase is two bars. That was not always
-// true. `DDDD` and `DUDU` were four characters while everything else was six or
-// eight, which meant the alphabet was being used for two different things at
-// once, one bar in some entries and one repeating unit in others. `D-DUD-` was
-// worse than inconsistent: six eighth-note slots is three beats, which is not a
-// bar of anything the course teaches, so a matcher scoring against it would have
-// been scoring against a bar that does not exist.
-//
-// THE LADDER. The order is the order to learn them in, and each rung adds
-// exactly one new difficulty over the rung before it. That matters more than
-// having many of them: "Exploring Strumming" tells the player to keep a few
-// patterns and add more as they go, not to collect them. The deck a drill deals
-// from is four cards wide and is read off this order against the player's own
-// history (src/lib/patternDeck.ts), so a long ladder stays a path rather than a
-// pile: a rung arrives only once the ones below it are automatic.
-//
-// WHAT THE LADDER IS FOR, IN JUSTIN'S WORDS. "Guitar Strumming Tips" builds the
-// whole thing out of one move: four downs with the arm never stopping, then the
-// four up strums that live between them, then "determine which up strums and
-// down strums you'd like to include". Eight slots, choose which sound. So the
-// rungs are not a taste in patterns, they are a walk across that space, and the
-// axes are the ones that actually make a bar harder to hold:
-//
-//   how many up strums it asks for              rungs 1 to 5
-//   whether a down strum is left out            rungs 6 to 10
-//   whether the arm crosses two silent slots    rungs 8 to 10
-//   whether the phrase is longer than one bar   rung 11
-//
-// The last of those is "Exploring Strumming" again, also in as many words:
-// "generally, every four or eight bars, a slight rhythmic strumming variation
-// should happen. Your strumming pattern should stay the same most of the time,
-// but this change will make it pop."
-//
-// WHAT IS DELIBERATELY ABSENT. No rung leaves beat one silent. Justin does not
-// ask for it in Module 5, and beat one is the slot the player finds their place
-// in the bar by, so a pattern without it drills finding the bar line rather than
-// holding a pattern. That is a real exercise and it is not this one.
-//
-// AND NO SONG'S PATTERN. A song's strumming lives on the song (the
-// `strumPatterns` field in src/data/songs.ts), not here. Get Lucky's did sit on
-// this ladder for a while as a twelfth rung, and it was two mistakes at once: it
-// was built from a reading of the song that has since been replaced, and a
-// pattern that arrives because a song needs it is not a rung that adds one
-// difficulty to the rung below. The ladder is the course. A song brings its own.
-// That is also why no rung uses the percussive slap `X` the matcher now
-// understands: nothing in Module 5 teaches it, so nothing here asks for it.
+// Strum patterns: D (down), U (up), - (the arm passes without striking). Users add their own, stored on
+// the account. A block keeps the pattern string, so deleting a saved pattern breaks no task.
+// Every rung is one bar of eight eighth-note slots, or two bars (16).
+// The order is the learning order, one new difficulty per rung: more up strums (rungs 1-5), a missing
+// down (6-10), two silent slots (8-10), longer than a bar (11). The drill's four-card deck follows it
+// (src/lib/patternDeck.ts). Based on Justin's "Guitar Strumming Tips" and "Exploring Strumming".
+// No rung leaves beat one silent, and none uses `X`, which Module 5 does not teach.
+// A song's own strumming belongs on the song (`strumPatterns` in songs.ts), not on this ladder.
 
 export interface StrumPattern {
   id: string;
@@ -152,7 +106,6 @@ export const BUILTIN_PATTERNS: StrumPattern[] = [
   },
 ];
 
-// Find a pattern's display name by its string, across built-ins + custom.
 /**
  * The 6/8 ladder, from B1-604.
  *
@@ -187,6 +140,7 @@ export const SIX_EIGHT_PATTERNS: StrumPattern[] = [
   },
 ];
 
+// Find a pattern's display name by its string, across built-ins + custom.
 export function patternName(pattern: string, custom: StrumPattern[]): string | undefined {
   const all = [...BUILTIN_PATTERNS, ...SIX_EIGHT_PATTERNS, ...custom];
   return all.find((p) => p.pattern === pattern)?.name;

@@ -1,16 +1,5 @@
-// The riff block, driven in a real browser.
-//
-// The old renderer put a monospace staff in the slot a description would
-// otherwise take, beside a countdown ring, and left it there. Three of its
-// faults could only ever be seen in a running page and none of them by a unit
-// test: whether the riff actually fits the screen it is read on, whether the
-// structure in it is drawn as structure, and whether anything moves.
-//
-// So every check below is about the rendered page. Nothing here asserts that a
-// component mounted: this project has already shipped a feature whose tests all
-// passed while the feature did not work, because they confirmed the code ran
-// rather than that the thing happened.
-//
+// The riff block in a real browser: the riff fits the screen, its structure is drawn as structure, and
+// movement is checked. Assert what the rendered page shows, not that a component mounted.
 //   npm run build && npx vite preview --port 5413 --strictPort
 //   PREVIEW_URL=http://localhost:5413/ node tests/browser/tabDrill.mjs
 
@@ -29,7 +18,7 @@ const check = (label, ok, detail) => {
 
 // --- The riffs ---------------------------------------------------------------
 //
-// Authored here because a riff's tab lives in the owner's own practice notes,
+// Authored here because a riff's tab lives in a player's own practice notes,
 // not in this repository. Each one is a case the renderer has actually had to
 // answer for.
 
@@ -42,7 +31,7 @@ const COUNTED = [
   `A|:-${'-'.repeat(FIGURE.length)}-|-${'-'.repeat(FIGURE.length)}-:|`,
 ].join('\n');
 
-// A note left ringing, which is the thing the owner had to ask about out loud.
+// A note left ringing, which is the thing readers ask about.
 const TIED = [
   'Let it ring',
   '   1  +  2  +  3  +  4  +',
@@ -238,7 +227,7 @@ const sideways = (page) =>
   // equal-width bars, so it is carried across the second rather than stopping at
   // the barline. Sunshine Of Your Love was authored exactly that way and drew a
   // ruler over its opening with nothing over the rest of itself, which is what
-  // the owner saw and reported as an unfinished tab.
+  // looks like an unfinished tab.
   check('the count is numbers on the beats', drawn.counts.join('') === '12341234', drawn.counts.join(''));
   check('and dots on the offbeats', drawn.offbeats === 8, drawn.offbeats);
   // The assertion that matters, and the one that was missing: the ruler reaches

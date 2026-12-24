@@ -1,13 +1,6 @@
-// The chord chart that scrolls with the recording, driven in a real browser.
-//
-// A real YouTube embed cannot be relied on here: it needs the network, it shows
-// ads, and nothing in it is deterministic. It does not have to be. The app talks
-// to the recording through exactly one object, the IFrame API's player, and
-// `loadYouTubeApi()` hands back whatever `window.YT` already is. So this test
-// installs its own `window.YT` before the app boots and drives the chart from a
-// clock it controls, through the same code path the real player uses. No
-// test-only branch exists in the app for this.
-//
+// The scrolling chord chart in a real browser. A real YouTube embed is not deterministic, so the test
+// installs its own `window.YT` before the app boots; `loadYouTubeApi()` picks it up, so the app needs
+// no test-only branch.
 //   npm run build && npx vite preview --port 4173
 //   node tests/browser/songChart.mjs [outputDir]
 

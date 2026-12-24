@@ -1,44 +1,20 @@
-// Closed-set chord detection driven by the ear-engine ChordVerifier (vendored, src/vendor/ear-engine/chords).
-//
-// A drop-in for ChordDetector (same constructor options, same processFrame/setOffset/setRestrict, same
-// ChordEvent / LevelEvent shapes) so the drills, the placement counter and passive refinement do not change shape.
-// What it adds is a TARGET: the verifier answers "is the player producing THIS chord", so a drill tells it which
-// chord it is waiting for (setTarget) and the pool (restrictTo) supplies the rivals.
-//
-// With a target set, the verifier decides:
-//   accept  -> onChord({chord: target}); level frames carry chord = target until the next strike. A STRIKE accept only
-//              counts once the built-in detector has flagged a strum at that moment (see "phantom strikes" below)
-//   reject  -> level frames carry ENGINE_OTHER ('some other chord': never the target, never a real name)
-//   partial -> not accepted yet (chord null). Only exists with per-string voicings (the StringVeto: reason 'wrong-string'), i.e.
-//              when the drill passes `shapes`; then it also raises onHint (which string looks wrong), once per strum
-//   unclear -> not heard yet (chord null). NEVER becomes ENGINE_OTHER, so it can never count against the player
-// With no target (a drill that takes whichever chord opens), the original detector's chord events pass through.
-//
-// The original ChordDetector keeps running underneath: it owns the level meter, the noise floor, the chroma that passive
-// calibration feeds on, and the STRUM flag (with its attack rise and level) that the placement counter's double-count
-// protections were tuned on. The verifier's own strike detector fires on swells inside a ringing chord (a lift that
-// leaves open strings sounding made Chord Perfect read 14 for 12 in the browser suite), so only the chord decision
-// comes from the engine; a placement still needs a strum the built-in detector agrees is one.
-//
-// Phantom strikes: the verifier's strike detector also fires on swells inside a ringing chord (a lift that leaves open strings
-// sounding). Those must not become chord changes in One-Minute Changes (a restrum-with-lift read as the other chord), so a
-// strike accept is parked until a built-in strum lands within STRIKE_SLACK_SEC of its onset and dropped PARK_SEC after the
-// onset if none does. A 'sustain' accept (a chord ringing with no strike seen) is not gated.
-//
-// Shapes (quality drills): Chord Perfect and Chord Rotation pass the fret shapes they DISPLAY (capo-aware through the offset), so the
-// verifier checks that exact voicing and can veto a strum with a wrong or unwanted string. One-Minute Changes (a speed drill) passes
-// none: any voicing of the chord counts and the veto is off (it costs ~5 points of accept on fast, sloppy changes and a change
-// that is a little off is still a change). The pool's rivals are always any-voicing.
-//
-// Verifier pool: the target's rivals are the drill's chords PLUS the standard open chords (A Am C D Dm E Em F G), capo-transposed.
-// With only the drill's two chords, any third chord (Em played in an Am/C drill) is forced into one of the two. The built-in
-// detector keeps the drill's own restrictTo.
-//
-// Passive calibration: the engine's chord label and confidence never reach it. Level frames carry the engine's label for the
-// counters, but `margin` (what calibration gates on) is the built-in detector's, and only where it agrees with the target.
-//
-// Capo: the same offset as ChordDetector. The sounding chord is the shape transposed up by the capo fret, so the
-// targets are built with that transposition (targetFromName's `capo`).
+// Chord checking with ear-engine's ChordVerifier (src/vendor/ear-engine/chords), behind the same
+// interface as ChordDetector. The drill sets a target chord, and the verifier says whether that
+// chord was played:
+//   accept   onChord(target), and level frames carry the target until the next strike
+//   reject   level frames carry ENGINE_OTHER: some other chord, never a name
+//   partial  a string looks wrong (only when the drill passes `shapes`); raises onHint once per strum
+//   unclear  not heard yet, and never counted against the player
+// Without a target, ChordDetector's own events pass through. It always runs underneath and owns
+// the level meter, the noise floor, passive calibration and the strum flag.
+// The verifier also fires on swells inside a ringing chord. So a strike accept waits for a
+// built-in strum within STRIKE_SLACK_SEC and is dropped after PARK_SEC. A sustain accept is not
+// gated.
+// Chord Perfect and Chord Rotation pass the shapes they show, so a wrong string can veto a strum.
+// One-Minute Changes passes none: any voicing counts, because the veto costs about 5 points of
+// accepts on fast changes.
+// The target's rivals are the drill's chords plus the open chords A Am C D Dm E Em F G. Otherwise
+// a third chord would be forced into one of the drill's two. A capo transposes targets and rivals.
 
 import { ChordVerifier, type VerifyEvent, type StrumVerdict } from '../vendor/ear-engine/chords/verify';
 import { targetFromName, voicingFromFrets, type ChordTarget } from '../vendor/ear-engine/chords/voicings';
@@ -328,17 +304,12 @@ export class EngineChordDetector {
   }
 
   /**
-   * The drill takes whichever of `chords` the player plays first as its opening (One-Minute Changes: its pair; Chord Rotation: its ring).
-   * Call after setRestrict/setShapes/setTarget(null) of the same start. Why: until now such a drill had no target and only aimed the
-   * verifier after the BUILT-IN detector named a chord; on an input where that detector reads LOW_SALIENCE on every frame (7 Dec 2026,
-   * 44.1 kHz and ~5x hotter) it never did, the verifier never listened, and the drill got 0 verdicts over 75 onsets.
-   *
-   * Now the verifier listens for every chord of the set from the first strum (the primary verifier aims at chords[0], one more per
-   * remaining chord; they exist only until the opening is credited, so the extra cost is one drill-opening's worth of listening).
-   * The opening is the first engine STRIKE accept of any of them, still gated on a built-in strum flag (a swell in a ringing chord is
-   * not a strum). A SUSTAIN accept never opens the drill: that is a chord still ringing from the previous drill or across Again.
-   * The built-in detector's own chord events do not open it either (its ring-restricted matcher snaps off-set chords onto the set).
-   * The drill's own setTarget() ends the opening.
+   * Opens the drill on whichever of `chords` is played first. Call it after setRestrict, setShapes
+   * and setTarget(null); the drill's own setTarget() ends it.
+   * One verifier listens per chord until then, because the built-in detector can read LOW_SALIENCE
+   * on every frame of a hot input and never name one. Only a strike accept backed by a built-in
+   * strum opens the drill. A sustain accept may be a chord left ringing from the last drill, and
+   * the built-in detector snaps other chords onto the set.
    */
   setOpening(chords: readonly string[] | null): void {
     this.opening = null;

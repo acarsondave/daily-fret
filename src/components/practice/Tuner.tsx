@@ -40,20 +40,10 @@ const CENTS_READABLE_MAX = 100;
 const SETTLE_MS = 700;
 
 /**
- * Hysteresis, and it is deliberate on both ends.
- *
- * A string is called done at IN_TUNE_CENTS (4) held for SETTLE_MS, and is only
- * un-done once it reads DRIFT_CENTS (12) or worse for DRIFT_MS. The gap between
- * the two thresholds is the whole point: a green string sitting at 6 or 8 cents
- * keeps its tick instead of flickering it off and on. An open string that is
- * ringing wobbles by a cent or two, a neighbour sounding sympathetically pulls
- * the estimate about, and a decaying note drifts as its partials die; matching
- * the two thresholds would turn all of that into a blinking display.
- *
- * 12 cents is chosen because it is roughly where a guitar starts to sound out
- * against itself, so the tick is pulled at about the point a player would agree
- * it should be. The live number underneath never hides any of this: it reads the
- * true distance every frame, tick or no tick.
+ * A string is done at IN_TUNE_CENTS (4) held for SETTLE_MS, and un-done only at DRIFT_CENTS (12)
+ * or worse for DRIFT_MS. The gap keeps the tick steady while an open string wobbles, a neighbour
+ * rings along or the note decays. 12 cents is roughly where a guitar starts to sound out against
+ * itself. The number underneath always shows the true distance.
  */
 const DRIFT_CENTS = 12;
 const DRIFT_MS = 300;
@@ -87,14 +77,9 @@ function readStoredCents(): boolean {
 }
 
 /**
- * The order the tuner leads through: 6th to 1st, thickest to thinnest.
- *
- * It is the order every beginner course names the strings in, including the one
- * this app's curriculum follows, so the sequence matches the words the learner
- * already has. It is also the order that settles the neck fastest: the low
- * strings carry the most tension, so moving them first means the smaller
- * corrections at the treble end are made against a neck that has stopped
- * shifting. Working the other way guarantees a second pass.
+ * The order the tuner leads through: 6th string to 1st, the order courses name them in. The low
+ * strings carry the most tension, so tuning them first means the neck has settled before the thin
+ * ones.
  */
 function orderedStrings(tuning: Tuning): TuningString[] {
   return [...tuning.strings].sort((a, b) => b.position - a.position);
@@ -228,19 +213,11 @@ export function Tuner({ onClose }: Props) {
     return () => document.removeEventListener('pointerdown', onPointerDown);
   }, [pickerOpen]);
 
-  // Reading -> what the display is about. `match` is which string, `verdict` is
-  // how it is doing, `far` means the pitch is closer to some other note entirely.
-  //
-  // Note that a pin, not the sequence target, is what narrows detection. The
-  // tuner leads, but it never refuses to read the string actually being played:
-  // being told "that is the D string, and it is 30 cents flat" when you meant to
-  // play A is more use than being told nothing.
-  //
-  // A reading with a second string ringing under it is not about one string at
-  // all, so it is not matched to one. Two E strings sounding together repeat at
-  // the low E's period, and the estimator reports that period at full
-  // confidence; attributing it would put a green tick on the low E while the
-  // player was sounding the high E, which is exactly what it used to do.
+  // Turns a reading into what the display is about: `match` is the string, `verdict` how it is
+  // doing, and `far` means it is closer to some other note. Only a pin narrows detection. The
+  // tuner always reads the string being played, even when it asked for another.
+  // A reading with a second string under it is matched to none: two E strings together repeat at
+  // the low E's period, and would tick the low E while the high one is played.
   const crowdedAt = pitch?.secondNoteAt ?? null;
   const match = useMemo(() => {
     if (!pitch || pitch.secondNoteAt !== null) return null;
@@ -262,14 +239,9 @@ export function Tuner({ onClose }: Props) {
     : null;
 
   /**
-   * Whether this reading may decide anything.
-   *
-   * Showing a reading and acting on one are different bars. The display follows
-   * the first analysis of a new string, because a tuner that lags the instrument
-   * feels broken. Marking a string done, or taking that mark away, waits for a
-   * reading that is steady (several analyses agree), live (the string is still
-   * sounding rather than being held on screen after it died), and singular
-   * (no second string ringing with it).
+   * Whether this reading may mark a string done or undo it. The display follows the first
+   * analysis, but a decision waits for a reading that is steady (several analyses agree), live
+   * (the string is still sounding) and single (no second string).
    */
   const decisive = pitch !== null && !pitch.provisional && !pitch.fading && pitch.secondNoteAt === null;
 
@@ -526,19 +498,8 @@ interface CueInput {
 }
 
 /**
- * The words the drawing cannot say, and only those.
- *
- * Which string, how far out, which side of true pitch, and arriving are all on
- * the headstock now: the peg the tuner is waiting for breathes, the peg being
- * sounded carries an arc as long as the error and on the side of it, and a ring
- * seating on a post is a string finishing. None of that needs saying twice, so
- * none of it is said here.
- *
- * What is left is of two kinds. Which way to turn the peg, because that depends
- * on the machine head and on how the string was wound and the app can see
- * neither, so it stays a word. And the reasons the tuner is not hearing an
- * instrument, which are not facts about the instrument and so have nothing to be
- * drawn on.
+ * The words the headstock drawing can't show: which way to turn the peg, since that depends on how
+ * the string was wound, and why the tuner can't hear the guitar.
  */
 function tuningCue({
   status,

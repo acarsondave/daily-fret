@@ -12,17 +12,9 @@ import type { SongPace } from '../../lib/songTempo';
 import type { Song } from '../../data/songs';
 import './songChartStage.css';
 
-// Play the song on the app's own clock.
-//
-// Not the degraded version of the record stage. The chart has never once run for
-// a shipped song, because every one of them returns no-anchors, and a mode that
-// generates its own grid needs no anchoring: all eight light up the day it
-// lands. It also does what the record cannot. The tempo is ours, so any pace
-// plays cleanly with nothing to time-stretch; the loop is exact, with no seek
-// latency to lead; the count-in is real; and none of it needs a connection.
-//
-// What it does not do is pretend to be the record. There is no score, no
-// accuracy and no streak inside a song, which is a rule older than this mode.
+// Plays the song on the app's own clock, so it needs no timing anchors and no connection. Any pace
+// plays cleanly, the loop is exact and there is a count-in. There is no score, accuracy or streak
+// inside a song.
 
 /**
  * Paces offered, as a fraction of the song's own.

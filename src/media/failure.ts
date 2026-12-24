@@ -1,15 +1,6 @@
-// Why the camera is not recording, in terms the surface can act on.
-//
-// Modelled on src/audio/micStream.ts, for the same reason: every one of these
-// has a different way out, and collapsing them into "recording failed" leaves
-// the user reading instructions that do not apply to them. A permission the
-// browser is holding, a camera someone unplugged, and a disk that is full are
-// three different afternoons.
-//
-// The rule this file exists to keep: a failed recording never takes a practice
-// session down with it. The session is the product; the recording is a
-// passenger. Every one of these is reported beside the drill and none of them
-// stops it.
+// Why the camera isn't recording, in terms the screen can act on: a blocked permission, an
+// unplugged camera and a full disk each need a different fix. A failed recording never stops a
+// practice session; it is reported beside the drill.
 
 export type RecordingFailureKind =
   | 'insecure' // not https, so the browser hides the camera entirely

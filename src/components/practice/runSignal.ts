@@ -18,16 +18,8 @@ const isUnheard = (q: SignalQuality): q is UnheardQuality =>
   (UNHEARD as readonly SignalQuality[]).includes(q);
 
 /**
- * How much of a run the microphone spent unreadable, and which way.
- *
- * `useSignalMeter` already decides, several times a second, whether the input is
- * usable. Nothing kept the answer: it drew a meter and was forgotten, so a run
- * taken through a failing microphone reached the day's record indistinguishable
- * from a run played badly. This is the memory that was missing.
- *
- * Time, not frames. The meter dwells on a reading for as long as it holds, and a
- * share of the run's seconds is what the judgement in lib/unheardRun.ts is
- * written against.
+ * How much of a run the mic could not read, and why, so a failing mic is not filed as bad playing.
+ * Kept as time, not frames, because lib/unheardRun.ts judges a share of the run's seconds.
  */
 export function useUnheardShare(quality: SignalQuality, running: boolean) {
   const heardRef = useRef(0);

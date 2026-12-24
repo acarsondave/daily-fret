@@ -1,16 +1,7 @@
 /**
- * Where a drill's number and the number to beat sit on the results ring.
- *
- * The ring used to be a picture of one run and nothing else: it filled as the
- * count approached the previous best and a sentence underneath said "+7 over
- * your best" or "4 to beat your best". The sentence is gone, so the ring has to
- * carry both numbers at once. It does that by putting the previous best on the
- * circumference as a mark: the arc reaching past the mark is the run that beat
- * it, and the arc stopping short of it is the distance left, drawn to scale.
- *
- * Two of the drills count things with no natural maximum, and one scores a
- * percentage that has one. Both end up on the same ring through this function,
- * so the four result screens can be read the same way without knowing which.
+ * Puts a run's number and the previous best on one results ring: the best is a mark on the
+ * circumference and the arc reaches past it or stops short, to scale. Counts with no natural maximum
+ * and percentages both go through this, so all result screens read the same way.
  */
 
 /**
@@ -54,20 +45,9 @@ export function ringScale(value: number, best: number, ceiling?: number): RingSc
 }
 
 /**
- * The same scale, for a ring being watched while the count is still climbing.
- *
- * Separate from `ringScale` because the first-run case above is a statement
- * about a run that has *finished*: it landed, and where it landed is the mark it
- * sets. Read live, that same answer is a lie with a very specific shape — the
- * arc jumps to the mark's place on the first thing counted and then sits there
- * for the rest of the drill, whether the player goes on to place five more or
- * fifty. A whole coached session was reported as "the progress bar is not
- * working or moving properly" and this was why; it had never moved.
- *
- * So a live run with nothing to be a fraction of gets `null` rather than a
- * number, and the drills draw the count with no ring around it. A ring is a
- * target. Until there is something to aim at, there is no target to draw, and
- * an arc that implies one is the app claiming to know something it does not.
+ * The same scale for a run still in progress. `ringScale` treats a first run's landing point as the
+ * mark, which live would pin the arc there from the first count and it would never move. So with no
+ * best or ceiling this returns null and the drill draws the count with no ring.
  */
 export function liveRingScale(
   value: number,

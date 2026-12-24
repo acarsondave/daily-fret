@@ -1,19 +1,8 @@
-// Declining the microphone must leave a drill you can still run.
-//
-// Onboarding tells people "without it the drills still run, on a timer, and
-// nothing is counted". For a long time that sentence was simply false: the three
-// chord drills rendered a microphone icon, the browser's error and a Try again
-// button, and that was the entire screen. Anyone who declined at the browser
-// level had a generated routine they could not run at all, on the strength of a
-// promise the app made and did not keep.
-//
-// So this asserts the promise, clause by clause. The drill still runs. The clock
-// actually moves. Nothing is counted, and it says so rather than showing a zero.
-// The block lands on the day as time played.
-//
+// Declining the microphone must leave a drill you can still run, as onboarding promises: the clock
+// moves, nothing is counted, the screen says so instead of showing a zero, and the day records
+// time played.
 //   node tests/browser/micDenied.mjs
-//
-// Set PREVIEW_URL to point at a build.
+// Set PREVIEW_URL for a build.
 
 import { chromium } from 'playwright';
 

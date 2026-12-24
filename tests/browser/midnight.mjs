@@ -1,18 +1,6 @@
-// A practice session that runs through midnight, in a real browser.
-//
-// The reported defect: the date was read on every render, so a run started at
-// 23:59 measured against one date and settled against the next after the
-// countdown re-rendered. A settle on a day that holds no measurement changes
-// nothing, so the day the practice actually happened on kept no record of it.
-// A paused coached session had the same clock deciding whether it could be
-// resumed, so pausing ten minutes before midnight made it unresumable ten
-// minutes later, and its saved progress was left behind forever.
-//
-// The clock here is moved, not stubbed to a fixed value: the page starts twenty
-// seconds before midnight on a real Date and the test walks it across, so the
-// countdown, the auto-advance and the store all see the same crossing a
-// late-night session sees.
-//
+// A session running through midnight. A run started at 23:59 must measure and settle on one date, and
+// a session paused before midnight must still be resumable. The page clock starts 20 s before midnight
+// and is walked across, not frozen.
 //   PREVIEW_URL=http://localhost:5401/ node tests/browser/midnight.mjs
 
 import { chromium } from 'playwright';

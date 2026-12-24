@@ -1,28 +1,9 @@
-// Recalibrating from settings, driven in a real browser.
-//
-// This suite exists because of one bug report, which was three symptoms of one
-// cause: "it opens the stuff in the background but the settings modal doesn't
-// close. And when I X it, it just closes the recalibration mode too. Can't even
-// tap out. When I switch settings tabs it closes the recalibration as well."
-//
-//   1. The calibration surface set its layer by overriding `.practice-overlay`
-//      from a second stylesheet at equal specificity. The tuner's built chunk
-//      ships its own copy of that shell rule, so whichever chunk the browser
-//      loaded last won: use the tuner, then recalibrate, and calibration painted
-//      *behind* the settings dialog, leaving only the settings X reachable.
-//      Only the built CSS could show that, never the source.
-//   2. The flow was rendered by the settings close button's own dialog, so that
-//      button tore both down at once.
-//   3. And by the setup tab pane, so changing group unmounted a calibration
-//      mid-capture, with the microphone still open.
-//
-// Calibration is a full-attention task: the microphone is live and the player is
-// being asked to hold eight chords with both hands on the guitar. Every check
-// below is one of those symptoms, or one of the promises the fix rests on.
-//
+// Recalibrating from settings. The calibration surface must stay above the settings dialog, stay
+// open when settings closes, and survive a change of settings tab, because the microphone is live
+// and both hands are on the guitar. Its layer depends on the order the built CSS chunks load in,
+// which only a browser can show.
 //   node tests/browser/settings.mjs [outputDir]
-//
-// Against the shared dev server by default; set PREVIEW_URL for a build.
+// Uses the dev server; set PREVIEW_URL for a build.
 
 import { chromium } from 'playwright';
 import { mkdirSync } from 'node:fs';
@@ -257,7 +238,7 @@ const sideways = (page) =>
   await browser.close();
 }
 
-// --- the shape of it, on both screens the owner practises on ---------------
+// --- the shape of it, on phone and laptop ---------------
 for (const [label, viewport] of [
   ['390x844', { width: 390, height: 844 }],
   ['1366x680', { width: 1366, height: 680 }],

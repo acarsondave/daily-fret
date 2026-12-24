@@ -3,14 +3,8 @@ import type { SignalQuality } from './signalQuality';
 import './signal.css';
 
 /**
- * What the bars cannot say on their own.
- *
- * Every state used to carry a phrase, including the two the bars already draw
- * completely: three green bars beside the words "Good signal" is a label
- * repeating a shape, on a screen whose whole job is to be read in a glance while
- * both hands are busy. So the healthy states are bars alone, and words are kept
- * for the states where the level is not the problem and no amount of playing
- * louder is the answer.
+ * Words only for the states the bars can't show, where playing louder is not the answer. Healthy
+ * states are bars alone, to be read at a glance.
  */
 const COPY: Partial<Record<SignalQuality, string>> = {
   silent: 'Too quiet. Move closer.',

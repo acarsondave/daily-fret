@@ -1,14 +1,7 @@
-// Where the fingers go. The app has always been able to name a chord and
-// listen for it, but never to show it, so Chord Perfect said "place the shape"
-// to a beginner who might not know the shape.
-//
-// Arrays run low E to high E, which is left to right in a standard chord box.
-// -1 is a muted string, 0 is open. `fingers` is aligned with `frets`: 1 index,
-// 2 middle, 3 ring, 4 little, 0 for open or muted.
-//
-// The fret window is derived in the diagram, not stored here: a shape that fits
-// inside the first four frets is drawn against the nut, anything higher is drawn
-// with a fret number. One less field to keep truthful.
+// Where the fingers go. Arrays run low E to high E, left to right as in a chord box. -1 is muted,
+// 0 is open. `fingers` lines up with `frets`: 1 index, 2 middle, 3 ring, 4 little, 0 for open or
+// muted. The diagram works out the fret window: shapes within the first four frets are drawn at
+// the nut, higher ones with a fret number.
 
 export interface Barre {
   fret: number;

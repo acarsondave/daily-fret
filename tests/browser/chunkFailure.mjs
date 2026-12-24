@@ -1,22 +1,8 @@
-// A screen that will not download must not take the app with it.
-//
-// Every lazy surface sat behind a bare Suspense, which catches a pending import
-// and nothing else. A rejected one threw past it into the app-level
-// ErrorBoundary and replaced the entire screen with "Something broke" because a
-// panel did not arrive.
-//
-// This is not a rare failure. Cloudflare Pages gives every build new hashed
-// asset filenames, so the moment a deploy lands, every already-open tab is one
-// tap away from it. The owner practises with the app open while I deploy.
-//
-// What is asserted is what he would see: the practice list still on screen, the
-// failure contained to the panel that failed, and a way forward. The negative
-// assertion matters as much as the positive one, so the app-level crash screen
-// is checked for by name every time.
-//
-//   node tests/browser/chunkFailure.mjs
-//
-// Set PREVIEW_URL to point at a build.
+// A lazy screen that fails to download must not take the app with it. A rejected import passes
+// Suspense and reaches the app-level ErrorBoundary. Every Cloudflare Pages deploy renames the hashed
+// assets, so open tabs hit this. Asserts the practice list stays, the failure stays in its panel, a way
+// forward is offered and the app crash screen never appears.
+//   node tests/browser/chunkFailure.mjs     (PREVIEW_URL to point at a build)
 
 import { chromium } from 'playwright';
 

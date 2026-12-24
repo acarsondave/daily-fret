@@ -1,40 +1,15 @@
-// The microphone track that is open right now, if there is one.
-//
-// The video recorder needs guitar audio, and a drill usually already has the
-// microphone open with settings chosen for a guitar: echo cancellation, noise
-// suppression and automatic gain all deliberately off, because every one of
-// them is tuned for speech and mangles an instrument. Opening a second
-// getUserMedia for the recorder would take a second audio session against the
-// same input, which on iOS is enough to make the first one drop out mid-drill,
-// and would capture the guitar through the browser's speech processing anyway.
-//
-// So the recorder clones the track that is already live instead. A clone is
-// independent: stopping it does not stop the drill's capture, and the drill
-// stopping does not silence the recording mid-clip, it just ends the track.
-//
-// A registry rather than a parameter threaded through the component tree,
-// because the surfaces that start a recording (the practice overlay, the
-// coached session) are not the ones that own the microphone (each drill owns
-// its own detector). Exactly one MicStream is meant to be live at a time, which
-// is what makes a module-level answer to "is the mic open" a fact rather than a
-// guess; registering a second one replaces the first, so the answer is always
-// the most recently opened.
+// The open mic track, if any. The recorder clones it instead of calling getUserMedia again: a second
+// audio session can make the drill's capture drop out on iOS, and it would go through the browser's
+// speech processing (echo cancellation, noise suppression, AGC), which the drill turns off.
+// Stopping a clone does not stop the drill. A module-level registry works because one MicStream is
+// live at a time; registering another replaces it.
 
 let liveTrack: MediaStreamTrack | null = null;
 
 /**
- * Resolvers waiting for a microphone that is on its way.
- *
- * "Is the mic open" is the wrong question during the half-second that decides
- * the answer. A coached session starts a drill and a recording in the same
- * commit: the drill calls getUserMedia and the recorder asks this module about
- * a track that is 385ms from existing. Answering "no" is how the recorder ends
- * up opening a second, independent audio session against the same input, which
- * is the exact outcome this module exists to prevent.
- *
- * Non-empty only while an open is genuinely in flight, so a surface with no
- * microphone at all (a song play-along, a timed block) is still answered
- * immediately rather than made to wait out a timeout.
+ * Resolvers waiting for a mic that is still opening. A coached session starts a drill and a recording
+ * in the same commit, so the recorder must wait for getUserMedia rather than open a second session.
+ * Only waits while an open is in flight, so a surface with no mic is answered at once.
  */
 let opening = 0;
 let waiters: Array<() => void> = [];

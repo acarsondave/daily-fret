@@ -3,16 +3,9 @@ import { StrumRow } from './StrumRow';
 import { beatPositionAt, type SongTimeline } from '../../lib/songTiming';
 import './chartMiniature.css';
 
-// The chart mode card is the chart, at a quarter scale, already moving.
-//
-// Not an illustration of the mode and not a sentence about it. Two bars of this
-// song loop past a playhead with the chords changing and the arrows going by,
-// which is the whole of what the mode does, so nobody has to be told.
-//
-// It borrows the real chart's discipline rather than its code: the transform is
-// written straight to the DOM once a frame and React renders only the bars,
-// which never change. A card that re-rendered a tree sixty times a second to
-// advertise a feature would be a strange thing to ship.
+// Two bars of this song looping past a playhead, so the card shows what chart mode does. The
+// transform is written straight to the DOM each frame and React renders only the bars, which never
+// change.
 
 interface Props {
   timeline: SongTimeline;

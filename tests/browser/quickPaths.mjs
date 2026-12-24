@@ -1,19 +1,8 @@
-// Quick paths, driven in a real browser on a phone.
-//
-// What has to hold, end to end:
-//   - a routine saved with combined tasks comes back split, and a day that
-//     completed the combined task still shows every part done;
-//   - the Quick entry sits beside Coached and opens a sheet of the routine's
-//     own tasks, one exercise per row, grouped by the exercise they came from;
-//   - starting runs the real coached session over only the chosen tasks, and
-//     the day's record, XP and streak hear it the same way;
-//   - the choice is remembered, and a paused Quick path resumes as itself and
-//     never as the whole routine;
-//   - nothing scrolls sideways at 360 wide and the console stays clean.
-//
+// Quick paths on a phone: combined tasks come back split (completed days still count), Quick opens the
+// routine's tasks grouped by exercise, a chosen run is a real coached session with the same record, XP
+// and streak, a paused Quick path resumes as itself, no sideways scroll at 360, clean console.
 //   npm run build && npx vite preview --port 4173
-//   node tests/browser/quickPaths.mjs [outputDir]
-//   BROWSER=webkit node tests/browser/quickPaths.mjs [outputDir]   (the Safari check)
+//   node tests/browser/quickPaths.mjs [outputDir]      (BROWSER=webkit for the Safari check)
 
 import { launch, contextOptions, ENGINE } from './engine.mjs';
 import { mkdirSync } from 'node:fs';
@@ -32,7 +21,7 @@ const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0
 const daysAgo = (n) => { const d = new Date(); d.setDate(d.getDate() - n); return iso(d); };
 const TODAY = daysAgo(0);
 
-// The owner's routine as it was saved, bundled tasks and all. The two short
+// A real routine as it was saved, bundled tasks and all. The two short
 // blocks are what the session actually runs here: four seconds each, so a run
 // completes inside the test rather than after a minute of strumming.
 const routine = {

@@ -78,18 +78,10 @@ interface Props {
   onTimedRun?: (outcome: TimedOutcome) => void;
 }
 
-// Anchor-changes drill: sweep back and forth along a path of chords at your own
-// pace, one change counted each time you land the chord being cued. Unlike the
-// two-chord one-minute drill this reinforces the *anchor-finger* moves across a
-// small set of chords.
-//
-// Back and forth rather than round in a loop: D → A → E → A → D → A → E, turning
-// at each end instead of jumping from the last chord to the first. A loop only
-// ever drills each transition one way and adds one long jump that no piece of
-// music asks for. Sweeping drills both directions of every neighbouring pair and
-// asks for nothing else, which is what an anchor-finger exercise is for. Its
-// results are keyed separately from the old loop's (`sweep:` rather than
-// `ring:`) so a change in the exercise is never read as a change in the player.
+// Anchor changes: sweep back and forth along a path of chords, counting a change each time the
+// cued chord lands. Turning at each end (D, A, E, A, D) drills both directions of every
+// neighbouring pair; a loop would drill one, plus a jump from last to first that no music asks
+// for. Results are keyed `sweep:` so they never mix with the older loop's `ring:`.
 export function ChordRotation({
   config,
   onResult,
@@ -170,7 +162,7 @@ export function ChordRotation({
     // A ring has no beginning. Before the first landing, take whichever chord of
     // the ring the player actually plays and cue on from there. Insisting they
     // start on the one the drill happened to list first is a rule with no
-    // musical reason behind it, and a diagnostics export (2026-08-10) shows what
+    // musical reason behind it, and a recorded session shows what
     // it costs: the player opened on A, the cue sat on D, and the drill counted
     // nothing at all for the first 8.7 seconds of a 60-second run while they
     // were playing the whole time.

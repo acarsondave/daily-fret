@@ -1,26 +1,8 @@
-// The strum-pattern drill in the real app, with real audio going into it.
-//
-// tests/patternDeck.test.mjs drives the deck and the honesty rule directly, and
-// tests/strumPattern.test.mjs drives the matcher. This one runs the drill:
-// React, the audio worklet, the microphone, the metronome, the bar on screen.
-// Chromium will accept a file as its microphone, so the only thing faked is the
-// physical mic.
-//
-//   node tests/browser/strumPatterns.mjs
-//
-// WHY EVERY TAKE IS BEAT-PERIODIC. The drill takes its bar line from the click
-// the player is hearing, which is the app's own metronome, and the take's clicks
-// come out of a wav that started whenever the capture device opened. The two run
-// at the same tempo with an arbitrary constant phase between them, so which beat
-// of the take the app calls beat one is not something a test can pin down.
-//
-// Rather than pretend otherwise, the takes here are patterns whose bar repeats
-// every beat: straight eighths, and all downs. Rotating one of those by a beat
-// leaves it unchanged, so the assertions are true whichever beat the app lands
-// on. Where a take drops a strum, the drop is asserted by what it is (one up
-// strum, and only that one) rather than by which slot index it comes out at.
-//
-// Set PREVIEW_URL for a build.
+// The strum-pattern drill in the real app, with a WAV as the microphone.
+//   node tests/browser/strumPatterns.mjs      (PREVIEW_URL for a build)
+// Takes repeat every beat (straight eighths, all downs) because the app's click and the WAV have an
+// arbitrary phase offset, so which beat is "one" cannot be fixed. A dropped strum is asserted by what
+// it is, not by slot index.
 
 import { chromium } from 'playwright';
 import { mkdtempSync, mkdirSync } from 'node:fs';
@@ -556,15 +538,9 @@ console.log('\nThe switch from one pattern to the next\n');
 }
 
 // --- a two-bar phrase --------------------------------------------------------
-//
-// Sixteen slots, and the app decides which bar of its own click the phrase
-// starts on, which a wav rendered before the page loaded cannot know. So the
-// take is straight eighths again: it sounds every slot whichever way the phrase
-// is rotated against it, so "every sounded slot was struck" and "the ghosts read
-// as added strums" are both true at any rotation. What this section is for is
-// the arithmetic that would otherwise fail silently: sixteen slots read as one
-// bar are sixteenth notes, which plays the phrase at double speed and scores a
-// good take as a total miss.
+// The take is straight eighths so the assertions hold however the phrase is rotated against the app's
+// click. It guards against reading sixteen slots as one bar of sixteenths, which would double the
+// speed and score a good take as a total miss.
 
 if (run('phrase')) {
 console.log('\nA two-bar phrase\n');
@@ -627,15 +603,9 @@ console.log('\nA two-bar phrase\n');
 // --- the stage holds still --------------------------------------------------
 
 /**
- * The drill opens straight into a run in coached mode, and for the first few
- * seconds it has no beat grid: the card is drawn but nothing is being measured
- * against it yet. That wait used to be a taller stage than the run, because the
- * rest of the deck was stacked under the drawn card, so the whole stage jumped
- * at whatever moment the grid happened to fit. A card being read with both
- * hands on the guitar must not move under the reader.
- *
- * Measured on the phone frame as well as the laptop, because the stack was a
- * column and a column costs a phone most.
+ * In coached mode the card is drawn a few seconds before there is a beat grid. The stage must not be
+ * taller then than during the run, or the card jumps while being read. Checked on phone and laptop,
+ * since a column costs a phone most.
  */
 if (run('stage')) for (const [label, viewport] of [
   ['1366x900', { width: 1366, height: 900 }],
@@ -732,7 +702,7 @@ if (run('stage')) for (const [label, viewport] of [
   await browser.close();
 }
 
-// --- the frames the owner actually practises on -----------------------------
+// --- the usual screens -----------------------------
 
 if (run('frames')) for (const [label, viewport] of [
   ['1366x572', { width: 1366, height: 572 }],

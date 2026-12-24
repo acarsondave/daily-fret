@@ -1,25 +1,8 @@
-// The practice click. Three things have to be true of it, and they pull against
-// each other:
-//
-//  1. It has to be heard over a strummed acoustic guitar in an ordinary room,
-//     from a laptop or phone speaker, without becoming unpleasant across a
-//     twenty-minute session. That rules out a sine beep: a tone sits inside the
-//     guitar's own harmonic series and is masked by it. A real metronome click
-//     is a broadband transient with a sub-millisecond attack and a decay
-//     measured in tens of milliseconds, centred where the ear is most sensitive
-//     and the guitar is least dense (roughly 2 to 4 kHz).
-//  2. It has to land on time regardless of what the main thread is doing. The
-//     pitch detector runs on the same page. So the audio is scheduled ahead on
-//     the AudioContext clock (the classic lookahead scheduler) and nothing
-//     audible depends on a timer firing punctually.
-//  3. The visual beat has to agree with the audible one. A pulse that drifts
-//     from the click is worse than no pulse, so the UI is driven from the audio
-//     clock on an animation frame, not from a per-beat setTimeout.
-//
-// It plays through the app's shared output context (src/audio/outputContext.ts),
-// kept separate from the mic graph so the click never contends with capture. A
-// single shared instance backs the whole app, so toggling from any drill
-// controls one click, never two overlapping ones.
+// The practice click. It must be heard over a strummed acoustic from a phone or laptop speaker, so it
+// is a broadband transient centred around 2 to 4 kHz, not a sine beep the guitar would mask.
+// It is scheduled ahead on the AudioContext clock (lookahead scheduler) so a busy main thread cannot
+// delay it, and the visual beat is driven from that clock on animation frames.
+// One shared instance plays through the app's output context, apart from the mic graph.
 
 import {
   getOutputContext,
@@ -143,18 +126,10 @@ export const VOICES: Record<BeatAccent, ClickVoice> = {
 };
 
 const TAPER_S = 0.003; // fade the tail to zero; a truncated decay is its own click
-// Raised-cosine fade-in on the leading edge.
-//
-// A click that starts on a discontinuity is, by definition, broadband: the step
-// spreads energy across the whole spectrum including the two hundred to eight
-// hundred hertz where a strummed guitar lives. That did not matter while nothing
-// listened to the click, and it matters a great deal now that the strum timing
-// drill has to tell the two apart in the microphone. Measured on the shipping
-// voices, one millisecond of ramp costs between three and thirteen per cent of
-// the click's own 2 to 7 kHz body and takes its bleed into the guitar's band
-// down by six to thirty times, depending on the voice. It is still an attack: a
-// millisecond is a fraction of the shortest rise the ear resolves as one, and
-// the click is unchanged to listen to.
+// Raised-cosine fade-in. A hard onset spreads energy into the 200 to 800 Hz band where a strummed
+// guitar lives, which the strum timing drill has to tell apart from the click in the mic.
+// Measured on the shipping voices, a 1 ms ramp costs 3 to 13% of the click's 2 to 7 kHz body and
+// cuts its bleed into the guitar band by 6 to 30 times. It sounds unchanged.
 const ATTACK_S = 0.001;
 
 // Renders one click to a mono sample buffer. Rendering once and replaying the
@@ -367,16 +342,9 @@ export class Metronome {
         this.rebase();
         this.startTimer();
       } else {
-        // Interrupted mid-drill (a call, the session handed elsewhere). Go quiet
-        // and start asking for it back rather than ticking into a void.
-        //
-        // Going quiet includes the clicks already handed to the audio thread. A
-        // suspended context does not throw those away, it holds them: its clock
-        // stops, and every one of them sounds the instant the route comes back,
-        // on a grid `rebase` has by then moved off. Stopping the metronome has
-        // always silenced the queue for exactly this reason; being interrupted
-        // did not, and a camera taking the audio for a second is the common way
-        // in.
+        // Interrupted mid-drill (a call, or a camera taking the audio): go quiet and ask for it back.
+        // Queued clicks must be silenced too. A suspended context holds them and plays them all the moment
+        // the route returns, on a grid `rebase` has since moved.
         this.stopTimer();
         this.silenceQueued();
         requestOutputAudio();
@@ -467,22 +435,10 @@ export class Metronome {
   }
 
   /**
-   * Where the click is in its bar right now.
-   *
-   * `onBeat` fires once per click and is already taken by the metronome panel,
-   * and one callback cannot carry a marker that has to move between clicks
-   * anyway. A drill drawing a continuous eighth-note pendulum needs the phase on
-   * every animation frame, so it asks for it.
-   *
-   * Reported against the ear, not the scheduler: the output latency is taken off
-   * the same way `drainVisuals` takes it off, so a marker driven from this sits
-   * where the player hears the click rather than where the audio thread queued
-   * it. Nothing here mutates the count, so asking is free and asking often is
-   * safe.
-   *
-   * Null whenever there is no click to be in phase with, which the caller has to
-   * handle: a marker that keeps sweeping over a stopped metronome is the app
-   * claiming a beat nobody can hear.
+   * Where the click is in its bar now, for markers that move between clicks (`onBeat` is taken and
+   * fires only once per click). Output latency is subtracted as in `drainVisuals`, so it matches what
+   * the player hears. Read-only, so it is safe to call every frame.
+   * Null when no click is running; callers must not keep animating a marker then.
    */
   phase(): ClickPhase | null {
     const ctx = getOutputContext();

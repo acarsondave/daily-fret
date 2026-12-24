@@ -1,14 +1,6 @@
-// Whether this is the first look at the app today.
-//
-// Two things on the day's screen are allowed to move once a day and not again:
-// the figures counting up out of their underscores, and the streak cell that
-// pops. Both are confirmations, and a confirmation that replays on every render,
-// every tab focus and every navigation back to the screen stops confirming
-// anything and becomes decoration.
-//
-// The answer is computed once per page load and then held, so every caller in a
-// session agrees. Storage can be unavailable (private mode), in which case the
-// honest answer is yes: the motion plays once for this load and nothing is lost.
+// Whether this is the first look at the app today, which gates the once-a-day motion (figures counting
+// up, streak cell popping). Computed once per page load so every caller agrees. If storage is
+// unavailable (private mode) the answer is yes.
 
 const KEY = 'daily-fret-last-seen';
 

@@ -37,19 +37,10 @@ export class MicError extends Error {
 }
 
 /**
- * What the input route is doing right now.
- *
- * 'asleep' covers both 'suspended' and WebKit's own 'interrupted': the graph is
- * built and the permission is granted, but no samples are arriving and none will
- * until a user gesture wakes it. 'muted' is the opposite trade — the route is
- * live but the track is silent, which is what a phone call or another app taking
- * the microphone looks like from in here.
- *
- * 'closed' is the one with no way back: the graph is gone, or the track has
- * ended. A track ends when the permission is revoked mid-session or the input it
- * was reading is unplugged, and nothing about the context changes when it
- * happens — it stays 'running' over an input that no longer exists. Waking it
- * cannot help; the capture has to be opened again.
+ * 'asleep' covers 'suspended' and WebKit's 'interrupted': no samples until a user gesture wakes it.
+ * 'muted' is a live route with a silent track (a phone call or another app has the mic).
+ * 'closed' cannot be woken: the graph is gone or the track ended (permission revoked, input unplugged).
+ * The context stays 'running' when a track ends, so the capture has to be opened again.
  */
 export type MicRouteState = 'running' | 'asleep' | 'muted' | 'closed';
 
@@ -168,14 +159,8 @@ export class MicStream {
   }
 
   /**
-   * Open the microphone and build the graph.
-   *
-   * The body is `openGraph`; this wrapper exists only to bracket it with the
-   * live-mic registry's "a microphone is on its way" flag. Bracketing here
-   * rather than inside means no exit path can forget it: the body throws from
-   * six places and returns early from three more, and a recorder left waiting
-   * on a microphone that failed to open would sit there until its timeout and
-   * then film silence.
+   * Wraps `openGraph` only to bracket it with the live-mic "opening" flag, so no exit path can forget
+   * it. A recorder left waiting on a mic that failed to open would time out and then film silence.
    */
   async start(handlers: MicStreamHandlers): Promise<void> {
     if (this.ctx || this.starting) return;
@@ -293,18 +278,10 @@ export class MicStream {
   }
 
   /**
-   * Ask the browser to start the route. Safe to call from anywhere; free to call
-   * from inside a user gesture, which is the only moment WebKit ever says yes.
-   *
-   * Deliberately never awaited. WebKit leaves the promise from a denied resume()
-   * pending forever rather than rejecting it, so awaiting it stalls whatever is
-   * upstream. That stall is what this file was doing: the context is created
-   * after `await getUserMedia`, by which point the click that opened the tuner
-   * has long expired, so on Safari it started suspended, resume() was refused,
-   * and start() never returned. The tuner sat on screen saying "listening" and
-   * heard nothing. outputContext.ts had already learned this; the capture side
-   * had not. A refused resume is not an error worth reporting either — the route
-   * state says so, and the next gesture tries again.
+   * Asks the browser to start the route. Safe anywhere; WebKit only says yes inside a user gesture.
+   * Never await resume(): WebKit leaves a refused resume() pending forever, and `await getUserMedia`
+   * has already spent the click's gesture, so start() would never return on Safari. A refusal needs no
+   * error: the route state shows it and the next gesture retries.
    */
   wake(): void {
     const ctx = this.ctx;

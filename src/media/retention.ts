@@ -1,28 +1,8 @@
-// What is kept, and what goes.
-//
-// Two things are unacceptable here and they pull in opposite directions.
-// Unbounded growth is unacceptable: a gigabyte a week of practice footage will
-// fill a laptop and the app will have done it without ever mentioning it.
-// Silent deletion is equally unacceptable: footage of your own hands is not a
-// cache, and an app that throws it away without saying so is one you stop
-// trusting with anything.
-//
-// The limit used to be counted in sessions alone, and a session is not a size.
-// One coached run of a routine is one session however long it runs, so at the
-// standard preset's 11.4 MB a minute a thirty-minute routine is about 340 MB in
-// a single slot, and the default of eight slots was roughly 2.7 GB before the
-// first prune could possibly fire. Measured on the owner's own disk: 1.0 GB of
-// footage while the index believed it was holding two sessions.
-//
-// So the budget is bytes, because bytes are what fill a disk. The session count
-// stays as a second bound, because "I do not want a month of old takes" is a
-// real preference that has nothing to do with size, and whichever bites first
-// wins. Technique checks get a bounded pool rather than the permanent exemption
-// they had, which was a leak with no prune path at all. Starring is still
-// absolute: it is the user's own word, and no limit here outranks it.
-//
-// Pure on purpose. Deciding what to delete is exactly the logic that must be
-// testable without a browser, a camera or a disk.
+// What is kept and what goes. Footage must not grow without bound, and must not vanish silently.
+// The budget is in bytes because a session is not a size: at 11.4 MB a minute (standard) a 30-minute
+// routine is about 340 MB, so eight sessions could be 2.7 GB. The session count stays as a second
+// bound and whichever bites first wins. Technique checks have their own bounded pool.
+// Starred clips are never pruned. Pure, so it is testable without a browser or camera.
 
 import { BYTES_PER_MB, megabytesPerMinute } from './quality';
 import type { PruneEvent, Recording, RecordingQuality } from './types';
@@ -49,21 +29,15 @@ export const MIN_KEEP_BYTES = 250 * BYTES_PER_MB;
 export const MAX_KEEP_BYTES = 10 * 1024 * BYTES_PER_MB;
 /**
  * A gigabyte and a half: about two and a quarter hours at the standard preset,
- * which is a fortnight of the owner's actual practice, and small enough that a
+ * which is about a fortnight of daily practice, and small enough that a
  * laptop owner would not notice it going missing.
  */
 export const DEFAULT_KEEP_BYTES = 1536 * BYTES_PER_MB;
 
 /**
- * How many technique checks are exempt from the budget.
- *
- * These used to be exempt for ever, on the grounds that they are small, they
- * are the deliberate ones, and a later analysis pass reads them. Two of those
- * three are true; "small" was not. Three angles at seventy-five seconds is about
- * 43 MB a check at the standard preset, they were the only clips with no prune
- * path of any kind, and footage nothing can ever delete is not a retention
- * policy. Four checks is enough to compare this month against last month, and
- * anything worth more than that gets starred.
+ * How many technique checks are exempt from the budget. Three angles at 75 s is about 43 MB a check at
+ * standard, so an unlimited exemption would never be pruned. Four is enough to compare month with
+ * month; anything worth keeping longer gets starred.
  */
 export const TECHNIQUE_POOL = 4;
 
@@ -158,18 +132,9 @@ function bySession(recordings: readonly Recording[]): Map<string, Recording[]> {
 }
 
 /**
- * Decide which clips survive the retention limits.
- *
- * Sessions are ranked by when they started, newest first, so a long session that
- * began before a short one that finished first is still the older of the two.
- * The count runs first and then the budget, both evicting whole sessions from
- * the oldest end: a session is the unit someone watches, and half of one is an
- * odd thing to be left holding.
- *
- * The count only counts sessions that have something prunable in them. A run of
- * starred sessions therefore cannot push every ordinary session out of the
- * window, which would leave someone who starred a week of practice with no
- * recent footage at all.
+ * Decides which clips survive the limits. Sessions rank by start time, newest first. Count then
+ * budget, both evicting whole sessions from the oldest end. Only sessions with something prunable are
+ * counted, so starred sessions cannot push all recent ordinary footage out.
  */
 export function planPrune(recordings: readonly Recording[], limits: RetentionLimits): PruneDecision {
   const keepSessions = clampKeepSessions(limits.keepSessions);

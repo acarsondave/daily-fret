@@ -1,13 +1,6 @@
-// Spaced repetition for the drills that ask a question rather than time a motion.
-//
-// A strum is trained by doing it every day. A fact (what is a tone above E, what
-// does a perfect fifth sound like) is trained by being asked again just before it
-// would be forgotten, and not before. Each item a drill can ask has one small
-// record here, SM-2 with the long tail cut off: an interval that grows by an
-// ease factor, reset by a miss.
-//
-// Everything is pure: time and randomness come in as arguments, so the whole of
-// it is testable without a clock.
+// Spaced repetition for drills that ask a question: SM-2 without the long tail, one small record per
+// item, the interval grows by an ease factor and a miss resets it.
+// Pure: time and randomness are arguments.
 
 export const MINUTE = 60_000;
 export const HOUR = 60 * MINUTE;

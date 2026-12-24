@@ -1,143 +1,82 @@
-# Daily Fret 🎸
+# Daily Fret
 
-A local-first daily practice tracker for guitar. You build your own routines,
-check off tasks each day, and run interactive drills that listen to your playing
-through the mic. A guided "Coached" mode strings a routine's drills into one
-hands-free session with a spoken coach.
+A guitar practice app that listens while you play. You build a short daily routine, and the drills count your chord changes, check your timing and keep your history.
 
-## Features
+![Today's routine in Daily Fret, with four tasks, a practice streak and the latest numbers](docs/images/today.webp)
 
-- **Build your own routines.** Starts empty; add tasks, reorder them, and turn
-  any task into a live drill.
-- **Live drills.** One-Minute Changes (counts clean chord switches per minute)
-  and Chord Trainer (calls a target chord and confirms when you nail it), both
-  driven by real-time pitch/chord detection.
-- **Coached mode.** Runs a routine end to end: announces each drill by name,
-  counts you in, runs the drill, then a short rest, and repeats. Optional spoken
-  coach voice and sound effects; resumes where you left off.
-- **Quick paths.** For days the whole routine isn't happening: tap **Quick**
-  beside **Coached**, tick any of the routine's tasks, and run just those in the
-  same coached session (coach, click, camera, record, streak). The last choice
-  is remembered per routine.
-- **One exercise per task.** A changes task over several chords is one task per
-  pair, and a timed task with several blocks is one task per block, so any one
-  of them can be run on its own. Older routines are split on load without
-  touching past days (`src/lib/taskSplit.ts`).
-- **Module 6.** One-tap living-routine update with preview, snooze and archived Undo.
-  Adds G/D practice, 6/8 strumming, alternate picking and two 6/8 songs, preserving
-  past results. The metronome now supports 4/4, 3/4 and 6/8 with configurable
-  accents. [Details, sources and measurement limits](docs/MODULE6.md).
-- **Progress.** Per-chord-pair history and best scores over time.
-- **Local-first with optional sync.** Works offline via `localStorage`; signing
-  in with Firebase syncs routines and progress across devices.
+It runs in the browser and works without an account. The microphone is analysed on your device, and the app never uploads sound or video.
 
-## Stack
+> [!NOTE]
+> Daily Fret is the first version of an idea that is now being rebuilt as a new app called Arpely. Fixes are welcome here. Please open an issue before you start on a large feature.
 
-- React 19, TypeScript, Vite
-- Zustand (persisted) for state
-- Vanilla CSS + Framer Motion
-- Firebase Auth + Firestore for sync
-- Cloudflare Pages for hosting
+## What it does
 
-## Getting started
+| | |
+|---|---|
+| **Chord drills** | Chord Perfect counts how often you place a shape cleanly. One-Minute Changes counts switches between two chords. |
+| **Rhythm drills** | Strum and picking timing against a click, in 4/4, 3/4 and 6/8. |
+| **Coached mode** | Runs your whole routine hands-free, with a spoken coach and rests between drills. |
+| **Quick mode** | Runs only the tasks you pick, for days when time is short. |
+| **Tuner, note finder and ear training** | Find notes on the neck, and hear or sing intervals. |
+| **Play-along songs** | Chord charts that follow a YouTube video. |
+| **Progress** | Your numbers per chord pair, over time. |
 
-```bash
-npm install
-cp .env.example .env   # fill in your Firebase web config
+<p>
+  <img src="docs/images/drill.webp" width="49%" alt="The Chord Perfect drill counting placements of an A minor chord">
+  <img src="docs/images/progress.webp" width="49%" alt="A chart of chord changes a minute between A and D rising over three weeks">
+</p>
+
+The screenshots use sample practice data and a simulated guitar.
+
+## Run it
+
+You need Node 22.18 or newer.
+
+```sh
+git clone https://github.com/acarsondave/daily-fret.git
+cd daily-fret
+npm ci
 npm run dev
 ```
 
-The `VITE_FIREBASE_*` values are client-side config (inlined into the bundle),
-not secrets — access is governed by Firestore security rules. For deploys, set
-the same variables as build-time environment variables in Cloudflare Pages
-instead of committing `.env`.
+Open the address it prints, allow the microphone and start a drill. Use speakers for the rhythm drills, because the app listens for its own click to know where the beat is.
 
-## Coach voice
+### Sync between devices (optional)
 
-The coach voice is pre-rendered to static MP3s at build time, so the deployed
-app ships no API key and costs nothing at runtime. To (re)generate after adding
-or renaming drills:
+Practice is saved in the browser. To sync it, create a Firebase project with email and password sign-in and Firestore, then:
 
-```bash
-# pull your distinct drill names from Firebase (your account only)
-FIREBASE_EMAIL=you@example.com FIREBASE_PASSWORD=... npm run names
+1. Copy `.env.example` to `.env` and fill in your web app's config. These values end up in the browser and are not secret.
+2. Deploy `firestore.rules`. The rules let each person read and write only their own data.
 
-# render phrase + drill-name clips into public/coach/
-ELEVENLABS_API_KEY=sk_... npm run gen:voice -- --force
-```
+## How it listens
 
-Then commit `public/coach/` and `scripts/drill-names.json`. Phrases live in
-`scripts/coach-phrases.mjs`.
+Pitch and chord detection come from [ear-engine](https://github.com/acarsondave/ear-engine), a separate library copied into `src/vendor`. [docs/LISTENING.md](docs/LISTENING.md) explains what the app can hear, what it can't, and why it would rather miss a chord than praise a wrong one.
 
-## Scripts
+## Find your way around
 
-- `npm run dev` — dev server
-- `npm run build` — typecheck and production build
-- `npm run lint` — ESLint
-- `npm test` — unit suites (`tests/*.test.mjs`, no framework)
-- `npm run health` — the maintenance check (below)
-- `npm run names` — fetch your drill names from Firebase
-- `npm run gen:voice` — render coach-voice clips
+| Path | What is there |
+|---|---|
+| `src/audio` | Microphone, detectors, click and coach voice |
+| `src/components` | Screens and drills |
+| `src/lib` | Rules without UI: scoring, tempo, routines, sync |
+| `src/store` | Saved state (Zustand) |
+| `src/data` | Songs, lessons, skills and the starter routine |
+| `tests` | Unit tests, with browser tests in `tests/browser` |
 
-## Health check
+Built with React, TypeScript and Vite.
 
-One command for a maintenance pass:
+## Contributing
 
-```bash
-npm run health               # build, unit tests, lint, npm audit, live smoke
-npm run health -- --live     # live site only, a few seconds
-npm run health -- --browser  # also every browser suite, one at a time (slow)
-```
+Bug reports from real guitars are the most useful thing you can send. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
-The live part loads https://routines.minirecc.com in a throwaway headless
-browser (nothing signed in, nothing written anywhere), checks the shell, the
-service worker, the coach pack and a deep link, seeds a routine with one
-combined task and checks that it is split and that Quick paths opens, once in
-Chromium and once in WebKit as an iPhone (the Safari check). With
-`CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` in the environment it also
-reports whether production was built from `origin/main`. Point it elsewhere
-with `HEALTH_URL=…`. The exit code is the number of failed checks.
+## Licence
 
-Deploys are automatic: Cloudflare Pages builds `main` on every push, with the
-`VITE_FIREBASE_*` values set as production build variables in the project.
+[Apache-2.0](LICENSE). It covers the code. It does not cover the coach voice clips in `public/coach`, or the third-party material below, which keeps its own terms.
 
-Two machine notes. If `NODE_ENV=production` is set in your shell, `npm ci`
-skips the dev dependencies; use `NODE_ENV=development npm ci` (the health
-script sets it for its own steps). The browser suites need
-`npx playwright install chromium webkit` once, and on Linux WebKit also needs
-its system libraries: `npx playwright install-deps webkit` (needs root).
+## Credits
 
-## Browser suites
-
-`tests/browser/*.mjs` drive a real Chromium against a preview build:
-
-```bash
-npm run build && npx vite preview --port 4173
-PREVIEW_URL=http://localhost:4173/ node tests/browser/quickPaths.mjs
-```
-
-Run them one at a time: several feed synthesised guitar audio through a fake
-microphone and are timing-sensitive on a busy machine.
-
-Module 6: `node tests/browser/module6.mjs <shotsDir>` and
-`BROWSER=webkit node tests/browser/module6.mjs <shotsDir>`. Both accept
-`PREVIEW_URL`. This suite feeds decoded PCM on the capture clock through the real
-worklet and scorer; `M6_AUDIO_SOURCE=native` is a separate Chromium fake-device
-diagnostic, not a reliable scored fixture on the busy VPS.
-
-### Safari, without a Mac
-
-Safari is checked with Playwright's WebKit, the engine Safari is built on, on
-any Linux or macOS machine. No Mac or iPhone is needed. Suites that import
-`tests/browser/engine.mjs` (`quickPaths`, `layout`) take `BROWSER=webkit` and
-then run as an iPhone (touch, 3x scale, Safari's user agent) at each phone
-viewport. `tuner` always runs both engines:
-
-```bash
-BROWSER=webkit PREVIEW_URL=http://localhost:4173/ node tests/browser/quickPaths.mjs
-BROWSER=webkit PREVIEW_URL=http://localhost:4173/ node tests/browser/layout.mjs
-```
-
-WebKit is not Safari on iOS. It has no iOS audio session, no home-screen
-install and no real microphone. Anything that needs those is listed in
-`docs/STATUS.md` under "needs Acarson's phone".
+- The course outline in `src/data/curriculum.ts` comes from [JustinGuitar](https://www.justinguitar.com): lesson titles, their order, links and video ids. The lessons themselves are not in this repo. Daily Fret is not affiliated with JustinGuitar.
+- The songs in `src/data/songs.ts` belong to their writers and publishers.
+- The fonts are Outfit and Plus Jakarta Sans, under the SIL Open Font License. Their licences are beside them in `public/fonts`.
+- The coach's voice was made with [ElevenLabs](https://elevenlabs.io) on its free plan, for non-commercial use. If you reuse the code in something commercial, record your own clips.
+- ear-engine is Apache-2.0. Its licence and notices are in `src/vendor/ear-engine`.

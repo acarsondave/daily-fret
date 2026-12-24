@@ -7,24 +7,9 @@ import { useRecordingStore } from '../../media/recordingStore';
 import './filmNotice.css';
 
 /**
- * The camera says so before it rolls.
- *
- * A camera that opens without warning is the one thing this feature cannot do
- * and keep the player's trust, and it is the moment where credibility outranks
- * everything else on the surface. So on the first session of a filming day, and
- * only the first, the shot arrives before the drill does.
- *
- * It is the shot rather than a sentence about the shot, and that is not a
- * flourish: the same picture does all three jobs the player needs here. It is
- * proof the camera is on, in the only form that cannot be doubted. It is the
- * framing check, so hands that would have been out of frame for the whole
- * session are found now. And it is the device check, because the wrong webcam
- * plugged in is instantly obvious as the wrong room. A paragraph asking someone
- * to verify those things is the same information with the evidence removed.
- *
- * Once a day, never once a session. The second run of the same day has already
- * been told, and asking again would be the app performing consent rather than
- * getting it.
+ * On the first filming session of a day, the camera preview shows before the drill starts.
+ * The live picture confirms the camera is on, lets the player check framing, and shows a wrong
+ * webcam at once. Once a day only: later sessions have already been told.
  */
 
 /** The preview only has to be good enough to see the room and the hands. */

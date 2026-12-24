@@ -1,17 +1,7 @@
 /**
- * Whether a finished run measured the player or measured the microphone.
- *
- * `useSignalMeter` classifies the input as weak or unreadable throughout every
- * drill and then throws the classification away when the run ends. So a run of
- * eleven changes taken through a failing microphone went into the history
- * exactly like a run of eleven changes played badly: it reset the three-run
- * readiness streak and dragged the next tempo prescription down with it. The
- * owner's July history holds three such runs.
- *
- * The bar for withholding one is deliberately high, and both halves have to be
- * met. The whole product rests on not flattering the player, so a genuinely bad
- * run on a working microphone still counts, and so does a bad run on a
- * microphone that merely wobbled.
+ * Whether a finished run measured the player or a failing microphone, which would otherwise reset the
+ * readiness streak and lower the next tempo. Both conditions must hold to withhold a run: a bad run on
+ * a working or slightly wobbly mic still counts.
  */
 
 /**

@@ -1,19 +1,8 @@
-// The skill taxonomy, and the honest answer to "can we measure this".
-//
-// This is the spine of progression. A curriculum tells you what comes next; it
-// does not tell you whether you can do it yet. That judgement needs skills with
-// prerequisites, and each skill needs a measure the app can actually take.
-//
-// The capability column is deliberately blunt. A practice assistant that claims
-// to grade something it cannot hear is worse than one that honestly says "this
-// one is on a timer": a wrong verdict costs more trust than no verdict. That
-// rule kept rhythm out of the drills for a long time, and the way out of it was
-// not to relax the rule but to satisfy it. Strum timing is now graded because
-// the click and the guitar were made separable in the signal and the accuracy
-// was measured against takes with known answers (tests/timing.test.mjs), not
-// because grading rhythm stopped being risky.
-//
-// Lesson codes are the curriculum's own, from src/data/curriculum.ts.
+// The skill taxonomy behind progression: skills with prerequisites, each with a measure the app can
+// really take. A wrong verdict costs more trust than none, so the app grades only what it can hear.
+// Strum timing is graded because click and guitar can be separated in the signal and accuracy was
+// measured against takes with known answers (tests/timing.test.mjs).
+// Lesson codes are those in src/data/curriculum.ts.
 
 import type { DrillKind } from '../types';
 
@@ -29,16 +18,11 @@ export type SkillFamily =
   | 'songs';
 
 /**
- * How, or whether, the app can tell that this skill is improving.
- *
- * - `measured`    a drill exists and produces a number today.
- * - `measurable`  the signal is there and the analysis is not built yet. `needs`
- *                 names what is missing, in terms of DSP the app has or could
- *                 add, so this is a work list and not a wish.
- * - `timed`       the honest answer is a clock. Not a failure: some things are
- *                 genuinely about minutes on the instrument.
- * - `known`       knowledge, not motor skill. Could be checked by asking, never
- *                 by listening.
+ * How, or whether, the app can tell this skill is improving.
+ * - `measured`    a drill produces a number today.
+ * - `measurable`  the signal is there but the analysis is not built; `needs` names what is missing.
+ * - `timed`       only a clock can be used: some things are about minutes on the instrument.
+ * - `known`       knowledge, not motor skill. Could be checked by asking, never by listening.
  */
 export type SkillMeasure =
   | { kind: 'measured'; drill: DrillKind | 'tuner'; metric: string }

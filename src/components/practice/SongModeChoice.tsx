@@ -4,26 +4,11 @@ import { ICON_STROKE } from '../icons/Icon';
 import type { SongTimeline } from '../../lib/songTiming';
 import './songModeChoice.css';
 
-// Two ways to play a song, as two pictures.
-//
-// The chart card is not a picture *of* chart mode, it is chart mode at a quarter
-// scale, already running this song's own bars. Nobody has to be told what it
-// does. The record card carries the YouTube mark, which is the one legitimate
-// use of a stock glyph in this app: it names YouTube, and a redrawn YouTube logo
-// would be a wrong logo.
-//
-// WHY THIS IS ALWAYS SHOWN, INCLUDING INSIDE A COACHED SESSION. The owner had
-// been looking straight at the song screen for a fortnight and concluded the
-// chart had never been built, because a coached session went straight to the
-// video and nothing on the way in said there was anything else. A mode that is
-// only reachable from a screen the person does not use is a mode that does not
-// exist. It costs one tap, and record mode already cost that tap on the video's
-// own play button.
-//
-// With no connection, the record card is struck through in the icon set's own
-// stroke weight and cannot be picked. No sentence appears, and nothing is dimmed
-// with opacity: this app never signals availability by making text harder to
-// read.
+// Two ways to play a song, as two pictures. The chart card runs this song's own bars; the record
+// card carries the YouTube mark. The choice also appears inside a coached session, because
+// otherwise chart mode would never be found there.
+// Offline, the record card is struck through and can't be picked. It is not dimmed: the app never
+// shows availability by making text harder to read.
 
 export type SongMode = 'chart' | 'record';
 

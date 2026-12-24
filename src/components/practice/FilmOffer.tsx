@@ -5,23 +5,9 @@ import { useRecordingStore } from '../../media/recordingStore';
 import './filmOffer.css';
 
 /**
- * The camera, asked for on the one day it has earned the question.
- *
- * First run used to ask for a camera on day zero: before there was a session to
- * film, before the microphone had proved itself, and backed by three retention
- * promises a stranger had no way to check on their first minute in the app. It
- * was the second permission prompt in a flow that had not yet counted a note.
- *
- * So it moved here, to the sheet that opens when a session has just been
- * finished. The ask is specific now, because there is something specific to
- * point at: that session happened, the next one can be filmed. And it is
- * answered by seeing the actual shot rather than by reading a promise about it,
- * which is also the only honest way to make the promise: the video never leaves
- * the device, and the way to demonstrate that is to show it to you and to
- * nobody else.
- *
- * Asked once. A "no" here is a complete answer; Settings is where someone who
- * changes their mind goes.
+ * Asks for the camera after a finished session, when there is something to film next time. It
+ * shows the live shot, and the video never leaves the device. It asks once; after a no, the choice
+ * is in Settings.
  */
 
 const DECLINED_KEY = 'daily-fret-film-declined';

@@ -1,25 +1,8 @@
-// The tuner, in both engines, under every way it can fail to hear.
-//
-// This suite exists because of one bug report: "that tuner section is not even
-// working, just stuck at listening and doesn't really even open". Two separate
-// code paths produced that sentence, and neither raised an error anywhere:
-//
-//   1. The tuner's chunk stalled. The Suspense fallback said "Listening…" over
-//      the whole screen, forever, with no close button.
-//   2. The overlay shell's stylesheet only ever arrived with the drill
-//      components, so a tuner opened before any drill had `position: static`
-//      and laid itself out below the fold. Everything was in the DOM and
-//      nothing was on screen, which is exactly "doesn't really even open".
-//   3. WebKit refused to start the AudioContext (it is created after
-//      `await getUserMedia`, by which point the click has expired) and left the
-//      resume() promise pending rather than rejecting it, so start() never
-//      returned. The tuner opened and sat there reading "listening".
-//
-// Every check below is one of those, or one of the states next to them.
-//
-//   node tests/browser/tuner.mjs [outputDir]
-//
-// Against the shared dev server by default; set PREVIEW_URL for a build.
+// The tuner in both engines, under each way it can fail to hear:
+//   1. its chunk stalls and the Suspense fallback covers the screen with no close button;
+//   2. the overlay shell's stylesheet has not loaded, so the tuner lays out below the fold;
+//   3. WebKit refuses the AudioContext after `await getUserMedia` and leaves resume() pending.
+//   node tests/browser/tuner.mjs [outputDir]      (PREVIEW_URL for a build)
 
 import { chromium, webkit } from 'playwright';
 import { mkdirSync, mkdtempSync } from 'node:fs';
@@ -498,7 +481,7 @@ const toCents = (shown) => Number(String(shown).replace('\u2212', '-').replace('
 // once is one periodic signal whose period is the low E's. The estimator reports
 // 82.4 Hz at clarity 1.0 and is right about the period; it is the musical
 // question it cannot answer. Attributing that reading to the low E, and then
-// holding it in tolerance long enough to call it done, is what the owner saw.
+// holding it in tolerance long enough to call it done, is what players saw.
 
 {
   console.log('\nthe high E must never tick the low E\n');
@@ -535,7 +518,7 @@ const toCents = (shown) => Number(String(shown).replace('\u2212', '-').replace('
   await browser.close();
 }
 
-// --- the shape of it, on both screens the owner practises on ---------------
+// --- the shape of it, on phone and laptop ---------------
 for (const [label, viewport] of [
   ['390x844', { width: 390, height: 844 }],
   ['430x932', { width: 430, height: 932 }],

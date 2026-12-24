@@ -1,15 +1,6 @@
-// The pattern matcher, checked against takes whose answers are known.
-//
-// Two levels, because they fail differently. The first half drives the pure
-// functions with onsets placed by hand, so a scoring mistake has nowhere to
-// hide. The second half plays real synthesised guitar through the real
-// TimingAnalyser, so a matcher that only works on ideal input is caught.
-//
-// The bug this suite exists to prevent is specific and has already shipped once
-// in the drill this replaces: scoring a pattern against every quarter-note beat,
-// which counts a slot the pattern deliberately leaves empty as a miss. A
-// perfectly played "D-DU-UD-" scored 75 out of 100 that way. The first
-// assertion below is that it now scores 100.
+// The pattern matcher against takes with known answers: hand-placed onsets for the pure functions, then
+// synthesised guitar through the real TimingAnalyser. Slots a pattern leaves empty must not count as
+// misses: a perfect "D-DU-UD-" must score 100, not 75.
 
 import {
   closestStrokesMs,
@@ -136,9 +127,9 @@ console.log('\nA pattern in 6/8\n');
   check('six strokes a bar are expected', summary.expected === 6 * 4, String(summary.expected));
 }
 
-console.log('\nA 6/8 bar strummed on the eighth: the owner\'s Fade Into You sheet\n');
+console.log('\nA 6/8 bar strummed on the eighth: the Fade Into You sheet\n');
 {
-  // His UG sheet counts a 6/8 bar "1 & 2 & 3 &": the arm swings once per two
+  // The chord sheet counts a 6/8 bar "1 & 2 & 3 &": the arm swings once per two
   // eighths, down on the first and up on the second. Six slots, one per click.
   const sheet = parsePattern(`${SIX_EIGHT_MARK}D-DUDU`);
   check('six characters after the 6/8 mark are a bar, one slot per click', sheet?.slots.length === 6, String(sheet?.slots.length));
@@ -168,7 +159,7 @@ console.log('\nA 6/8 bar strummed on the eighth: the owner\'s Fade Into You shee
     });
   }
   const perfect = summarisePattern(matchPattern({ onsets, grid: g, pattern: sheet, originBeat: 0, passes: 4 }), sheet);
-  check('a perfect take of his strum scores 100', perfect.score === 100, String(perfect.score));
+  check('a perfect take of that strum scores 100', perfect.score === 100, String(perfect.score));
   check('five strokes a bar are expected', perfect.expected === 5 * 4, String(perfect.expected));
   // Played as Justin's pattern instead, the stroke on 5 is missing and the
   // strokes on 2+ and 5+ are half a click from anything this bar asks for. The
@@ -337,19 +328,9 @@ const run = (pattern, onsets, passes) =>
     wouldBe.every((v) => v < -15), wouldBe.map((v) => v.toFixed(1)).join(', '));
 }
 
-// --- the deck --------------------------------------------------------------
 // --- the percussive slap ----------------------------------------------------
-//
-// A slap is a stroke that arrives, and that is the whole of what is scored. It
-// has no direction of its own, so the drill takes the arm's: on an even slot the
-// arm is coming down, so the slap is heard with a down stroke's detection lag.
-// Getting that wrong would put every slap twenty milliseconds out inside a fifty
-// millisecond budget, and report it as the player rushing.
-//
-// What is deliberately NOT asserted anywhere: that the strings were muted. The
-// analyser reports onsets. A slap and a strummed chord in the same slot at the
-// same moment are the same evidence, and the drill says so by scoring them the
-// same rather than by claiming to tell them apart.
+// A slap takes the arm's direction, so on an even slot it has a downstroke's detection lag. Nothing
+// asserts the strings were muted: the analyser only reports onsets.
 console.log('\nA pattern with a percussive slap in it\n');
 {
   const lucky = parsePattern('D--UX--U-U-UDUDU');

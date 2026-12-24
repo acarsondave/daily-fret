@@ -1,16 +1,5 @@
-// The song catalogue: the seven built-in charts plus whatever the user has
-// written, as one list.
-//
-// Until now `SONGS` was a module constant and every consumer imported it
-// directly, which meant a song could only exist by being in the source. That is
-// the wall a second user hits first: they cannot practise the song they are
-// actually learning this week. Everything here exists to make a user-written
-// song indistinguishable from a built-in one at the point of use — the player,
-// the task pickers and the Journey all read this list and none of them care
-// where a chart came from.
-//
-// User songs win a name collision on purpose. If someone writes their own Wild
-// Thing, theirs is the one they meant.
+// The song catalogue: built-in charts plus user-written ones as one list, so consumers do not care
+// where a chart came from. A user song wins a name collision on purpose.
 
 import { RETIRED_SONGS, SONGS, type Song, type SongSection, type SongStepDef } from '../data/songs';
 import { hasChordShape } from '../data/chordShapes';

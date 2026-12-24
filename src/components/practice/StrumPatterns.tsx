@@ -120,24 +120,12 @@ interface PatternReport {
 }
 
 /**
- * Strumming patterns, dealt from a deck against a click that never stops.
- *
- * Module 5 teaches one mechanic and it is not a rhythm: the arm is a continuous
- * eighth-note pendulum from the elbow, and the pattern is only which of the
- * eight slots you let the pick touch the strings on. Everything on this surface
- * follows from that. The click runs through the whole drill, a pattern is dealt
- * for four goes at it, the next one appears a bar before the last one ends so
- * the arm never has to stop to read anything, and the marker crossing the
- * strings keeps going whether or not the slot it is crossing sounds.
- *
- * A pattern is usually one bar and may be two ("Exploring Strumming" asks for a
- * variation on the repeat). Nothing above changes when it is: a go at the card
- * is one time round the phrase, so a two-bar phrase simply takes two bars to
- * come round, and the warning before the switch stays one bar either way.
- *
- * Nothing here reports a percentage as the result. A single number cannot say
- * the thing the drill is for, which is which slot the arm is dropping and which
- * way the hand leans; the eight slots can, and do.
+ * Strum patterns dealt from a deck, against a click that never stops. The arm swings through every
+ * eighth note and the pattern only says which slots sound (JustinGuitar Module 5), so the marker
+ * keeps moving through silent slots too. Each card gets four goes. The next one appears a bar
+ * before the switch, so the arm never stops to read.
+ * A go is once round the phrase, so a two-bar pattern takes two bars. The result is shown per
+ * slot, because a single percentage can't say which slot is being dropped.
  */
 export function StrumPatterns({
   config,
@@ -250,16 +238,9 @@ export function StrumPatterns({
   );
 
   /**
-   * Where the arm is, in slots from the start of the phrase, read every frame.
-   *
-   * Off the metronome rather than off the microphone. The arm is what the click
-   * is asking for, so it belongs to the click's own clock, and reading it there
-   * costs no capture latency at all. What the microphone heard is a separate
-   * question and is drawn separately.
-   *
-   * Counted from the bar the card was dealt on rather than from the click's own
-   * bar. For a one-bar pattern those are the same number; for a two-bar phrase
-   * only the first says which half of it the arm is in.
+   * Where the arm is, in slots from the start of the phrase, read every frame. It comes from the
+   * metronome, because the arm follows the click, and has no capture delay. It counts from the bar
+   * the card was dealt on, which is what says which half of a two-bar phrase the arm is in.
    */
   const sweepAt = useCallback((): number | null => {
     const phase = metronome.phase();
@@ -544,19 +525,10 @@ export function StrumPatterns({
         return;
       }
 
-      // The two ways this drill can have nothing to deal on, and they are one
-      // branch because the answer to both is the same screen.
-      //
-      // A null phase is the click not sounding at all: stopped, or the browser
-      // holding the audio while a camera has the route. `!heard` is the click
-      // sounding and the microphone not finding it in the room. The screen below
-      // tells them apart and offers the right way out of each.
-      //
-      // A null phase used to return above this, which made that screen
-      // unreachable in the case it was written for. A silent click then showed a
-      // card that never moved, no explanation, and no way to free the audio —
-      // which needs a real tap and so can only come from a button the player can
-      // see.
+      // Nothing to deal on, for one of two reasons. A null phase means the click isn't sounding:
+      // stopped, or held by the browser while a camera has the audio route. `!heard` means it
+      // sounds but the microphone can't find it. Both lead to the screen below, which offers the
+      // way out of each. Freeing held audio needs a real tap.
       const phase = metronome.phase();
       const heard = gridRef.current !== null && clockRef.current.anchored;
       if (!phase || !heard) {
@@ -733,21 +705,9 @@ export function StrumPatterns({
     return (
       <div className="sp-stage drill-stage">
         <div className="drill-cue sp-bars">
-          {/* What is about to be asked for, while the drill is still finding
-              the click. The same bar, in the same box, at the same size as the
-              one that will be played: when the click is found this card does
-              not move, it simply comes up to full strength and the arm starts
-              travelling through it. That is the whole transition, and it is the
-              reason nothing else may stand here.
-
-              The rest of the deck used to sit under it, and it cost a stage
-              that changed height several seconds into a run, at whatever moment
-              the grid happened to fit. A card the player is reading with both
-              hands on the guitar must not move under them.
-
-              No sweep on it either: the arm has nothing to follow yet, and a
-              marker moving to a beat the app cannot hear would be the drill
-              inventing the one thing it is here to measure. */}
+          {/* The first card, shown while the drill is still finding the click. It has the same
+              place and size it will have in play, so nothing moves under a player reading it. No
+              sweep yet, because there is no beat to follow. */}
           {!current && waiting && (
             <PatternBar
               className="sp-current is-waiting"
@@ -896,14 +856,8 @@ function StandingMark({ standing }: { standing: PatternStanding }) {
 }
 
 /**
- * The phrase on screen, right now.
- *
- * Only slots the arm has already crossed can be called missed. Judging a slot
- * the pendulum has not reached yet would dim the whole bar the moment it
- * started, which is the drill telling the player they have failed at something
- * they have not been asked to do yet. A whole slot of grace past the crossing,
- * because a strum is timed when its sound arrives and that is a little after
- * the pick moved: a slot is only called missed once the arm is into the next.
+ * The phrase on screen right now. A slot is only called missed once the arm is a whole slot past
+ * it, because a strum's sound arrives a little after the pick moves.
  */
 function liveSlots(
   pattern: Pattern,

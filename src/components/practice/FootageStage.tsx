@@ -77,17 +77,9 @@ interface Props {
 }
 
 /**
- * One clip, watched.
- *
- * The stage is where the interface is supposed to disappear: the footage runs at
- * the size the screen allows and everything else sits under it in small type.
- *
- * Its one real mechanic is the comparison. A technique clip can be held against
- * an earlier take of the same angle, and both scrub from a single control, which
- * is the only way to actually see a hand change: two players with two scrubbers
- * is two videos, and the difference lives in the same bar of the same exercise.
- * The pairing is restricted to matching angles on purpose, because two different
- * camera positions differ for reasons that have nothing to do with the playing.
+ * One clip, as large as the screen allows. A technique clip can be compared with an earlier take,
+ * and one control scrubs both. Only takes of the same angle can be paired, because other
+ * differences would come from the camera.
  */
 export function FootageStage({ clip, earlier, onClose, onStar, onDelete }: Props) {
   const [against, setAgainst] = useState<Recording | null>(null);

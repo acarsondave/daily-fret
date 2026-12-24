@@ -22,21 +22,9 @@ import './overlayShell.css';
 import './recording.css';
 
 /**
- * A deliberate look at your own hands, from the three angles that actually show
- * something.
- *
- * This is the part of the feature that earns the rest of it. Session recording
- * is passive: it accumulates footage nobody has time to watch. A technique check
- * is seventy-five seconds, filmed on purpose, from angles chosen because each
- * one answers a question the others cannot, and the clips are small enough to
- * keep forever. They are the ones a later analysis pass reads, and they are the
- * ones worth sending to a teacher.
- *
- * The design problem is not the recording, it is the framing. Anyone can film
- * themselves; almost nobody films their fretting hand, because the obvious
- * camera position is the one that hides it. So each angle is shown as a drawing
- * over the live picture and the player matches the two, rather than reading a
- * paragraph and guessing.
+ * A 75-second look at your own hands, filmed from three angles. Each angle shows something the
+ * others can't, and the clips are small enough to keep. Each one is drawn over the live picture
+ * for the player to match, because the obvious camera position hides the fretting hand.
  */
 
 const CLIP_SECONDS = 25;

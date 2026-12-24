@@ -56,14 +56,9 @@ export interface StoredFile {
 export interface RecordingStore {
   readonly backend: StorageBackend;
   /**
-   * Every file this backend is holding, read from the disk rather than from the
-   * index.
-   *
-   * This is the only way to see a file the index has lost. Without it the index
-   * is the sole authority on what exists, which means any clip whose row failed
-   * to commit is invisible, unplayable, undeletable and permanently counted
-   * against the quota. That is not hypothetical: it had leaked 469 MB across 14
-   * files on the first machine anyone checked.
+   * Every file this backend holds, read from the disk rather than the index. It is the only way to
+   * find a clip whose row was never written, which otherwise takes up space and can't be played or
+   * deleted.
    */
   list(): Promise<StoredFile[]>;
   /**

@@ -221,7 +221,7 @@ console.log('\nScale\n');
   check('and states the capo that makes it match the record', lucky?.capo === 2, String(lucky?.capo));
   check('its chords are all ones a Module 5 player has',
     lucky?.chords.every((c) => ['Am', 'C', 'Em', 'D'].includes(c)), lucky?.chords.join(', '));
-  // One chord per bar, following the sheet the owner reads rather than the
+  // One chord per bar, following the chord sheet rather than the
   // lesson's prose, which says half a bar. Asserted so the two cannot drift
   // apart silently later.
   check('it holds one chord per bar', lucky?.beatsPerBar === undefined, String(lucky?.beatsPerBar));
@@ -277,11 +277,11 @@ console.log('\nThe two Module 6 songs: Fade Into You and Stand By Me\n');
     check(`${name}'s chart strum is its phrase`, song.strum === song.strumPatterns?.[0]?.pattern);
   }
 
-  // Fade Into You: 6/8, on the eighth-note click, strummed from his sheet.
+  // Fade Into You: 6/8, on the eighth-note click, strummed from its sheet.
   check('Fade Into You is counted in six', fade?.beatsPerBar === 6);
   check("Fade Into You's tempo is the eighth-note pulse a 6/8 click runs on", (fade?.bpm ?? 0) > 140, String(fade?.bpm));
   check('Fade Into You never leaves G, D, Am and C', fade?.chords.slice().sort().join() === 'Am,C,D,G');
-  check("Fade Into You's strum is his sheet's: down 1, down 3, up 4, down 5, up 6",
+  check("Fade Into You's strum is its sheet's: down 1, down 3, up 4, down 5, up 6",
     fade?.strum === 'D-DUDU' && fade?.strumPatterns?.[0]?.slotsPerBeat === 1 && fade?.strumPatterns?.[0]?.beatsPerBar === 6);
   check('the drill deals it as one 6/8 bar of six clicks', songStrumPatterns(fade).join() === '68.D-DUDU', songStrumPatterns(fade).join());
   check('and it is named for the song in Progress', songPatternName('68.D-DUDU', SONGS) === 'Fade Into You');
@@ -298,14 +298,14 @@ console.log('\nThe two Module 6 songs: Fade Into You and Stand By Me\n');
   check('its slaps sit on 2 and 4', parsePattern('D-XU-UX-')?.slots[2] === 'X' && parsePattern('D-XU-UX-')?.slots[6] === 'X');
   check('the cycle is G G Em Em C D G G',
     sbm?.sections[0].steps.map((st) => st.chord).join(' ') === 'G G Em Em C D G G');
-  check('every section is whole cycles of it, as on his sheet', sbm?.sections.every((sec) => sec.steps.length % 8 === 0));
+  check('every section is whole cycles of it, as on its sheet', sbm?.sections.every((sec) => sec.steps.length % 8 === 0));
   check('Stand By Me ships untimed rather than with guessed anchors', sbm?.sections.every((sec) => sec.atSeconds === undefined) ?? false);
 }
 
 console.log("\nThis Year's Love is retired, not deleted\n");
 {
   check('it is no longer in the catalogue', !SONGS.some((x) => x.id === 'this-years-love'));
-  check('it is not offered when merging with his own songs', !mergeSongs([]).some((x) => x.id === 'this-years-love'));
+  check('it is not offered when merging with the player\'s own songs', !mergeSongs([]).some((x) => x.id === 'this-years-love'));
   check('a task that names it still finds it', findSong(SONGS, 'this-years-love')?.title === "This Year's Love");
   check('and so does getSong', getSong('this-years-love')?.id === 'this-years-love');
   check('it is listed as retired', RETIRED_SONGS.some((x) => x.id === 'this-years-love'));

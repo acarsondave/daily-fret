@@ -1,14 +1,5 @@
-// One calibration per guitar.
-//
-// The detector learns how chords sound on a specific instrument through a
-// specific microphone. That fit is the whole reason calibration exists, and it
-// is also why a single stored calibration was wrong: pick up a different guitar
-// and the templates that made A and D separable are now describing an
-// instrument that is not in the room. The failure is quiet — drills just stop
-// counting — which is the worst way for it to fail.
-//
-// `ChordCalibration` always carried a `label`, so the shape was designed for
-// this. What was missing was a list, a pick, and a rule for which one is live.
+// One calibration per guitar. A calibration fits one instrument through one microphone, and with
+// the wrong one drills quietly stop counting. This keeps the list and which one is live.
 
 import type { CalibrationData, ChordCalibration } from '../audio/calibration';
 import { MIN_SAMPLES } from '../audio/calibration';

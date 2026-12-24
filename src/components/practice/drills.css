@@ -3,22 +3,9 @@
 
 /* --- The stage: what to play, and what is being measured ------------------ */
 
-/* Every drill screen is two halves. The cue is the thing to look at while
-   playing: the chord names and their shapes, the ring of the sweep, the timing
-   rail. The readout is what the app is witnessing: the count on its target ring,
-   the clock, the microphone meter.
-
-   They were one column at every size, which is a phone layout, and the app is
-   propped on a desk as often as it is held. On a 1366x572 window — the window
-   this is actually used in — that column ran the clock and the meter clean off
-   the bottom of the frame while sixty per cent of the width sat empty: a player
-   mid-drill could not see how much time was left or whether they were being
-   heard at all. Measured on the built app, not reasoned about.
-
-   So the split is by height, not by width. A tall window keeps the stack, which
-   is the right shape for a phone and for a laptop with room to spare. A window
-   too short to stack turns the same two halves side by side, and nothing moves
-   below the fold. */
+/* Every drill screen has two halves: the cue to look at while playing, and the readout of what the
+   app hears. They stack on a tall window. On a short one (such as 1366x572) they sit side by side,
+   so the clock and the meter never fall below the fold. The split is by height, not width. */
 .drill-stage {
   display: flex;
   flex-direction: column;
@@ -545,17 +532,9 @@
   color: var(--success-color);
 }
 
-/* A run the app is not willing to file: the count fell far below what this drill
-   is recently worth, and the microphone was unreadable for a meaningful part of
-   it.
-
-   Off the accent entirely. The accent is this app's live-state voice and a
-   number it will not keep is the opposite of that, so the arc drops to the
-   colour of everything else on screen that is context rather than result. The
-   number itself stays, at full size and exactly as counted: the app heard what
-   it heard, and hiding the figure would be its own kind of dishonesty. What has
-   changed is the claim being made about it, and the caption under it makes that
-   claim in the same two words the session summary uses. */
+/* A run the app won't file: the count fell far below recent runs and the microphone was unreadable
+   for part of it. The arc loses the accent colour, which means live. The number stays, exactly as
+   counted. */
 .om-ring.is-unfiled {
   color: var(--text-muted);
 }

@@ -1,26 +1,8 @@
-// Asking the browser to keep this.
-//
-// Everything the app knows lives in this origin's storage: the practice
-// history in localStorage, the footage in the Origin Private File System. By
-// default all of it is "best-effort", which is a term of art meaning the
-// browser may throw it away.
-//
-// That is not a remote risk. WebKit deletes all script-written storage for an
-// origin that has gone seven days of browser use without a click or a tap, and
-// Chromium evicts least-recently-used origins under disk pressure. A fortnight
-// away from the guitar is a normal thing for a person to do and an ordinary
-// reason to lose months of practice history.
-//
-// `navigator.storage.persist()` moves the origin out of that category. Safari's
-// seven-day rule applies to best-effort storage only, and a persisted origin is
-// exempt; Chromium and WebKit both answer automatically from browsing history
-// with no prompt, so asking costs the user nothing. Firefox does prompt, which
-// is why this is only ever called from inside a real user gesture rather than
-// fired off at startup.
-//
-// It is deliberately a request and not a guarantee. A denied request is
-// reported honestly rather than hidden, because "your practice is saved" is a
-// claim the app has to be able to stand behind.
+// Asks the browser to keep this origin's data. By default it may be thrown away: WebKit deletes
+// script-written storage after seven days of browser use without a tap on the site, and Chromium
+// evicts old origins when the disk is full. A persisted origin is exempt.
+// Chromium and WebKit answer without a prompt. Firefox shows one, so call this only from a user
+// gesture. A refusal is reported, because "your practice is saved" has to be true.
 
 export type Durability =
   /** Not asked yet. */
@@ -79,16 +61,9 @@ export async function readDurability(): Promise<Durability> {
 }
 
 /**
- * Ask the browser to keep this origin's data.
- *
- * Call from inside a user gesture. Two reasons: Firefox shows a prompt, and a
- * prompt that arrives unprovoked is worse than one that follows a tap; and the
- * browsers that decide automatically weigh engagement, so asking during real use
- * is asking at the moment most likely to be granted.
- *
- * Cheap to call repeatedly. A browser that said no today can say yes next week
- * once the app has more history behind it, so this is asked again on later
- * visits rather than written off after one refusal.
+ * Asks the browser to keep this origin's data. Call it from a user gesture: Firefox shows a
+ * prompt, and the others weigh engagement. It is cheap to repeat, and a browser that refused once
+ * may agree on a later visit.
  */
 export function requestDurableStorage(): Promise<Durability> {
   if (state === 'persistent' || state === 'unsupported') return Promise.resolve(state);

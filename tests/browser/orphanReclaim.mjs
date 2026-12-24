@@ -1,23 +1,8 @@
-// Closing the page mid-recording must not leak the clip.
-//
-// The bug this pins down was found on the owner's own machine, not by a test:
-// 29 files in the recordings directory, 15 rows in the index, and 469 MB of
-// video that could not be watched, could not be deleted from the library, and
-// counted against the browser's quota until it would have refused the next
-// recording. More than half of everything the app had ever filmed there.
-//
-// The cause is that a clip's file is created at the start of a take and its
-// index row is only written after a clean stop. Reload or close the tab in
-// between and React's cleanups never run, so the bytes stay and the row never
-// arrives.
-//
-// What is asserted here is the thing the owner would notice: after a reload
-// mid-take, the clip is in the library, it points at a real file, and there is
-// nothing on the disk that the library does not know about.
-//
+// Closing the page mid-recording must not leak the clip. The file is created when a take starts
+// and its index row is written only after a clean stop. After a reload mid-take, the clip must be
+// in the library, point at a real file, and leave nothing on disk the library doesn't know about.
 //   node tests/browser/orphanReclaim.mjs
-//
-// Set PREVIEW_URL to point at a build.
+// Set PREVIEW_URL for a build.
 
 import { chromium } from 'playwright';
 
@@ -123,16 +108,8 @@ await page.goto(BASE, { waitUntil: 'domcontentloaded', timeout: 25000 });
 await page.waitForSelector('.task-container', { timeout: 25000 });
 await page.locator('.task-row', { hasText: 'Spider walk' }).locator('.task-go').click();
 
-// Past one checkpoint, which is what actually makes an interrupted take
-// survivable.
-//
-// A writable stream is not a pipe to the file: Chromium buffers into a sibling
-// swap file and only moves it into place at close(), so before the first
-// checkpoint the real file is zero bytes however long the camera has been
-// running. The first version of this test waited six seconds, saw 137 KB in the
-// swap, and passed a fix that filed a row against an empty file. Waiting past a
-// checkpoint is the difference between testing that the code ran and testing
-// that the footage is there.
+// Wait past one checkpoint. Chromium writes to a swap file and moves it into place only at
+// close(), so before that the real file is empty however long the camera has run.
 await page.waitForTimeout(38_000);
 
 const midTake = await filesOnDisk();

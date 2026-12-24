@@ -1,21 +1,6 @@
-// A microphone that dies part-way through a drill.
-//
-// The reported defect: only the tuner ever passed `onRouteChange`, so a chord
-// drill was blind to its own input going away, and `watchRoute` listened for
-// mute and unmute but never `ended` — which is the event a revoked permission
-// or an unplugged interface actually fires. The frames stop, no error is
-// raised, the context happily reports itself as running, and the screen goes on
-// saying it is listening over a drill that scores zero.
-//
-// The kill below is the real thing rather than a stub: the track is stopped, so
-// its readyState really is 'ended', and then the event a browser fires on that
-// track is fired on it. Anything less would pass against the broken code, which
-// was perfectly happy as long as nobody told it.
-//
-// Also here: a stored microphone that is busy. It used to hard-fail the drill,
-// because NotReadableError was missing from the branch that falls back to the
-// system default.
-//
+// A microphone that dies mid-drill. A revoked permission or unplugged interface fires `ended`, not
+// mute, with no error, and the context still reports running. The test stops the real track and fires
+// that event. Also covers a stored mic that is busy (NotReadableError must fall back to the default).
 //   PREVIEW_URL=http://localhost:5401/ node tests/browser/micLost.mjs
 
 import { chromium } from 'playwright';
@@ -208,18 +193,9 @@ const meterText = (page) => page.locator('.signal-meter .signal-label').first().
 }
 
 // --- the same, for the drill with its own capture --------------------------
-//
-// Strum timing does not share the chord drills' microphone: it needs a band
-// split and millisecond attack times, so it opens its own. Its capture never
-// passed the route through, so this drill kept the exact defect the chord path
-// had fixed. The frames stop, the meter freezes on its last reading, and the one
-// drill in the app that grades rhythm goes on drawing a live signal over a
-// microphone that has been revoked.
-// Strum timing keeps the older shape on purpose, and the difference is not an
-// oversight. It grades rhythm against a click and has no clock to fall back to,
-// so there is no honest "run it blind" ending for it to take. What it must do is
-// stop claiming to hear, which is what this checks. It writes no number either
-// way: a run with no grid reports `enough: false` and nothing is stored.
+// Strum timing opens its own capture (band split, ms attack times), so it must pass the route through
+// itself. It has no clock to fall back to, so it only has to stop claiming to hear.
+// It stores no number without a grid (`enough: false`).
 {
   console.log('\nthe strum-timing drill notices it too\n');
   const { browser, page, errors } = await open();
@@ -252,16 +228,8 @@ const meterText = (page) => page.locator('.signal-meter .signal-label').first().
 }
 
 // --- the drill whose microphone is a pitch estimator ------------------------
-//
-// The note finder opens its own MicStream through usePitchDetector, which did
-// not carry the route at all: it folded 'closed' into 'idle', and 'idle' is also
-// what a detector reads before it has ever been started. So the one status the
-// drill could see said "no microphone yet" for a microphone that had just been
-// taken away, its own microphone-lost path could not fire, and the worst of the
-// three ways to lose an input was the one left unhandled. The screen went back
-// to asking for a permission the player had already granted, the clock kept
-// running behind it, and at the end the run was filed as a measured one — a
-// count of how much the player recalled through a dead microphone.
+// The note finder uses usePitchDetector, which must report 'closed' as a lost route: as 'idle' it
+// looks like a detector never started, and the drill would run on and file a count from a dead mic.
 {
   console.log('\nthe note finder notices it too\n');
   const { browser, page, errors } = await open();
@@ -302,15 +270,8 @@ const meterText = (page) => page.locator('.signal-meter .signal-label').first().
 }
 
 // --- a drill walked out of while the permission prompt is still up ----------
-//
-// Opening a microphone is several awaits long, and everything a drill does with
-// its clock happens after them. Nothing checked that the drill still wanted the
-// answer. Leaving while the prompt is up tore the capture down, and then the
-// open resolved anyway, reported success to a drill that no longer existed, and
-// that drill started its run clock. Nothing could ever clear it: the cleanup
-// that would have has already run. A minute later it "finished" behind a closed
-// overlay, played the completion cue, and filed its count — a zero, for a run
-// nobody played — over the record of the drill the player had walked out of.
+// Opening a mic takes several awaits. If the drill is left meanwhile and the open then succeeds, its
+// run clock starts with no cleanup left to stop it, and it files a zero over the abandoned drill.
 {
   console.log('\na drill left while the microphone is still being asked for\n');
   const { browser, page, errors } = await open({ hold: true });

@@ -1,35 +1,8 @@
-// Strum timing, measured rather than asserted.
-//
-// This drill makes a claim no other drill in the app makes: that it can say how
-// many milliseconds early or late a strum was. The claim rests on being able to
-// tell a strum from the metronome click that is playing out of the same speakers
-// the microphone is listening to, and on the analysis being accurate enough that
-// the number means something. Neither is something to take on trust, so this
-// suite synthesises takes with known answers and checks the recovered numbers
-// against them.
-//
-// Every take is the real click (renderClick, from the shipping metronome) mixed
-// with real synthesised guitar (renderStrum, the same generator the chord drills
-// are tested with) at exactly known times, and run through the real analyser.
-//
-// What it establishes, and the numbers it was written from:
-//
-//   Click bleed. With a one millisecond attack ramp on the click and the guitar
-//   band closing at 800 Hz, the loudest click voice (the downbeat bell) leaves
-//   0.0066 in the guitar's band against a detection bar of 0.027, and the
-//   quietest leaves 0.0005. Guitar-only takes therefore never fire the click
-//   detector and click-only takes never fire the strum detector.
-//
-//   Accuracy. A chord whose six strings are struck at exactly the same instant
-//   is reported 0.4 ms late with a spread of 0.2 ms, so the analysis itself adds
-//   essentially nothing. A real downstroke reads later, by about 9 ms when the
-//   sweep is brisk and 18 ms when it is ordinary, because that is when its sound
-//   actually arrives. That is documented, not corrected: see the note in
-//   src/audio/timing.ts.
-//
-//   Honesty on headphones. With no click in the room at all there is no beat
-//   grid, and the drill reports that rather than measuring the guitar against
-//   itself.
+// Strum timing, checked on synthesised takes with known answers: the metronome's real click mixed
+// with synthesised guitar, run through the real analyser.
+//   Click bleed: the loudest click leaves 0.0066 in the guitar's band against a bar of 0.027, so clicks alone never read as strums, nor strums as clicks.
+//   Accuracy: strings struck at once read 0.4 ms late with a spread of 0.2 ms. A real downstroke reads 9 to 18 ms late, when its sound arrives (src/audio/timing.ts).
+//   Headphones: with no click in the room there is no beat grid, and the drill says so.
 
 import { TimingAnalyser, TIMING_FRAME_SIZE } from '../src/audio/timing.ts';
 import { renderClick, VOICES, accentFor } from '../src/audio/metronome.ts';

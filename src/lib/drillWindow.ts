@@ -1,27 +1,8 @@
-// How long a stored count was counted over, written on the key that names it.
-//
-// A drill's number is a count, and a count means nothing without the window it
-// was taken in. The app compared those counts against per-minute bars and drew a
-// personal best across them while the blocks behind them were built at sixty
-// seconds in one place and ninety in another. Nothing showed, because every path
-// that builds a changes drill happens to use sixty; a thirty-second block would
-// have halved what "held" means without a word about it, and Chord Perfect's
-// ninety-second block already out-ranked its sixty-second one on the same shapes.
-//
-// The window goes on the key, for the same reason the shapes are on it: a number
-// that was not taken the same way is not the same number. It could not go beside
-// the value, because the field every reader compares (`drillResults`) is a plain
-// map of key to number and has nowhere to put a second fact.
-//
-// Unlike the pool of shapes, though, a window divides out. So the readers fold
-// every window of one drill back onto one base key and hold rates, which is what
-// makes a ninety-second block and a sixty-second block comparable rather than
-// merely separate.
-//
-// This module is only the string mechanics. Which keys are counts at all, and
-// which are already rates, is a question about the drill vocabulary and lives in
-// lib/drillKeys.ts. Split so that lib/pairs.ts can read a window without
-// importing the vocabulary that imports it.
+// How long a count was counted over, written on its key. A count means nothing without that
+// window, and `drillResults` maps keys to numbers with no room for a second value. Readers fold
+// every window of a drill onto one base key and compare rates.
+// This file is only the string handling, so lib/pairs.ts can use it without an import cycle. Which
+// keys are counts is decided in lib/drillKeys.ts.
 
 /**
  * Separates a drill key from the seconds it was measured over.
@@ -32,18 +13,10 @@
 export const WINDOW_SEP = '@';
 
 /**
- * What a key with no window written on it was measured over.
- *
- * Sixty seconds, because that is what every path that ever wrote one used: the
- * changes drill, the rotation and the strum block are all built at sixty, and
- * the owner's practice history is months of one-minute runs. Reading them any
- * other way would rewrite results nobody re-played.
- *
- * It is an assumption, and it is stated rather than hidden, because it is wrong
- * for exactly one case: Chord Perfect blocks were built at ninety configured
- * seconds and ran longer still. Those legacy scores therefore read high against
- * newly recorded ones. Rescaling them on a guess about which build wrote them
- * would be worse: it would change numbers the player earned.
+ * What a key without a window was measured over: sixty seconds, the length of the changes,
+ * rotation and strum blocks at the time. It is wrong for old Chord Perfect blocks, which ran
+ * ninety seconds or more, so those scores read high. They are not rescaled, because that would
+ * guess at results the player earned.
  */
 export const ASSUMED_WINDOW_SEC = 60;
 

@@ -2,17 +2,9 @@ import { create } from 'zustand';
 import type { Routine, Task } from '../types';
 
 /**
- * The last thing the user deleted, and how to put it back.
- *
- * Deliberately its own store rather than a field on the account: an undo offer
- * is about this moment at this keyboard, not a fact about the user, and putting
- * it in the persisted account would sync a transient affordance to every other
- * device and back again.
- *
- * Position is kept alongside the item because restoring a task to the end of the
- * routine is not restoring it. The order of a routine is the exact sequence
- * Coached mode plays, so a task that comes back in the wrong place has silently
- * rewritten the session.
+ * The last thing the user deleted, and how to put it back. It has its own store, because an undo
+ * offer belongs to this moment on this device and shouldn't sync. The position is kept too, since
+ * a routine's order is what Coached mode plays.
  */
 export interface TaskDeletion {
   kind: 'task';

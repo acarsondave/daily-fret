@@ -1,14 +1,6 @@
-// Minimal typed wrapper around the YouTube IFrame Player API. We use the real
-// player (not a bare <iframe>) so we get playback events — specifically ENDED,
-// which lets the real-play pass advance on its own — and a reliable playVideo().
-//
-// The synced chart needs more of the surface than that: a time to draw against,
-// a rate to project it by, and a seek for looping a section. Everything below is
-// typed exactly as the published API declares it and nothing is invented. The
-// methods are optional on the interface because they genuinely can be missing:
-// the player object exists from construction but only wires its methods up when
-// the iframe is ready, so a call made in between throws. Callers go through the
-// readers at the bottom, which is the one place that guard lives.
+// Typed wrapper for the YouTube IFrame Player API, used instead of a bare iframe for the ENDED event,
+// playVideo(), time, rate and seek. Methods are optional because they exist only once the iframe is
+// ready and calling earlier throws. Go through the readers at the bottom, which guard this.
 
 export interface YTPlayer {
   playVideo(): void;

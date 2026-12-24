@@ -1,20 +1,6 @@
-// Chord Perfect, driven by audio with a known number of strums in it.
-//
-// This suite exists because of one bug report: "the chord perfect doesn't detect
-// properly. When I lift off and place to strum again, it either doesn't work or
-// it just counts weirdly." That is the drill's only rep, so the drill was close
-// to useless, and no unit test could have caught it: the counting was correct
-// against the events it was given and wrong about what those events meant.
-//
-// So the audio is generated with the rep in it — attack, ring, lift, silence,
-// attack — the real detector runs over it frame by frame exactly as it does on a
-// microphone, and the number the drill would show is compared against the number
-// of strums that were actually synthesised.
-//
-// The failure it pins down: counting used to require the chord to DISAPPEAR
-// before it could count again, and a strummed chord rings on through the lift and
-// into the next placement. Before the fix, a take of twelve strums at a normal
-// playing pace counted one.
+// Chord Perfect driven by synthesised audio with a known number of reps (attack, ring, lift, attack)
+// through the real detector. A strummed chord rings on into the next placement, so counting must not
+// wait for the chord to disappear: that way a take of twelve strums counted one.
 
 import { ChordDetector, FRAME_SIZE } from '../src/audio/detector.ts';
 import { PlacementCounter } from '../src/audio/placement.ts';
@@ -191,7 +177,7 @@ const level = (chord, strum, rms = 0.2, rise = 4) => ({
   check('ten strums with no gap in the chord at all count ten', c.count === 10, `${c.count} counted`);
 }
 
-// Both of these come from a real session (diagnostics 2026-08-10) where they
+// Both of these come from a real session, where they
 // were counted as placements. Neither is one: no shape was built, and in both
 // the frames that paid for the strum are the tail of a chord that was already
 // sounding before it.

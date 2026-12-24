@@ -1,26 +1,9 @@
-// Awards, as conditions over the practice history.
-//
-// Every one is a predicate on data the app already has, so like points and
-// standings they are derived rather than stored: there is no flag to set, no
-// migration, and no way for a badge to survive a correction to the history that
-// earned it.
-//
-// Two bars for including one, and both are hard.
-//
-// It has to mark something a guitarist would repeat to another person. "Opened
-// the app five times" is not that, and neither are three different badges for
-// the same number getting bigger.
-//
-// And it has to be earnable only by playing. A skill the app cannot hear can be
-// marked done by the learner, and that self-report is recorded as a claim rather
-// than as a fact; an award that accepted a claim would be a trophy for ticking a
-// box, which is exactly the thing the points model refuses. Anything read from
-// the skill standings therefore insists on `source === 'measured'`.
-//
-// `xp.days` holds every day that earned points, including days that were only
-// timed or asserted, so anything counting days here goes through `heardDays`
-// below. That filter is the whole difference between a habit award and an award
-// for leaving a timer running.
+// Awards, as conditions over the practice history. They are derived, never stored, so a correction
+// to the history corrects them too.
+// An award must mark something a guitarist would tell someone about, and must be earned by
+// playing. Skills the learner marks done don't count, so anything read from skill standings
+// requires `source === 'measured'`. Count days with `heardDays` below, because `xp.days` also
+// holds days that were only timed or claimed.
 
 import type { XpDay, XpTotals } from '../lib/xp';
 import { CHANGES_BAR, type SkillStanding } from '../lib/progression';

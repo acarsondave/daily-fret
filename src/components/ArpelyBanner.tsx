@@ -57,21 +57,14 @@ interface Props {
 }
 
 /**
- * Introduces Arpely, and gets out of the way.
- *
- * A card and not a dialog: the list behind it stays live, nothing is dimmed and
- * focus is not taken, because the reader came here to practise.
- *
- * What it says about carrying practice over depends on who is reading. Only an
- * account travels, and signing in to an existing account does not merge what
- * this device holds (firebaseSync), so a signed-out reader is told to create
- * one rather than to sign in. Someone with nothing recorded yet is not told
- * about practice they do not have.
+ * Introduces Arpely as a card, not a dialog: the list behind it stays live and focus is not taken.
+ * Only an account carries practice over, and signing in to an existing one doesn't merge what this
+ * device holds (firebaseSync). So a signed-out reader is told to create one, and someone with
+ * nothing recorded isn't told about practice they don't have.
  */
 /**
- * Takes the card's room back out of the page, but not from under someone who has
- * scrolled into it: that would pull the list down just as they reach for a task.
- * They keep it until they scroll away. Returns a way to call it off.
+ * Takes the card's room back out of the page, but not while the reader is scrolled into it, which
+ * would pull the list down as they reach for a task. Returns a way to call it off.
  */
 function giveBackRoom(page: HTMLElement): () => void {
   const room = parseFloat(page.style.getPropertyValue('--arpely-height')) || 0;

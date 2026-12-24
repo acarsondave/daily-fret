@@ -7,34 +7,10 @@ import type { FirstRunPlan } from './onboarding/plan';
 import './Onboarding.css';
 
 /**
- * First run.
- *
- * This was a seven-screen wizard: an intro, a course picker, a module picker, a
- * self-report chord grid, a microphone ask, a camera ask and a summary. Four
- * questions, five hundred words and nine taps before a single note was counted,
- * and the proof that the app could hear the guitar at all arrived on screen five
- * as a line of text reading "Heard G. That is the microphone working."
- *
- * Three things were wrong with it, and none of them were the words.
- *
- * 1. It asked for what it could derive. The module question existed only to seed
- *    chord ticks and set the current lesson, and both of those are a lookup from
- *    the chords themselves (see moduleForChords). The app asked a question to
- *    produce a guess it then asked the player to confirm.
- * 2. It described the mechanism instead of running it. The one thing this
- *    product does that a checklist cannot is hear the instrument, and the flow
- *    spent five screens talking about that before doing it once.
- * 3. It bought the curriculum before it had earned the attention: choosing a
- *    grade pulled 68.5 kB gzipped of course data to render eight module titles,
- *    sitting directly in front of the first note.
- *
- * So: three screens, no questions. Play a string and watch the headstock answer.
- * Play the chords you have and watch them light. Then the session that was built
- * out of what the app just heard. The course data is not fetched until the
- * second screen, which is after the moment that makes it worth fetching.
- *
- * This file is the shell: the panel, the focus trap, the resume, and the handoff
- * into the coached session. Each screen owns its own file and its own cost.
+ * First run, three screens with no questions: play a string, play the chords you know, then start a
+ * session built from what the app heard. The module is derived from the chords (moduleForChords).
+ * Course data (68.5 kB gzipped) loads only on screen two, after the first note.
+ * This file is the shell: panel, focus trap, resume and handoff to the coached session.
  */
 
 const SAVE_KEY = 'daily-fret-onboarding';

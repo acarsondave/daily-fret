@@ -1,21 +1,6 @@
-/*
-THESIS: footage is the visible record of months of practice, not a folder of
-files. This screen refuses the media-library grid, where every clip is the same
-size and a heavy month looks like a thin one.
-OWN-WORLD: daily-fret's own dark ground, hand-drawn 24-grid marks, mono only
-where a number is a measurement. One rule runs the length of the screen; months
-hang off it, and a month's own bar shows how much of it was filmed.
-STORY: the player scans down months, sees where practice thickened and thinned,
-recognises a sitting by its still, and opens it to watch. On a technique take
-they hold it against the same angle from months back.
-FIRST VIEWPORT: one plain sentence of accumulated fact at the top left, the
-month rail pinned right, and the newest month already open beneath, its days
-carrying real stills.
-FORM: vertical timeline (journey spine), pinned by the owner over four
-structures offered.
-FINISH: unreviewed and undocumented is unfinished; this build ends with the
-finish review, the verdict, and DESIGN.md.
-*/
+/* Filmed practice as a timeline rather than a grid. Months hang off one vertical rule, and each
+   month's bar shows how much of it was filmed. The newest month is open, and a technique take can
+   be compared with the same angle from months earlier. */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';

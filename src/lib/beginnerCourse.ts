@@ -1,15 +1,6 @@
-// The beginner course, as the app is allowed to describe it.
-//
-// Three tracks in the curriculum share one site title and one continuous module
-// numbering: Grade 1 runs modules 0 to 7, Grade 2 picks up at 8, Grade 3 ends at
-// 22. Onboarding used to name those tracks by hardcoded code and count their
-// modules by hand, which is how it came to offer a practice diary as a startable
-// module and promise a ninth module the next screen did not have. Every number
-// here is read from the data, so a rebuild of the curriculum moves the copy with
-// it.
-//
-// Structure only. Titles, numbers, ordering and lesson codes are what this file
-// touches; lesson prose lives outside src/ and stays there. See docs/CURRICULUM.md.
+// The beginner course as the app describes it. Its three tracks share one title and one module
+// numbering: Grade 1 is modules 0 to 7, Grade 2 starts at 8, Grade 3 ends at 22. Every number is
+// read from the data. It holds titles, order and lesson codes, never lesson text.
 
 import { CURRICULUM, trackModules } from '../data/curriculum';
 

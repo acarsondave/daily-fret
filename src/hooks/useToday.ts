@@ -1,18 +1,9 @@
 import { useSyncExternalStore } from 'react';
 import { getTodayString } from '../store';
 
-// The calendar day, as something the screen can listen to.
-//
-// Every surface used to read the date on render, and nothing renders the home
-// screen when the day turns. A phone keeps the installed app alive in the
-// background, so the list put down at 23:50 was the list picked up at 07:00:
-// yesterday's ticks still showing, the week strip a day behind, the header on
-// yesterday's date, and the next practice looking already done.
-//
-// So the day is an external store with two ways of noticing it changed: a timer
-// set for just past the next local midnight, for a screen left open, and the
-// page coming back into view, for a phone that slept through it (timers do not
-// fire in a frozen tab, and waking one does not run the ones it missed).
+// The calendar day, as something a screen can subscribe to. A phone keeps the installed app alive
+// overnight, so a date read on render would still be yesterday's. It updates from a timer just
+// past midnight and when the page comes back into view, because timers don't fire in a frozen tab.
 
 let current = getTodayString();
 const listeners = new Set<() => void>();

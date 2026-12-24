@@ -43,21 +43,12 @@ interface Props {
 }
 
 /**
- * Alternate picking on one string, B1-601.
- *
- * Justin's whole lesson is two pictures: the pick held flat catches the string,
- * angled it glides; and the motion is in toward the guitar and out away from
- * it, not down and up. So the stage is that picture. The string is seen end on,
- * the guitar top is the line beneath it, and the pick swings through the string
- * on every click, in on one and out on the next, driven by the click itself. The
- * first half of the block it is drawn flat, the second half it turns to the
- * angle, which is his own suggested exercise: play both and feel the difference.
- *
- * What the app hears is when each pick lands, from the same two-band analyser
- * strum timing uses, so it can say how even the two halves were. It cannot see
- * the pick, so it never says whether the angle was right. One pick per click: the
- * analyser needs about a fifth of a second between two attacks before it will
- * hear the second, and Justin asks for accuracy over speed anyway.
+ * Alternate picking on one string (JustinGuitar B1-601). The string is seen end on, and the pick
+ * swings through it on every click, in on one and out on the next. It is drawn flat for the first
+ * half and angled for the second, which is Justin's own exercise.
+ * The app hears when each pick lands, with the same analyser as strum timing, and says how even
+ * the halves were. It can't see the pick, so it never judges the angle. One pick per click,
+ * because the analyser needs about a fifth of a second between attacks.
  */
 export function AlternatePicking({
   config,

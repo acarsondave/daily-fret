@@ -44,16 +44,9 @@ export function trainerChordSeconds(durationSec: number, poolSize: number): numb
 }
 
 /**
- * How long a Chord Perfect block actually runs for, which is not what the task
- * asked for.
- *
- * Each shape gets its own clock and no shape gets less than MIN_CHORD_SECONDS,
- * so a 90-second task over five shapes runs for 100 seconds, not 90. The score
- * is every placement in that block, and lib/tempo.ts turns a stored score into a
- * per-minute rate by dividing by the length it was played over. Handed the
- * configured 90 it read the block eleven per cent fast, and the click then asked
- * for a pace the player had never actually reached, which is exactly what the
- * prescription is not allowed to do.
+ * How long a Chord Perfect block really runs: each shape gets at least MIN_CHORD_SECONDS, so a 90 s
+ * task over five shapes runs 100 s. lib/tempo.ts divides the score by this length; using the
+ * configured 90 would read the block 11% fast and set the click too high.
  */
 export function trainerBlockSeconds(durationSec: number, poolSize: number): number {
   const size = Math.max(1, poolSize);

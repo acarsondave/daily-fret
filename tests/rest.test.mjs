@@ -1,15 +1,6 @@
-// How long the session waits between drills, and what decides it.
-//
-// The rest used to be thirty seconds after everything. Diagnostics from
-// thirty-one real sessions put the gap from one drill's finish mark to the next
-// drill's start mark at 42.2 to 48.3 seconds, median 43.3, whatever had just
-// happened: a counted minute at full effort and a block of muted strumming got
-// the same break, and a nine-task routine spent over six minutes of a
-// twenty-minute prescription watching a number count down.
-//
-// So the length is a property of the work that just ended. This states the whole
-// table, because every number in it is a claim about what a player's hands need
-// and none of them can be read off the code without it.
+// The rest between drills depends on the work just ended. A flat 30 s measured 42.2 to 48.3 s
+// (median 43.3) from finish mark to next start across thirty-one sessions. The whole table is stated
+// here because the numbers cannot be derived from the code.
 
 import { restSecondsAfter, restIsSpoken } from '../src/lib/coached.ts';
 

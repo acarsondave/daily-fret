@@ -1,15 +1,7 @@
-// The fallback, for browsers without a writable Origin Private File System.
-//
-// It buffers the whole clip in memory and writes one Blob at the end, because
-// IndexedDB has no streaming write. That is a real cost and it is why this is
-// the fallback: a 25-minute session at 720p is roughly 270 MB of heap held
-// until the recording stops. Everything else in the app is unaffected by that
-// only because the recorder caps how long a single clip runs (see recorder.ts).
-//
-// It is still the right fallback. It is the only browser storage that takes a
-// Blob of that size without base64-inflating it, it survives a reload, it is
-// per-origin like OPFS, and it does not touch localStorage, where the practice
-// history lives and where a hundred megabytes would take the whole app down.
+// The fallback for browsers without a writable Origin Private File System. IndexedDB can't stream,
+// so the whole clip is held in memory and written as one Blob: about 270 MB for 25 minutes at
+// 720p, which is why recorder.ts caps a clip's length. It still suits large Blobs best, and it
+// leaves localStorage, where the practice history lives, alone.
 
 import type { RecordingSink, RecordingStore, StoredFile } from './backend';
 import { describeStorageFailure, type RecordingError } from '../failure';

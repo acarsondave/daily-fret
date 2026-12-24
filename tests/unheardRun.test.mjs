@@ -1,18 +1,7 @@
-// A run the microphone could not hear is not a result.
-//
-// `useSignalMeter` classifies the input as weak or unreadable throughout every
-// drill, and the classification was discarded the moment the run ended. So a run
-// of eleven changes taken through a failing microphone was written to the
-// history exactly like a run of eleven changes played badly: it reset the
-// three-run readiness streak and pulled the next tempo prescription down with
-// it. The owner's July history holds three of them.
-//
-// The dangerous half of this fix is the other direction. The whole product rests
-// on not flattering the player, so most of what follows is the cases that must
-// STILL count: a genuinely bad run on a working microphone, a bad run on a
-// microphone that merely wobbled, and the early runs of a drill with no history
-// to fall short of. If this file ever goes quiet on those, the app has started
-// hiding bad sessions from the person who played them.
+// A run the microphone could not hear is not a result: stored, it would reset the readiness streak
+// and lower the next tempo. Most cases here are runs that must still count: a bad run on a working
+// microphone, one on a microphone that only wobbled, and early runs with no history. Dropping
+// those would hide bad sessions from the player.
 
 import {
   isRunUnheard,

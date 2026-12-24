@@ -1,8 +1,8 @@
-// The Module 6 update, applied to a routine shaped like the owner's real one.
+// The Module 6 update, applied to a routine shaped like a real one.
 //
 // The update rewrites the one thing the player practises from every day, so
-// every rule the owner gave is pinned here: what goes, what stays, what is
-// added and why, and that nothing he earned is lost on the way.
+// every rule of the update is pinned here: what goes, what stays, what is
+// added and why, and that nothing earned is lost on the way.
 
 import {
   MODULE_6,
@@ -97,7 +97,7 @@ console.log('\nWhat is added\n');
   const m6 = changes.added.find((a) => a.task.drill?.kind === 'one-minute-changes');
   const pairs = m6?.task.drill?.pairs?.map((p) => `${p.from}-${p.to}`) ?? [];
   check("Justin's three pairs are there", ['G-C', 'G-D', 'C-D'].every((p) => pairs.includes(p)), pairs.join());
-  check('and the weakest D change in his history joins them', pairs.includes('A-D'), pairs.join());
+  check('and the weakest D change in the history joins them', pairs.includes('A-D'), pairs.join());
   check('a strong D change is not added', !pairs.includes('D-E'));
   const six = changes.added.find((a) => a.task.drill?.kind === 'strum-pattern');
   check('6/8 strumming deals only 6/8 cards', six?.task.drill?.patterns?.every((p) => p.startsWith('68.')));
@@ -189,7 +189,7 @@ console.log('\nSwapping This Year\'s Love for Stand By Me in a routine already o
   check('and is tagged as course material', after.tasks[3]?.source === 'module' && swap.added.length === 1 && swap.added[0].source === 'module');
   check('every other task is exactly as it was, in order',
     JSON.stringify(after.tasks.filter((x) => x.id !== 'm6-stand-by-me')) === JSON.stringify(before.tasks.filter((x) => x !== tyl)));
-  check('his own song is not touched', after.tasks.some((x) => x.id === 'mine-song'));
+  check('the player\'s own song is not touched', after.tasks.some((x) => x.id === 'mine-song'));
   check('name, module, chords and id are untouched',
     after.name === before.name && after.module === MODULE_6.id && after.chords.join() === before.chords.join() && after.id === before.id);
   const again = planModuleUpdate(after, MODULE_6_SONGS, logs);
@@ -209,7 +209,7 @@ console.log('\nSwapping This Year\'s Love for Stand By Me in a routine already o
   check('a Module 5 routine is left alone by it', JSON.stringify(planModuleUpdate(module5, MODULE_6_SONGS, logs).routine) === JSON.stringify(module5));
   check('a fresh Module 6 routine has nothing to swap', !moduleUpdateDue({ routines: [next], activeRoutineId: 'r_10min', currentLesson: 'b1-608' }, MODULE_6_SONGS, Date.now()));
 
-  // He deleted This Year's Love himself: the song he asked for still arrives,
+  // The player deleted This Year's Love: its replacement still arrives,
   // at the end of the songs.
   const deleted = { ...before, tasks: before.tasks.filter((x) => x !== tyl) };
   const filled = planModuleUpdate(deleted, MODULE_6_SONGS, logs).routine;

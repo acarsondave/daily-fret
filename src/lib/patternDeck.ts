@@ -41,16 +41,9 @@ export interface DeckHistory {
 }
 
 /**
- * The patterns a drill will deal, config first.
- *
- * Anything the matcher cannot read is dropped here rather than downstream. A
- * saved pattern is only a string, and a string the matcher refuses used to
- * survive all the way into the run loop, where drawing it returned nothing and
- * the drill sat waiting for a card that could never be dealt until the clock
- * ran out. A deck of things that can be scored is the only deck worth having.
- *
- * With no deck stated, the player's own history picks one; see {@link workingDeck}.
- * Without history either, the opening rungs, which is where everyone starts.
+ * The patterns a drill will deal, config first. Patterns the matcher can't read are dropped here,
+ * or the drill would wait for a card it can never deal. With no deck given, the player's history
+ * picks one ({@link workingDeck}); without history, the opening rungs.
  */
 /** The meter a deck is counted in: its first card's bar. Every card shares it (see deckOf). */
 export function deckMeter(deck: readonly string[]): '4/4' | '6/8' {
@@ -71,22 +64,10 @@ export function deckOf(patterns: readonly string[] | undefined, history?: DeckHi
 }
 
 /**
- * The rungs the player is actually on, read off the ladder and their own runs.
- *
- * "Stick with a few patterns, and add more as you practise." A deck of the first
- * four rungs is right on the first day and wrong by the time three of them are
- * automatic, because a card already automatic is time not spent on one that is
- * not, and because the ladder past those four would then never be reached at
- * all. So the deck walks the ladder from the bottom and takes what is unfinished.
- *
- * One finished rung is kept, and it is the highest: the switch is the exercise,
- * and a switch needs something solid to switch away from. `dealNext` weights the
- * unfinished cards far above it, so it is a reference point rather than a share
- * of the practice.
- *
- * Nothing here makes the drill easier. A rung arrives only once the rungs below
- * it are automatic at this tempo, which is a standard the player has already met
- * three times running with the pattern arriving whole on the first pass.
+ * The rungs the player is working on, from the ladder and their own runs. It walks up from the
+ * bottom and takes what is unfinished. It keeps the highest finished rung too, because the switch
+ * is the exercise and needs something solid to switch from; `dealNext` weights the unfinished
+ * cards far above it.
  */
 export function workingDeck(dailyLogs: Record<string, DailyLog>, bpm: number): string[] {
   const rungs = BUILTIN_PATTERNS.map((p) => ({
@@ -184,22 +165,10 @@ const CLEAN_FRACTION = 0.75;
 const MIN_UPS_FOR_LEVEL_CLAIM = 2;
 
 /**
- * Whether a run's up strums went missing together, which is a level problem
- * rather than a playing one.
- *
- * Up strums stop being detectable somewhere below about two thirds of the level
- * of the downs around them. That figure is measured rather than assumed: the
- * takes in tests/strumPattern.test.mjs put ups at 0.72 of the downs' amplitude
- * through the real analyser and every sounded slot is found in nearly every bar,
- * and at 0.32 the ups go missing while the downs beside them stay clean. The
- * signature of falling under the floor is therefore very specific, and it is the
- * one this asks for: every up slot empty, every down slot struck.
- *
- * It matters because the alternative is a lie. The drill cannot tell a hand that
- * skipped the ups from a hand that played them too softly for the room, and both
- * have the same remedy, so it reports what it can actually stand behind: no up
- * strum reached the microphone. Scoring them as missed would put a number on a
- * measurement that was never taken.
+ * Whether every up slot is empty while every down slot was struck. That means the up strums were
+ * too quiet for the microphone, or were skipped; the drill can't tell which, so it says none were
+ * heard instead of scoring them as missed. In tests/strumPattern.test.mjs ups at 0.72 of the
+ * downs' level are found and ups at 0.32 are lost.
  */
 export function upStrumsUnheard(summary: PatternSummary): boolean {
   if (!summary.enough) return false;
@@ -211,21 +180,10 @@ export function upStrumsUnheard(summary: PatternSummary): boolean {
   return allUpsGone && downsClean;
 }
 
+/** The pattern in words, for the spoken coach and screen readers. */
 /**
- * The pattern in words, for anything that cannot see the row.
- *
- * The spoken coach and the visual UI are each meant to be a complete path, and a
- * row of picks is the one thing on this drill a screen reader cannot reach any
- * other way.
- */
-/**
- * What a slot is called out loud, on this pattern's own grid.
- *
- * Eighths are counted 1 + 2 + 3 + 4 +, which is the count Module 5 teaches.
- * Sixteenths are counted 1 e + a, and saying "and" for a slot the record calls
- * "e" is the whole defect a sixteenth grid exists to fix: the spoken path has to
- * teach the same count the drawn one does, or the two are teaching different
- * songs.
+ * What a slot is called out loud, on the pattern's own grid: 1 + 2 + for eighths, 1 e + a for
+ * sixteenths. The spoken count has to match the drawn one.
  */
 function countName(within: number, slotsPerBeat: number): string {
   const beat = Math.floor(within / slotsPerBeat) + 1;

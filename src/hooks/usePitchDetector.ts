@@ -43,7 +43,7 @@ const CLARITY_MIN = 0.75;
  * Smoothing is sized in time and turned into a count of readings from the detector's hop, because the two
  * detectors report at very different rates: the in-house YIN every 46 ms, the ear-engine tracker every 12 ms.
  * The in-house numbers are the original 5 and 3 readings, kept exactly; the engine's are shorter in time because
- * its readings are individually steadier (see docs/ear-engine.md for the measurement).
+ * its readings are individually steadier (see docs/LISTENING.md for the measurement).
  */
 const SMOOTHING_MS = { legacy: { window: 232, minSamples: 139 }, engine: { window: 140, minSamples: 70 } } as const;
 const readingsFor = (source: PitchSource) => {
@@ -88,14 +88,9 @@ const STATUS_BY_ROUTE: Record<MicRouteState, PitchStatus> = {
 };
 
 /**
- * Owns the mic and the pitch analyser for one component, and turns a stream of
- * per-analysis estimates into something steady enough to tune against.
- *
- * The raw estimator is accurate but twitchy; a needle that trembles reads as a
- * broken tuner even when it is right, so readings are median-filtered over a
- * short window. The live signal level is published through a ref rather than
- * state, because the display animates it at frame rate and re-rendering React
- * 40 times a second to move a wave would be absurd.
+ * Owns the microphone and the pitch analyser for one component. Readings are median-filtered over
+ * a short window so the needle doesn't tremble. The signal level goes through a ref, because the
+ * display animates it every frame and a re-render 40 times a second would be wasteful.
  */
 export function usePitchDetector() {
   const micRef = useRef<MicStream | null>(null);
@@ -110,14 +105,9 @@ export function usePitchDetector() {
 
   const [status, setStatus] = useState<PitchStatus>('idle');
   /**
-   * What the input is actually doing, as opposed to what the display should say.
-   *
-   * The chord path has carried this since a revoked microphone was found to go
-   * unnoticed mid-drill; this one collapsed it into `status`, where 'closed' and
-   * 'never opened' are the same word. The note finder is the drill that pays for
-   * that: its own microphone-lost path could not fire, so a run whose input died
-   * showed a permission prompt for a permission it already had, kept its clock,
-   * and filed the count as a measured run.
+   * What the input is doing, as opposed to what the display should say. `status` can't tell a
+   * microphone that closed from one that never opened, and the note finder needs that to end a run
+   * whose input died.
    */
   const [route, setRoute] = useState<MicRouteState | null>(null);
   const [failure, setFailure] = useState<MicFailureKind | null>(null);

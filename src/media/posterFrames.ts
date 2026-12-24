@@ -1,26 +1,8 @@
-// One still from each clip, so the shelf has the footage on it.
-//
-// A library of video that shows no video is a filing cabinet. The still is what
-// makes a row recognisable at a glance: which angle, which room, whether the
-// guitar is even in shot, all of which a filename cannot say.
-//
-// Three constraints shaped this, and the first two came from the owner, whose
-// stated objection to the previous design was that it must not be slow or heavy:
-//
-//  1. Nothing is decoded until it is about to be looked at. The caller drives
-//     that with an intersection observer; this module only promises that asking
-//     twice for the same still costs once.
-//  2. The still is written to disk beside the footage, so the decode happens
-//     once in the clip's life rather than once per visit. A 320px JPEG is around
-//     ten kilobytes against a clip's two hundred megabytes, which is a rounding
-//     error on a feature already storing video.
-//  3. It is a data URL rather than an object URL. Object URLs have to be revoked
-//     by whoever made them, and a grid of eighty of them is eighty leaks waiting
-//     for one missed cleanup. A string is a string.
-//
-// Failure is not an error here. A clip whose bytes have gone, or a container the
-// browser will not decode, simply has no still, and the row says so in its own
-// way rather than this throwing into a render.
+// One still from each clip, so a row is recognisable at a glance.
+//   1. Nothing is decoded until it is about to be seen; the caller uses an intersection observer.
+//   2. The still, about 10 kB, is saved beside the clip, so decoding happens once.
+//   3. It is a data URL, because object URLs have to be revoked and a grid of them leaks easily.
+// A clip that is gone or can't be decoded has no still, and its row says so.
 
 import type { Recording } from './types';
 

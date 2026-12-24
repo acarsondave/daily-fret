@@ -2,7 +2,7 @@
 //
 // The first half of this file is the interesting half. The pattern in
 // src/data/songs.ts is a claim about a video, and a comment asserting a claim is
-// not evidence for it, so the reading is re-derived here from the owner's raw
+// not evidence for it, so the reading is re-derived here from the raw
 // transcription every time the suite runs. If anyone ever edits that pattern to
 // something the transcription does not actually imply, this fails.
 
@@ -23,17 +23,11 @@ const check = (label, ok, detail) => {
   console.log(`  ${ok ? 'ok  ' : 'FAIL'}  ${label}${detail ? ` - ${detail}` : ''}`);
 };
 
-// --- re-deriving Get Lucky's strum -----------------------------------------
-//
-// What the owner wrote down from Marty Schwartz's lesson, symbol for symbol:
-//
+// Get Lucky's strum, worked out from a transcription of Marty Schwartz's lesson:
 //   DOWN - UP DOWN(slap) - - UP UP - UP DOWN UP DOWN UP
-//
-// Fourteen symbols, which is not a bar of anything. The question is not "how do
-// we make this sixteen" — it is "where can these fourteen possibly sit". The arm
-// answers it: it is a pendulum, on its way down through every even slot and up
-// through every odd one, so a stroke can only land on a slot facing the way it
-// is already going. Search every way of inserting rests and see what survives.
+// That is fourteen symbols for a sixteen-slot bar. The arm swings down on even slots and up on odd
+// ones, so a stroke fits only a slot facing its way. This tries every way of adding rests and sees
+// what is left.
 console.log('\nGet Lucky, read off the transcription rather than off the comment\n');
 
 const TRANSCRIBED = ['D', '-', 'U', 'X', '-', '-', 'U', 'U', '-', 'U', 'D', 'U', 'D', 'U'];
@@ -109,7 +103,7 @@ check('the slap is a slap and not a down strum', phrase?.slots[4] === 'X', Strin
 check('and it lands on the second beat of the bar', phrase?.slots.indexOf('X') === 4,
   String(phrase?.slots.indexOf('X')));
 
-// The chords and the capo, against the source the owner is playing from.
+// The chords and the capo, against the chord sheet.
 check('it is played Am, C, Em, D', lucky?.chords.join(' ') === 'Am C Em D', lucky?.chords.join(' '));
 check('with a capo on the second fret', lucky?.capo === 2, String(lucky?.capo));
 
@@ -170,7 +164,7 @@ check('a ladder pattern is not claimed by any song',
 //
 // The reading says Get Lucky is one bar of sixteenths. Everything below is about
 // that being carried as data rather than assumed anywhere, because the only real
-// test of the reading is the owner playing it against the record, and being
+// test of the reading is playing it against the record, and being
 // wrong has to cost one line in src/data/songs.ts.
 console.log('\nThe grid is carried, not assumed\n');
 {
@@ -196,7 +190,7 @@ console.log('\nThe grid is carried, not assumed\n');
   check('so the two readings are genuinely different exercises',
     barsIn(p) !== barsIn(asEighths));
 
-  // The count, which is the thing the owner said he most wants to close.
+  // The count, called out loud.
   const said = describePattern(p);
   check('the slap is called out on beat two', said.includes('slap on 2'), said);
   check('and the offbeats are counted e and a, not all "and"',

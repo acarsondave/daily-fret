@@ -27,7 +27,7 @@ const daysAgo = (n) => { const d = new Date(); d.setDate(d.getDate() - n); retur
 
 // One pair per state the rule can be in, so a single screen carries all of
 // them and they can be compared against each other rather than one at a time.
-// Values are the owner's own order of magnitude; the bar is 30.
+// Values are typical of a real history; the bar is 30.
 const PLAN = [
   // held, and a long enough history for the chart to have a shape
   ['A', 'D', [38, 41, 36, 44, 40, 43, 41, 46]],

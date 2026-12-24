@@ -1,7 +1,7 @@
 // The signal meter must not call a working microphone unreadable.
 //
-// Owner's real session (build 6371381): "one-minute G->C: 17 through a microphone unreadable for 97% of the run, not filed",
-// while the ear engine was accepting and rejecting his strums at confidence ~1 (rms median ~0.05 over a 0.0045 noise floor).
+// One real session was called unreadable for 97% of its run and not filed,
+// while the ear engine judged its strums at confidence ~1 (rms median ~0.05 over a 0.0045 noise floor).
 // The meter judged on the built-in detector's chord label alone (null between strums in engine mode) and on chord salience
 // (median 1.13 < 1.2 => 'weak'). Unreadable has to mean level/silence/dropout trouble, never low chord salience.
 
@@ -28,7 +28,7 @@ check('a strong signal is rms >= max(strum floor, 4x floor)', isStrongSignal(fra
 check('no chroma is silent', classifyLevel(frame({ chroma: null })) === 'silent');
 check('very loud stays loud', classifyLevel(frame({ rms: 0.7 })) === 'loud');
 
-console.log('\nThe owner\'s session: strong strums, engine hearing them, no chord label\n');
+console.log('\nA real session: strong strums, engine hearing them, no chord label\n');
 {
   // Engine verdicts roughly every 1.5 s; label null throughout (nothing held between strums); salience 1.13.
   const q = run(20, (i) => frame({ engineHeard: i % 60 < 40 }));

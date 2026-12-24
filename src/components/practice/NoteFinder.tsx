@@ -1,35 +1,9 @@
-// Finding a named note on the neck, measured by hearing it.
-//
-// THE ARGUMENT. src/data/skills.ts used to file note names as knowledge on the
-// grounds that "a naming quiz would work; listening would not". Reciting the
-// names is not the skill. Putting a finger on a named note quickly is, and from
-// Grade 1 chord roots through barre shapes, CAGED, scales and keys it is the one
-// piece of theory a hand actually has to do at speed. It is a playing action,
-// and a playing action has a pitch on the end of it, so the app can hear it.
-//
-// SHOWN, THEN RECALLED. The first version of this drew a letter, a blank neck
-// and a clock, which is an exam for anyone who has not already learnt where the
-// naturals live, and it was one. So a position the player has never recalled is
-// lit on the board and simply played; only once it has come back from memory is
-// it asked with nothing drawn, and a recall that does not arrive lights it again
-// and waits for the note anyway. Every question ends with the note played, which
-// is the whole difference between a drill and a test. The two kinds of answer
-// are never counted together (src/lib/noteFinder.ts): one is what the player
-// knows and the other is what the app just told them.
-//
-// THE FIGURE. One letter and one neck, and the neck is only as much neck as the
-// rung is asking about, so a fret is the size of a fingertip rather than four
-// millimetres of a propped laptop. Everything the drill has to say happens on
-// it: the answer lights there, a wrong note lands there beside it, and this
-// run's answers stay there as the board fills in.
-//
-// WHAT IS BEING CLAIMED. Exactly this: the prompt named a position, and the
-// pitch that position makes came back. Not "you played it there" — a frequency
-// does not carry the string it came off, and C at the third fret of the A string
-// and C at the eighth fret of the low E are the same 130.81 Hz forever. See
-// src/lib/noteFinder.ts, which holds the whole argument, the octave rule that
-// was considered and rejected on measurement, and the two prompt forms that
-// deliberately record nothing because the app was never told where to look.
+// Find a named note on the neck, checked by hearing it.
+// A position never recalled is lit and simply played. Once it comes back from memory it is asked with
+// nothing drawn, and a missed recall lights it again. Placements and recalls are counted apart.
+// The neck shows only the rung's frets, so each fret stays large enough to read.
+// Only the pitch is claimed, not where it was played: C at A string fret 3 and low E fret 8 are both
+// 130.81 Hz. src/lib/noteFinder.ts has the full rules.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
@@ -91,14 +65,8 @@ const stringLabel = (position: number): string => {
 };
 
 /**
- * What the course calls a lesson.
- *
- * Fetched rather than imported. The curriculum is a quarter of a megabyte of
- * every lesson in the course, and no drill screen was pulling it in until this
- * line of text wanted one title off it; importing it here put that download in
- * front of opening any practice drill at all. It is loaded on the one rung that
- * names a lesson, while the setup screen is already up, and the line appears
- * when it arrives.
+ * The course's lesson title, loaded on demand. A static import would put the whole curriculum (about
+ * a quarter of a megabyte) in front of opening any practice drill.
  */
 async function lessonTitle(code: string): Promise<string | null> {
   const { getLessonByCode } = await import('../../data/curriculum');
@@ -465,17 +433,9 @@ export function NoteFinder({
     }
   }, [view, ask, prompt, show, askNext, rung.budgetMs]);
 
-  // The microphone went away mid-run. The run ends where it stands and is filed
-  // as the seconds actually played, with no number: a count taken through a dead
-  // microphone is not a count.
-  //
-  // The route, not only the status. A track that ends — a permission revoked, an
-  // interface unplugged, another app taking the input — is the one way of losing
-  // a microphone that `status` cannot name: it reads 'idle', which is also what a
-  // detector that has never been started reads, so this could not act on it. That
-  // left the worst of the three unhandled. The screen went back to asking for a
-  // permission the player had already given, the clock ran on behind it, and the
-  // run was filed at the end as a measured one.
+  // Mic lost mid-run: end the run and file only the seconds played, with no count.
+  // The route is checked as well as the status, because an ended track (permission revoked, interface
+  // unplugged) reads as status 'idle', the same as a detector that never started.
   const lost = route === 'closed' ? 'lost' : status === 'muted' || status === 'asleep' ? status : null;
   useEffect(() => {
     if (view !== 'playing' || channel !== 'heard') return;
@@ -880,15 +840,8 @@ function askedInWords(prompt: FinderPrompt, ask: Ask): string {
 }
 
 /**
- * The ladder, drawn as a ladder.
- *
- * Rails and rungs, because eight stacked strokes on their own read as a
- * paragraph of lines and the one thing this has to say at a glance is that it is
- * climbed. Cleared rungs are solid, the one being run is lit and reaches past
- * both rails, the ones above are still dark. Which says three things without a
- * sentence: where the player is, that there is a great deal above them, and that
- * a rung can go dark again — the whole of what makes a standing a standing
- * rather than a score. Three clean runs clear a rung; one poor run takes it back.
+ * The ladder of rungs: cleared are solid, the current one is lit and reaches past both rails, higher
+ * ones are dark. Three clean runs clear a rung and one poor run takes it back.
  */
 const LADDER_W = 74;
 const LADDER_RAIL = 15;

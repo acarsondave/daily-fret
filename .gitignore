@@ -42,15 +42,16 @@ daily-fret-diagnostics-*.json
 *.njsproj
 *.sln
 *.sw?
-curriculum/.browser-profile/
-curriculum/lessons/
-
-# Agent worktrees: whole copies of this repo, never committed from here.
-.claude/
-
-# The owner drops reference sheets here. Not shipped, not imported.
 *.pdf
 .scratch/
 
 # vite-plugin-pwa dev output.
 dev-dist
+
+# local notes and editor or agent settings
+/notes/
+.DS_Store
+.idea/
+.vscode/
+.claude/
+.impeccable/

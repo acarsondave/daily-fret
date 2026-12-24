@@ -27,7 +27,7 @@ export default defineConfig({
       // Registration happens through virtual:pwa-register/react so the waiting
       // build has somewhere to be announced.
       injectRegister: null,
-      includeAssets: ['favicon.svg', 'icons.svg', 'app-icon-192.png', 'app-icon-512.png'],
+      includeAssets: ['favicon.svg', 'app-icon-192.png', 'app-icon-512.png'],
       manifest: {
         name: 'Daily Fret',
         short_name: 'Daily Fret',
@@ -49,7 +49,7 @@ export default defineConfig({
         // Everything the app can show or play, hashed or revisioned by the
         // build, so ONE online visit after a deploy leaves the app complete
         // offline and an update lands atomically. That includes the whole coach
-        // voice pack and its manifest: the owner accepted the data cost (about
+        // voice pack and its manifest, accepting the data cost (about
         // 4 MB) in exchange for "everything works offline". Files whose content
         // did not change keep their revision, so a later deploy only downloads
         // the clips that are new or changed.
