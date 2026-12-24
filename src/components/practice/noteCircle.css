@@ -483,7 +483,7 @@
 
 /* Given the height, the figures stack: the loop above, the same loop laid out
    flat underneath it, read down. Beside each other is what a short laptop
-   window can hold, and 572px of screen is the height the owner actually works
+   window can hold, and 572px of screen is the height the author actually works
    on, so that is the arrangement the breakpoints default to rather than the
    one they fall back to.
 

@@ -628,7 +628,7 @@ function resolveLog(log: DailyLog, aliases: Record<string, string>): DailyLog {
  * The practice logs as today's key vocabulary reads them.
  *
  * Nothing is written. The stored day is byte-identical to the day it was
- * recorded, which is what lets the owner's other device keep opening it on an
+ * recorded, which is what lets the author's other device keep opening it on an
  * older build while this one is rolling out, and what makes the whole migration
  * reversible: if an alias were ever wrong, the numbers it moved are still
  * sitting under the key they were written with.

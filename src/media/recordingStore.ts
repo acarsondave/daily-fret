@@ -9,7 +9,7 @@
 // travelling to another device: on the phone, every entry would name a clip
 // that is not there, offer to play it, and fail. And anything not in that
 // whitelist is dropped on the first sync, so the index would quietly empty
-// itself the first time the owner signed in.
+// itself the first time the author signed in.
 //
 // The recordings are local by decision this pass. Their index is local for the
 // same reason, and the two stay consistent because they are the same fact.

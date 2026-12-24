@@ -136,7 +136,7 @@ console.log('\nA pattern in 6/8\n');
   check('six strokes a bar are expected', summary.expected === 6 * 4, String(summary.expected));
 }
 
-console.log('\nA 6/8 bar strummed on the eighth: the owner\'s Fade Into You sheet\n');
+console.log('\nA 6/8 bar strummed on the eighth: the author\'s Fade Into You sheet\n');
 {
   // His UG sheet counts a 6/8 bar "1 & 2 & 3 &": the arm swings once per two
   // eighths, down on the first and up on the second. Six slots, one per click.

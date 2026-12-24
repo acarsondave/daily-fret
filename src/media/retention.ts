@@ -11,7 +11,7 @@
 // One coached run of a routine is one session however long it runs, so at the
 // standard preset's 11.4 MB a minute a thirty-minute routine is about 340 MB in
 // a single slot, and the default of eight slots was roughly 2.7 GB before the
-// first prune could possibly fire. Measured on the owner's own disk: 1.0 GB of
+// first prune could possibly fire. Measured on the author's own disk: 1.0 GB of
 // footage while the index believed it was holding two sessions.
 //
 // So the budget is bytes, because bytes are what fill a disk. The session count
@@ -49,7 +49,7 @@ export const MIN_KEEP_BYTES = 250 * BYTES_PER_MB;
 export const MAX_KEEP_BYTES = 10 * 1024 * BYTES_PER_MB;
 /**
  * A gigabyte and a half: about two and a quarter hours at the standard preset,
- * which is a fortnight of the owner's actual practice, and small enough that a
+ * which is a fortnight of the author's actual practice, and small enough that a
  * laptop owner would not notice it going missing.
  */
 export const DEFAULT_KEEP_BYTES = 1536 * BYTES_PER_MB;

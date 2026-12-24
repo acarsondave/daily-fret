@@ -14,8 +14,8 @@
 //   ELEVEN_VOICE_ID     (optional) premade/cloned voice id; default below
 //   ELEVEN_MODEL_ID     (optional) default eleven_flash_v2_5 (0.5 credit/char)
 //
-// Spoken drill names: if scripts/drill-names.json exists (run `npm run names`
-// first), one `name-<slug>.mp3` is generated per distinct title. The player
+// Spoken drill names: if scripts/drill-names.json exists,
+// one `name-<slug>.mp3` is generated per distinct title. The player
 // matches a drill to its clip by the same slug; titles without a clip fall back
 // to a generic "up next" line in the same voice.
 

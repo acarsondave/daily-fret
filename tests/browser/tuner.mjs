@@ -498,7 +498,7 @@ const toCents = (shown) => Number(String(shown).replace('\u2212', '-').replace('
 // once is one periodic signal whose period is the low E's. The estimator reports
 // 82.4 Hz at clarity 1.0 and is right about the period; it is the musical
 // question it cannot answer. Attributing that reading to the low E, and then
-// holding it in tolerance long enough to call it done, is what the owner saw.
+// holding it in tolerance long enough to call it done, is what the author saw.
 
 {
   console.log('\nthe high E must never tick the low E\n');
@@ -535,7 +535,7 @@ const toCents = (shown) => Number(String(shown).replace('\u2212', '-').replace('
   await browser.close();
 }
 
-// --- the shape of it, on both screens the owner practises on ---------------
+// --- the shape of it, on both screens the author practises on ---------------
 for (const [label, viewport] of [
   ['390x844', { width: 390, height: 844 }],
   ['430x932', { width: 430, height: 932 }],

@@ -2,7 +2,7 @@
 //
 // Some tasks bundled several different pieces of work: a changes task over
 // three chords is three separate pairs, and a timed task with two strumming
-// blocks is two patterns. The owner wants to practise one set of changes on its
+// blocks is two patterns. The author wants to practise one set of changes on its
 // own, so every such task is split into atomic ones, both for new tasks and for
 // the routines already saved. Nothing recorded against the combined task may be
 // lost: a day that completed it still completed all of its parts.
@@ -23,8 +23,8 @@ import { buildRoutine } from '../src/lib/routineBuilder.ts';
 let failures = 0;
 const check = (l, ok, d) => { if (!ok) failures++; console.log(`  ${ok ? 'ok  ' : 'FAIL'}  ${l}${d ? ' — ' + d : ''}`); };
 
-// The owner's own routine, as it was exported on 13 July.
-const OWNER = {
+// The author's own routine, as it was exported on 13 July.
+const ROUTINE = {
   id: 'r_10min',
   name: '20-Min Muscle Memory',
   description: '',
@@ -46,23 +46,23 @@ const OWNER = {
 
 console.log('\nWhat counts as combined\n');
 {
-  const [spider, perfect, changes, strum, song] = OWNER.tasks;
-  check('a plain timer is one exercise', !isCombined(spider, OWNER));
-  check('Chord Perfect over a pool is one exercise', !isCombined(perfect, OWNER));
-  check('a changes task over three chords is three', isCombined(changes, OWNER));
-  check('a timed task with two blocks is two', isCombined(strum, OWNER));
-  check('a song is one exercise', !isCombined(song, OWNER));
+  const [spider, perfect, changes, strum, song] = ROUTINE.tasks;
+  check('a plain timer is one exercise', !isCombined(spider, ROUTINE));
+  check('Chord Perfect over a pool is one exercise', !isCombined(perfect, ROUTINE));
+  check('a changes task over three chords is three', isCombined(changes, ROUTINE));
+  check('a timed task with two blocks is two', isCombined(strum, ROUTINE));
+  check('a song is one exercise', !isCombined(song, ROUTINE));
   check('a changes task over one pair is one',
-    !isCombined({ id: 'x', title: 'A and D', drill: { kind: 'one-minute-changes', chords: ['A', 'D'] } }, OWNER));
+    !isCombined({ id: 'x', title: 'A and D', drill: { kind: 'one-minute-changes', chords: ['A', 'D'] } }, ROUTINE));
   check('a changes task with one explicit pair is one',
-    !isCombined({ id: 'x', title: 'x', drill: { kind: 'one-minute-changes', pairs: [{ from: 'Am', to: 'E' }] } }, OWNER));
+    !isCombined({ id: 'x', title: 'x', drill: { kind: 'one-minute-changes', pairs: [{ from: 'Am', to: 'E' }] } }, ROUTINE));
   check('a single-block timer is one',
-    !isCombined({ id: 'x', title: 'x', blocks: [{ id: 'b', label: 'Only', durationSec: 60 }] }, OWNER));
+    !isCombined({ id: 'x', title: 'x', blocks: [{ id: 'b', label: 'Only', durationSec: 60 }] }, ROUTINE));
 }
 
 console.log('\nSplitting a changes task\n');
 {
-  const parts = splitTask(OWNER.tasks[2], OWNER);
+  const parts = splitTask(ROUTINE.tasks[2], ROUTINE);
   check('one part per pair', parts.length === 3, parts.map((p) => p.title).join(' | '));
   check('each part is a single change',
     parts.every((p) => p.drill.kind === 'one-minute-changes' && p.drill.pairs.length === 1 && p.drill.chords.length === 2));
@@ -71,57 +71,57 @@ console.log('\nSplitting a changes task\n');
   check('each keeps the drill length', parts.every((p) => p.drill.durationSec === 60));
   check('each part names its pair', parts[0].title === 'Chord Speed Training · A ↔ D', parts[0].title);
   check('ids are stable, so a second run of the migration agrees with the first',
-    JSON.stringify(splitTask(OWNER.tasks[2], OWNER).map((p) => p.id)) === JSON.stringify(parts.map((p) => p.id)));
+    JSON.stringify(splitTask(ROUTINE.tasks[2], ROUTINE).map((p) => p.id)) === JSON.stringify(parts.map((p) => p.id)));
   check('ids are unique', new Set(parts.map((p) => p.id)).size === 3);
   check('each remembers the exercise it came from',
     parts.every((p) => p.group?.id === 't3' && p.group?.title === 'Chord Speed Training'));
-  check('the description survives', parts.every((p) => p.description === OWNER.tasks[2].description));
+  check('the description survives', parts.every((p) => p.description === ROUTINE.tasks[2].description));
   check('the planned minutes are per part now', parts.every((p) => p.duration === '1'), parts.map((p) => p.duration).join(','));
 
   const explicit = splitTask(
     { id: 'm3', title: 'Module 3 Changes', drill: { kind: 'one-minute-changes', durationSec: 60, pairs: [{ from: 'Am', to: 'E' }, { from: 'Em', to: 'D' }, { from: 'Am', to: 'Em' }] } },
-    OWNER,
+    ROUTINE,
   );
   check('explicit pairs split in their written order',
     explicit.map((p) => `${p.drill.pairs[0].from}-${p.drill.pairs[0].to}`).join(' ') === 'Am-E Em-D Am-Em');
 
-  const vocab = splitTask({ id: 'v', title: 'Changes', drill: { kind: 'one-minute-changes', durationSec: 45 } }, OWNER);
+  const vocab = splitTask({ id: 'v', title: 'Changes', drill: { kind: 'one-minute-changes', durationSec: 45 } }, ROUTINE);
   check('a changes task with no chords of its own splits across the routine vocabulary', vocab.length === 10, `${vocab.length}`);
   check('and each part pins its pair, so it no longer depends on the routine', vocab.every((p) => p.drill.chords.length === 2));
 }
 
 console.log('\nSplitting a timed task with blocks\n');
 {
-  const parts = splitTask(OWNER.tasks[3], OWNER);
+  const parts = splitTask(ROUTINE.tasks[3], ROUTINE);
   check('one part per block', parts.length === 2);
   check('named by the block', parts.map((p) => p.title).join(' | ') === 'Strumming Pattern 1 | Strumming Pattern 2');
   // Kept as a one-block timer rather than flattened to a duration, because a
   // block carries its seconds, its pattern, its note and its tempo, and a plain
   // task has room for none of them.
   check('each part is its own block, unchanged',
-    parts.every((p, i) => !p.drill && p.blocks?.length === 1 && p.blocks[0] === OWNER.tasks[3].blocks[i]));
+    parts.every((p, i) => !p.drill && p.blocks?.length === 1 && p.blocks[0] === ROUTINE.tasks[3].blocks[i]));
   check('with no stale duration beside it', parts.every((p) => p.duration === undefined));
   check('both remember the task they came from', parts.every((p) => p.group?.id === 'strum'));
 }
 
 console.log('\nA routine\n');
 {
-  const { routine, splits } = splitRoutine(OWNER);
+  const { routine, splits } = splitRoutine(ROUTINE);
   check('every task is atomic afterwards', routine.tasks.every((t) => !isCombined(t, routine)));
   check('five tasks become eight', routine.tasks.length === 8, `${routine.tasks.length}`);
   check('parts take the place of the task they replace, in order',
     routine.tasks.map((t) => t.id).join(' ') === 't1 cp t3:A>D t3:A>E t3:D>E strum:b1 strum:b2 song',
     routine.tasks.map((t) => t.id).join(' '));
   check('the split is recorded', JSON.stringify(splits.t3) === JSON.stringify(['t3:A>D', 't3:A>E', 't3:D>E']));
-  check('untouched tasks keep their identity', routine.tasks[0] === OWNER.tasks[0]);
+  check('untouched tasks keep their identity', routine.tasks[0] === ROUTINE.tasks[0]);
   check('a routine with nothing to split comes back as the same object',
     splitRoutine(routine).routine === routine);
-  const all = splitRoutines([OWNER, routine], undefined);
+  const all = splitRoutines([ROUTINE, routine], undefined);
   check('a list of routines with nothing to split elsewhere keeps its identity',
     splitRoutines(all.routines, all.splits).routines === all.routines);
   check('and so does the split map', splitRoutines(all.routines, all.splits).splits === all.splits);
   check('the segments a session runs are unchanged by the split',
-    JSON.stringify(buildSegments(OWNER).map((s) => [s.kind, s.from, s.to, s.seconds])) ===
+    JSON.stringify(buildSegments(ROUTINE).map((s) => [s.kind, s.from, s.to, s.seconds])) ===
       JSON.stringify(buildSegments(routine).map((s) => [s.kind, s.from, s.to, s.seconds])));
   check('and no task runs more than one exercise',
     Object.values(Object.groupBy(buildSegments(routine), (s) => s.taskId))
@@ -130,7 +130,7 @@ console.log('\nA routine\n');
 
 console.log('\nThe coached session keeps its pacing\n');
 {
-  const { routine } = splitRoutine(OWNER);
+  const { routine } = splitRoutine(ROUTINE);
   const segs = buildSegments(routine);
   const p1 = segs.findIndex((s) => s.title === 'Strumming Pattern 1');
   check('two parts of one former timed task still run straight on', restSecondsAfter(segs[p1], segs[p1 + 1]) === 0);
@@ -142,7 +142,7 @@ console.log('\nThe coached session keeps its pacing\n');
 
 console.log('\nHistory recorded against the combined task\n');
 {
-  const { routine, splits } = splitRoutine(OWNER);
+  const { routine, splits } = splitRoutine(ROUTINE);
   const log = { date: '2026-07-13', routineId: 'r_10min', completedTaskIds: ['t1', 't3', 'strum'] };
   const done = completedSet(log, splits);
   check('a completed combined task completes every part', ['t3:A>D', 't3:A>E', 't3:D>E', 'strum:b1', 'strum:b2'].every((id) => done.has(id)));

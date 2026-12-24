@@ -1,6 +1,6 @@
 import type { Routine } from '../types';
 
-// The owner's saved Module 6 task list, not their account or practice record.
+// The author's Module 6 task list, without any account or practice record.
 // Each account owns a deep copy and can change or remove any of it.
 const starter: Routine = {
   "description": "G chord work, chord changes, 6/8 strumming, picking and songs.",

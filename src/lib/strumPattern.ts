@@ -116,7 +116,7 @@ export const SIX_EIGHT_BEATS = 6;
  * One is a whole click per slot, and exists only in 6/8, where the click is
  * already the eighth note. It is the bar a sheet counts "1 & 2 & 3 &": the arm
  * swings once for every two eighths, so it is down on clicks 1, 3 and 5 and up
- * on 2, 4 and 6. The owner's Fade Into You sheet is strummed that way, and laid
+ * on 2, 4 and 6. The author's Fade Into You sheet is strummed that way, and laid
  * on the twelve-slot grid its ups would sit on down-going slots and be refused.
  */
 export type SlotResolution = 1 | 2 | 4;

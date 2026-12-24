@@ -5,7 +5,7 @@
 // of eleven changes taken through a failing microphone was written to the
 // history exactly like a run of eleven changes played badly: it reset the
 // three-run readiness streak and pulled the next tempo prescription down with
-// it. The owner's July history holds three of them.
+// it. The author's July history holds three of them.
 //
 // The dangerous half of this fix is the other direction. The whole product rests
 // on not flattering the player, so most of what follows is the cases that must

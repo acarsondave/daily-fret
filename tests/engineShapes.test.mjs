@@ -1,6 +1,6 @@
 // Ear-engine m5 in Daily Fret: displayed shapes reach the verifier (quality drills), the string veto raises a hint, the speed drill
 // stays any-voicing, capo shifts the shapes, the hint copy maps to the right string, and the D<->G lift ring at 0.6 s still counts.
-// Numbers asserted come from the reviewer harness (see HANDOFF-engine-m5.md).
+// Numbers asserted come from a separate check of the engine.
 
 import { EngineChordDetector, STUCK_AFTER_ROTATION } from '../src/audio/engineChords.ts';
 import { FRAME_SIZE } from '../src/audio/detector.ts';

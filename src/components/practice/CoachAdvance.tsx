@@ -6,7 +6,7 @@ import { RetryIcon, SkipIcon } from '../icons';
  * It used to be the countdown alone, and a countdown alone is a session with no
  * steering. A run the microphone ruined could not be retaken and a drill going
  * badly could not be dropped, so the only retry the app offered was quitting the
- * session and resuming it: the owner's diagnostics hold one day with four
+ * session and resuming it: the author's diagnostics hold one day with four
  * separate starts of the same drill inside seven minutes, across four microphone
  * sessions of 257, 21.9, 10.2 and 983 seconds.
  *

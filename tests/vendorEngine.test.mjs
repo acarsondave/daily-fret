@@ -1,6 +1,7 @@
 // The vendored ear-engine copy: licence travels with it, only the browser pieces are in it, --check is by content at the resolved sha.
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 
 let bad = 0;
 const check = (label, ok, detail) => { if (!ok) { bad++; console.log(`  FAIL  ${label}${detail ? ' — ' + detail : ''}`); } else console.log(`  ok    ${label}${detail ? ' — ' + detail : ''}`); };
@@ -14,7 +15,7 @@ check('no transcribe/ directory on disk', !existsSync(new URL('transcribe', V)) 
 const lock = readFileSync(new URL('../src/audio/enginePitch.ts', import.meta.url), 'utf8') + readFileSync(new URL('../src/lib/intervalEar.ts', import.meta.url), 'utf8');
 check('src imports vendor modules directly, never the index (it would drag the whole engine into the eager chunk)', !/vendor\/ear-engine'/.test(lock));
 
-const dir = process.env.EAR_ENGINE_DIR ?? '/root/projects/ear-engine';
+const dir = process.env.EAR_ENGINE_DIR ?? fileURLToPath(new URL('../../ear-engine', import.meta.url));
 if (existsSync(dir + '/.git')) {
   const run = (ref) => spawnSync(process.execPath, ['scripts/sync-ear-engine.mjs', ref, '--check'], { env: { ...process.env, EAR_ENGINE_DIR: dir }, cwd: new URL('..', import.meta.url).pathname, encoding: 'utf8' });
   const byTag = run(vendor.ref);

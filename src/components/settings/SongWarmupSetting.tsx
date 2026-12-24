@@ -4,7 +4,7 @@ import { MusicNoteIcon } from '../icons';
 /**
  * Whether a song in a coached session is preceded by a drill of its own strum.
  *
- * Off unless turned on. The owner asked for it to go or be optional: his
+ * Off unless turned on. The author asked for it to go or be optional: his
  * routine already carries its strumming tasks, and a song task that opens with
  * another strum block keeps him from the song he came to play.
  */

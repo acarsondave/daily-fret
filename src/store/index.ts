@@ -197,7 +197,7 @@ export interface UserData {
   // box has to flip every shape in their head before their hand can use it.
   leftHanded?: boolean;
   // Drill a song's own strum before the song in a coached session. Absent is
-  // off: the owner asked for a song task to go straight to the song.
+  // off: the author asked for a song task to go straight to the song.
   songStrumWarmup?: boolean;
   // Which fret the capo is on, 0 for none. The detector matches pitch-class
   // templates, so a capo transposes everything it hears and every drill would

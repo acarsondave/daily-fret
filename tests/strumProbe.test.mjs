@@ -1,7 +1,7 @@
 // The strum-pattern drill against the metronome, end to end, on synthesised
 // takes whose answers are known.
 //
-// The owner's report: the drill "doesn't match the metronome well and
+// The author's report: the drill "doesn't match the metronome well and
 // mis-detects strums, so correct playing looks wrong". This drives every stage
 // between the speaker and the score with the shipping code (see
 // tests/strumProbe.lib.mjs for what is real and what is modelled) over a matrix

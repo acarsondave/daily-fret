@@ -11,7 +11,7 @@ they hold it against the same angle from months back.
 FIRST VIEWPORT: one plain sentence of accumulated fact at the top left, the
 month rail pinned right, and the newest month already open beneath, its days
 carrying real stills.
-FORM: vertical timeline (journey spine), pinned by the owner over four
+FORM: vertical timeline (journey spine), pinned by the author over four
 structures offered.
 FINISH: unreviewed and undocumented is unfinished; this build ends with the
 finish review, the verdict, and DESIGN.md.

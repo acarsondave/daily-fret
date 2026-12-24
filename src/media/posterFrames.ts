@@ -4,7 +4,7 @@
 // makes a row recognisable at a glance: which angle, which room, whether the
 // guitar is even in shot, all of which a filename cannot say.
 //
-// Three constraints shaped this, and the first two came from the owner, whose
+// Three constraints shaped this, and the first two came from the author, whose
 // stated objection to the previous design was that it must not be slow or heavy:
 //
 //  1. Nothing is decoded until it is about to be looked at. The caller drives

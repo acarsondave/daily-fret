@@ -145,7 +145,7 @@ console.log('\nEvidence goes cold\n');
   check('a day earlier it is still held', find(fresh, 'chord.A').state === 'solid');
 }
 
-console.log('\nThe owner\'s real shape: A/D/E consolidated, minors coming along\n');
+console.log('\nA real history: A/D/E consolidated, minors coming along\n');
 {
   // Nine sessions, the way they actually accumulate: the pairs he has drilled
   // for weeks are repeated, the ones he met last week are not.

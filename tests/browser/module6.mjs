@@ -1,5 +1,5 @@
 // Module 6, in a real browser: the routine update, alternate picking and 6/8
-// strumming, each driven from the Home screen the way the owner will meet them.
+// strumming, each driven from the Home screen the way the author will meet them.
 //
 //   node tests/browser/module6.mjs [shotsDir]      (PREVIEW_URL to point elsewhere)
 //
@@ -61,7 +61,7 @@ const WOBBLE = [-14, 9, -4, 17, -11, 5, 13, -8];
 }
 
 const t = (id, title, extra = {}) => ({ id, title, duration: '2 mins', ...extra });
-// The owner's routine, in shape: the update has to read it right to be any use.
+// The author's routine, in shape: the update has to read it right to be any use.
 const module5 = {
   activeRoutineId: 'r_10min',
   currentLesson: 'b1-504',

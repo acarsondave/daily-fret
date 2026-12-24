@@ -3,7 +3,7 @@
 // The rule used to be "one take per rolling six days", measured from the last
 // clip. It rolled backwards through the week and it stopped after one take, so a
 // day holding two sessions filmed the warm-up rather than the run that went
-// well. The owner asked for both of those to change: name the day, and film
+// well. The author asked for both of those to change: name the day, and film
 // everything on it.
 
 import {

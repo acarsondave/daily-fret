@@ -18,7 +18,7 @@
 //     spread 10-30 ms, up strums quieter and on the top four strings only
 //   - a player on time, leaning, or jittering
 //
-// Levels are set from the owner's own sessions (see LEVELS below), and every
+// Levels are set from the author's own sessions (see LEVELS below), and every
 // random number comes from a seeded generator, so a run is reproducible.
 
 import { parsePattern, matchPattern, summarisePattern } from '../src/lib/strumPattern.ts';
@@ -58,7 +58,7 @@ export const STRUM_FROM_BAR = 1;
 export const BARS = 9;
 
 /**
- * Input levels, from the owner's sessions.
+ * Input levels, from the author's sessions.
  *
  * Nominal is the 6 Dec input (48 kHz device): chord-drill frames ran at an rms
  * median of 0.018-0.025. Hot is the 7 Dec input (44.1 kHz device), about five

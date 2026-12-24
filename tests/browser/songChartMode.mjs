@@ -1,9 +1,9 @@
-// Chart mode, reached the way the owner actually reaches a song.
+// Chart mode, reached the way the author actually reaches a song.
 //
 // The defect this suite exists for is not a broken function. It is that the
 // feature was invisible: the synced chart shipped, every song returned
 // no-anchors so it never once ran, a coached session went straight to the video,
-// and the owner concluded after a fortnight that the song work had never been
+// and the author concluded after a fortnight that the song work had never been
 // built. So the assertions here are about a person finding it and it working,
 // from inside a coached session, which is the only surface he uses.
 //

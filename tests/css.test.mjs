@@ -11,7 +11,7 @@
 // surfaces shipped with no blur on every browser except Safari. The worst of
 // them was .practice-overlay: the full-screen drill and coached-session
 // surface, sitting over the task list at 86% opacity with nothing softening
-// what was behind it. The owner practises on a Mac, so it looked correct.
+// what was behind it. The author practises on a Mac, so it looked correct.
 //
 // Source review could not see it (the source was right). Unit tests could not
 // see it (there is no DOM). Only the built file knows. So this reads the built

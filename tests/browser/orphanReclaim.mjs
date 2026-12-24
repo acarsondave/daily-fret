@@ -1,6 +1,6 @@
 // Closing the page mid-recording must not leak the clip.
 //
-// The bug this pins down was found on the owner's own machine, not by a test:
+// The bug this pins down was found on the author's own machine, not by a test:
 // 29 files in the recordings directory, 15 rows in the index, and 469 MB of
 // video that could not be watched, could not be deleted from the library, and
 // counted against the browser's quota until it would have refused the next
@@ -11,7 +11,7 @@
 // between and React's cleanups never run, so the bytes stay and the row never
 // arrives.
 //
-// What is asserted here is the thing the owner would notice: after a reload
+// What is asserted here is the thing the author would notice: after a reload
 // mid-take, the clip is in the library, it points at a real file, and there is
 // nothing on the disk that the library does not know about.
 //

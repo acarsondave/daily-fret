@@ -533,12 +533,12 @@ const fiveOhFive: Song = {
 //
 // THE KEY, WHICH IS NOT OPTIONAL. The record is in B minor. Am C Em D is the
 // beginner transposition a whole tone down, so played against the original it
-// clashes on every chord. The owner's own chord sheet states it plainly at the
+// clashes on every chord. The author's own chord sheet states it plainly at the
 // top: "Capo: 2nd fret. Key: Bm. The chords without the capo are Bm7, D, F#m7, E."
 // On the second fret these shapes sound the record's own chords.
 //
 // ONE CHORD PER BAR, NOT HALF. Justin's lesson text says half a bar; the sheet
-// the owner actually reads notates "| Am | C | Em | D |", one chord to a bar, and
+// the author actually reads notates "| Am | C | Em | D |", one chord to a bar, and
 // puts one sung line under each. Where the two disagree, the chart follows the
 // page in his hands, because a chart that does not match the sheet beside it is
 // a second thing to reconcile rather than a help. Nothing rests on it either
@@ -563,7 +563,7 @@ const getLucky: Song = {
   // THE STRUM, AND WHY FOURTEEN SYMBOLS ARE SIXTEEN SLOTS.
   //
   // THE SOURCE. Marty Schwartz's lesson (youtube.com/watch?v=eAIrWJZY9Ck), as
-  // the owner wrote it down from the video:
+  // the author wrote it down from the video:
   //
   //   DOWN - UP DOWN(slap) - - UP UP - UP DOWN UP DOWN UP
   //
@@ -618,7 +618,7 @@ const getLucky: Song = {
   //
   // THE SLAP. `X` is the percussive slap Marty mentions, and it is its own
   // symbol rather than a `D`, because muting the strings and strumming them are
-  // different jobs for the fretting hand and the owner picked this version for
+  // different jobs for the fretting hand and the author picked this version for
   // exactly that sound. The drill scores it as a stroke that has to arrive in
   // the right slot and claims nothing about whether it was actually muted.
   //
@@ -704,7 +704,7 @@ const getLucky: Song = {
 
 // --- Module 6 songs: Fade Into You and Stand By Me ---------------------------
 //
-// The owner's two Module 6 songs, both from his own Ultimate Guitar sheets.
+// The author's two Module 6 songs, both from his own Ultimate Guitar sheets.
 // Chords only: no lyric is charted for either, by rule.
 //
 // Fade Into You is counted on the eighth-note click, six to a bar, the weight on
@@ -712,7 +712,7 @@ const getLucky: Song = {
 // is therefore the eighth-note pulse, three times the dotted-quarter figure most
 // sites quote.
 //
-//   Fade Into You, checked 2026-10-15 against the owner's own sheet, UG chords
+//   Fade Into You, checked 2026-10-15 against the author's own sheet, UG chords
 //   910099 (ver 2, "absolute beginner", torilynn): capo 2, G D Am with C on the
 //   chorus turn, 157 BPM. Same form line for line as this chart; also UG 945178
 //   (ver 3, the top-rated, in A without a capo: A E Bm D, the same harmony),
@@ -728,7 +728,7 @@ const getLucky: Song = {
 //   click. It used to carry Justin's B1-604 `D--UD-D--UD-`, which stays the
 //   Module 6 "6/8 Strumming" task; the song now follows the sheet he learns from.
 //
-// This Year's Love (David Gray) left Module 6 on 2026-10-15 at the owner's
+// This Year's Love (David Gray) left Module 6 on 2026-10-15 at the author's
 // request, replaced by Stand By Me. It stays defined below as a retired chart so
 // a routine or a day that still names it keeps resolving; it is no longer offered.
 //   Sources, checked 2026-10-11: JustinGuitar BS-309 (6/8, C D G Em A; capo 1),
@@ -803,7 +803,7 @@ const thisYearsLove: Song = {
 
 // --- Stand By Me (Ben E. King) ------------------------------------------------
 //
-// From the owner's sheet, UG chords 1724608 (ver 7, "absolute beginner", the
+// From the author's sheet, UG chords 1724608 (ver 7, "absolute beginner", the
 // most-voted version): 4/4, capo 2, so the shapes G Em C D are the record's
 // A F#m D E. One chord a bar round one eight-bar cycle, `G G Em Em C D G G`.
 // STRUM_SBM is the sheet's "whole song" pattern, on eighths: down on 1, a muted

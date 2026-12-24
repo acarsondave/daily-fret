@@ -1,6 +1,6 @@
 // Finding footage the library has lost.
 //
-// This exists because of a real leak found on the owner's own machine: 29 files
+// This exists because of a real leak found on the author's own machine: 29 files
 // on disk, 15 rows in the index, 469 MB of video that could not be watched,
 // could not be deleted, and counted against the quota until the browser would
 // have refused the next recording. Nothing in the app could see those files,

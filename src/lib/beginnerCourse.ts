@@ -9,7 +9,7 @@
 // it.
 //
 // Structure only. Titles, numbers, ordering and lesson codes are what this file
-// touches; lesson prose lives outside src/ and stays there. See docs/CURRICULUM.md.
+// touches. The app holds no lesson text; it links to the lesson instead.
 
 import { CURRICULUM, trackModules } from '../data/curriculum';
 

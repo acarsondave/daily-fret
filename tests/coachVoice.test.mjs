@@ -2,9 +2,9 @@
 //
 // The player announces a drill by name only when its slug is in
 // public/coach/manifest.json, and otherwise says a generic "Up next". The
-// manifest is regenerated from scripts/drill-names.json, which is refetched
-// from the account, so a drill that is not in the routine on the day of a
-// refetch drops out of the manifest while its clip stays on disk. That is how
+// manifest is regenerated from scripts/drill-names.json, which was once
+// refetched from an account, so a drill missing from the routine that day
+// drops out of the manifest while its clip stays on disk. That is how
 // "Strumming Pattern 1" and "2" went unnamed: both clips shipped, neither was
 // listed. With every strumming block now its own task, those two are read out
 // on every session.
