@@ -4,7 +4,7 @@
    dialog sit above it without being told to. */
 .arpely {
   position: fixed;
-  z-index: 30;
+  z-index: 31; /* over the rail; opening the rail's menu puts the card away */
   left: var(--space-3);
   right: var(--space-3);
   bottom: calc(var(--space-3) + env(safe-area-inset-bottom));
@@ -172,6 +172,8 @@
 
 /* A phone on its side: low and wide, with the answers beside the words. */
 @media (max-height: 480px) and (min-width: 560px) {
+  /* The wordmark yields here as it already does on an upright phone. */
+  .center-content:has(.arpely) + .app-footer { display: none; }
   .arpely {
     left: calc(var(--space-3) + env(safe-area-inset-left));
     right: calc(var(--space-3) + env(safe-area-inset-right));

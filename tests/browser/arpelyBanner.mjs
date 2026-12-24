@@ -175,7 +175,7 @@ try {
   }
   // A real press at the middle of each button, after bringing it into view the
   // way a player would. Something lying on top fails it.
-  for (const [width, height] of [[320, 568], [375, 667], [393, 659], [390, 844], [844, 390], [820, 1180], [1024, 768], [1280, 720], [1440, 900], [1920, 1080]]) {
+  for (const [width, height] of [[320, 568], [375, 667], [393, 659], [390, 844], [844, 390], [932, 430], [820, 1180], [1024, 768], [1280, 720], [1440, 900], [1920, 1080]]) {
     for (const [who, account] of [['new', null], ['practised', practised]]) {
       const { ctx, page } = await open({ account, viewport: { width, height } });
       const result = await page.evaluate(() => {
@@ -187,6 +187,21 @@ try {
         start?.scrollIntoView({ block: 'nearest' });
         return { rows: buttons.length, blocked, atRest, start: start ? free(start) : null };
       });
+      // Painted over the card, not only pressable over it: the wordmark is both
+      // see-through and out of the way of a press, and still ruins the words.
+      const over = await page.evaluate(() => {
+        const at = document.querySelector('.arpely').getBoundingClientRect();
+        const crosses = (r) => r.width > 0 && r.left < at.right && r.right > at.left && r.top < at.bottom && r.bottom > at.top;
+        const marks = [...document.querySelectorAll('.app-footer .footer-mark, .app-footer .footer-link')].filter((e) => crosses(e.getBoundingClientRect()));
+        const card = document.querySelector('.arpely');
+        const hits = new Set(marks.map((e) => e.className));
+        for (let x = at.left + 14; x < at.right - 14; x += 8) for (let y = at.top + 14; y < at.bottom - 14; y += 8) {
+          const e = document.elementFromPoint(x, y);
+          if (e && !card.contains(e)) hits.add(e.getAttribute('class') ?? e.tagName);
+        }
+        return [...hits];
+      });
+      check(`${width}x${height} ${who}: nothing is drawn over the card`, over.length === 0, over.join(' '));
       check(`${width}x${height} ${who}: Start and every task can be pressed`, result.rows > 0 && result.blocked === 0 && result.start !== false, JSON.stringify(result));
       if (who === 'practised') await shot(page, `room-${width}x${height}`);
       await ctx.close();
