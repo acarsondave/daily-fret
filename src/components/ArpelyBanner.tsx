@@ -11,6 +11,8 @@ import './ArpelyBanner.css';
 const SETTLE_MS = 700;
 /** An installed app is resumed far more often than it is loaded. Coming back after this is opening it. */
 const AWAY_MS = 30 * 60 * 1000;
+/** The page keeps the card's room this long after it goes, so the second half of a double press on Stay lands on nothing. */
+const ROOM_MS = 500;
 
 type Phase = 'waiting' | 'open' | 'done';
 
@@ -77,12 +79,21 @@ export function ArpelyBanner({ busy, onOpenAccount, onAsking, onReturnFocus }: P
   const hasFootage = useRecordingStore((s) => s.recordings.length > 0);
   const calm = useReducedMotion();
   const cardRef = useRef<HTMLElement>(null);
+  const roomRef = useRef<ReturnType<typeof setTimeout>>(undefined);
   const [phase, close] = useOncePerOpening(busy || !online);
   const open = phase === 'open';
 
   const asking = phase !== 'done';
 
   useEffect(() => onAsking(asking), [asking, onAsking]);
+
+  // How the page scrolls is settled once for the visit, card or no card. Were it
+  // to go back when the card does, a reader partway down would be sent to the top.
+  useLayoutEffect(() => {
+    const page = document.querySelector('.center-content');
+    page?.classList.add('is-one-page');
+    return () => page?.classList.remove('is-one-page');
+  }, []);
 
   // The page ends above the card rather than under it, at the card's real
   // height, whatever the wording or the text size. It is laid out before it is
@@ -91,13 +102,14 @@ export function ArpelyBanner({ busy, onOpenAccount, onAsking, onReturnFocus }: P
     const el = cardRef.current;
     const page = el?.closest<HTMLElement>('.center-content');
     if (!asking || !el || !page) return;
+    clearTimeout(roomRef.current);
     const measure = () => page.style.setProperty('--arpely-height', `${el.offsetHeight}px`);
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(el);
     return () => {
       observer.disconnect();
-      page.style.removeProperty('--arpely-height');
+      roomRef.current = setTimeout(() => page.style.removeProperty('--arpely-height'), ROOM_MS);
     };
   }, [asking]);
 
