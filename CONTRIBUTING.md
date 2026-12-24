@@ -25,6 +25,8 @@ For anything bigger than a fix, open an issue first so we can agree on it before
 
 There is no CI, so the checks you run are the ones that count.
 
+Contributions are released under the project's Apache-2.0 licence.
+
 ## Tests
 
 `npm test` runs every suite and takes several minutes, because many of them play simulated guitar through the detectors. To run one, give part of its file name: `npm test -- pitch`.

@@ -69,11 +69,14 @@ Built with React, TypeScript and Vite.
 
 Bug reports from real guitars are the most useful thing you can send. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
-## Credits and licence
+## Licence
+
+[Apache-2.0](LICENSE). It covers the code. It does not cover the coach voice clips in `public/coach`, or the third-party material below, which keeps its own terms.
+
+## Credits
 
 - The course outline in `src/data/curriculum.ts` comes from [JustinGuitar](https://www.justinguitar.com): lesson titles, their order, links and video ids. The lessons themselves are not in this repo. Daily Fret is not affiliated with JustinGuitar.
+- The songs in `src/data/songs.ts` belong to their writers and publishers.
 - The fonts are Outfit and Plus Jakarta Sans, under the SIL Open Font License. Their licences are beside them in `public/fonts`.
-- The coach's voice was made with [ElevenLabs](https://elevenlabs.io).
+- The coach's voice was made with [ElevenLabs](https://elevenlabs.io) on its free plan, for non-commercial use. If you reuse the code in something commercial, record your own clips.
 - ear-engine is Apache-2.0. Its licence and notices are in `src/vendor/ear-engine`.
-
-Daily Fret itself has no licence yet. You can read the code and send changes, but please ask before you reuse it elsewhere.
