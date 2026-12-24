@@ -1,7 +1,7 @@
 // Cloudflare Pages turns a root 404.html into real 404s for missing paths; the
 // service worker must not precache it. (vite preview itself always falls back
 // to index.html, so the 404 behaviour is a Pages property, checked after deploy:
-// curl -I https://routines.minirecc.com/assets/missing.js -> 404.)
+// curl -I <site>/assets/missing.js gives 404.)
 import { existsSync, readFileSync } from 'node:fs';
 
 let failures = 0;

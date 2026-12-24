@@ -1,15 +1,10 @@
-// Getting a clip out, in Chromium and WebKit.
-//
-// A download that starts is not a copy that plays, so every saved file here is
-// opened again with ffprobe and compared byte for byte with what was stored.
-//
+// Getting a clip out, in Chromium and WebKit. Every saved file is opened again with ffprobe and
+// compared byte for byte with what was stored.
 //   npx vite preview --port 4173 --strictPort   (a build, for the offline part)
 //   node tests/browser/saveCopy.mjs [outputDir]
-//
-// Needs ffmpeg and ffprobe. LONG_SECONDS sets the long clip, 1500 by default.
-// What it cannot reach: the real iOS share sheet. The iPhone half replaces
-// navigator.share and checks what the app hands it, and that it is still inside
-// the tap.
+// Needs ffmpeg and ffprobe. LONG_SECONDS sets the long clip, 1500 by default. It can't reach the
+// real iOS share sheet: the iPhone half replaces navigator.share and checks what it is given, and
+// that it is still inside the tap.
 
 import { chromium, webkit, devices } from 'playwright';
 import { execFileSync } from 'node:child_process';

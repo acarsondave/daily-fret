@@ -11,17 +11,9 @@ interface Props {
 }
 
 /**
- * The reminder that actually reaches a phone.
- *
- * A web page cannot wake a sleeping device, so the notification is only ever a
- * bonus. This is not a notification: it is what the app says when you open it
- * and the day has already slipped, which is the moment a reminder can still do
- * something useful.
- *
- * The tone matters more than the mechanism. A missed day is the point at which
- * people quit, and a counter shouting about a broken streak is what pushes them
- * over. So it names the gap plainly, offers the smallest possible way back in,
- * and can be dismissed for the day in one tap.
+ * What the app says when it is opened after the day has slipped. A web page can't wake a sleeping
+ * phone, so this is the reminder that always works. It names the gap plainly, offers the smallest
+ * way back in, and can be dismissed for the day.
  */
 export function PracticeNudge({ onStart, held = false }: Props) {
   const { show, missed, dismiss } = usePracticeReminder();

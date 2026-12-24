@@ -17,18 +17,9 @@ import './settings.css';
 import './SettingsModal.css';
 
 /**
- * Settings as a place rather than a drawer.
- *
- * It used to be one scroll inside a 320px panel hanging off the account button:
- * a microphone, a capo, two guitars, seven day toggles, a strum pattern editor
- * and a sign-out, in that order, with nothing telling you which of those you
- * were about to reach. It is now a full-height surface with three named groups
- * and one group on screen at a time.
- *
- * Deliberately still an overlay and not a route. This app has no page
- * navigation on purpose: a coached session, a half-typed task and a running
- * drill all live in component state, and sending settings through a router would
- * throw that away to answer a question about the microphone.
+ * Settings: a full-height surface with three named groups, one on screen at a time. It is an
+ * overlay and not a route, because a coached session, a half-typed task or a running drill lives
+ * in component state and would be lost.
  */
 
 interface SettingsModalProps {
@@ -75,16 +66,9 @@ export function SettingsModal({ openOn = 'setup', isOpen, onClose }: SettingsMod
   const railRef = useRef<HTMLDivElement>(null);
   const baseId = useId();
 
-  // Calibration is owned here rather than by the row that offers it.
-  //
-  // It is a full-attention task: the microphone is live and the player is asked
-  // to hold eight chords in turn with both hands on the guitar. Rendered from
-  // inside the setup pane it was at the mercy of this surface — switching group
-  // unmounted it mid-capture, and the settings close button tore it down along
-  // with the dialog, which is what the close button was for. So settings steps
-  // aside for it instead of stacking underneath it: one screen, one close
-  // button, one Escape. Two full-height surfaces with two close buttons a few
-  // pixels apart is the confusion, not the fix.
+  // Calibration is owned here rather than by the row that offers it, so changing group or closing
+  // settings can't end it mid-capture. Settings steps aside while it runs, which leaves one
+  // screen, one close button and one Escape.
   const [calibrating, setCalibrating] = useState(false);
   const returnFocusRef = useRef<HTMLElement | null>(null);
 
