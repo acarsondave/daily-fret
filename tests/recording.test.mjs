@@ -396,6 +396,21 @@ console.log('\nContainers\n');
 {
   // Node has no MediaRecorder, which is exactly the "this browser cannot" case.
   check('a runtime with no MediaRecorder gets null, not a guess', chooseMimeType() === null);
+  {
+    // Safari 18.4 and later say yes to both. Photos is only sure to take one.
+    const real = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+    const as = (vendor, writes) => {
+      Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { vendor } });
+      globalThis.MediaRecorder = { isTypeSupported: (type) => writes.some((w) => type.startsWith(w)) };
+      return chooseMimeType();
+    };
+    const both = ['video/webm', 'video/mp4'];
+    check('Safari films in mp4 even when it could write webm', as('Apple Computer, Inc.', both)?.startsWith('video/mp4'));
+    check('Chrome still films in webm', as('Google Inc.', both) === 'video/webm;codecs=vp9,opus');
+    check('Safari with only webm still films', as('Apple Computer, Inc.', ['video/webm'])?.startsWith('video/webm'));
+    delete globalThis.MediaRecorder;
+    if (real) Object.defineProperty(globalThis, 'navigator', real); else delete globalThis.navigator;
+  }
   check('webm is named webm', extensionFor('video/webm;codecs=vp9,opus') === 'webm');
   check('mp4 is named mp4', extensionFor('video/mp4') === 'mp4');
   check('anything else is not given a lying extension', extensionFor('video/quicktime') === 'bin');

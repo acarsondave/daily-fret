@@ -104,6 +104,9 @@ export function formatMegabytes(bytes: number): string {
  * builds. Then bare WebM and bare MP4, which let the browser pick its own
  * codecs, which is what Safari needs: it answers every `codecs=` probe about
  * H.264 with a different string than you expect and accepts the plain one.
+ *
+ * On Apple's engine MP4 goes first. Safari can write WebM since 18.4, but Photos
+ * is reported to refuse it, and a saved clip has to be of use outside the app.
  */
 const CONTAINER_CANDIDATES: readonly string[] = [
   'video/webm;codecs=vp9,opus',
@@ -128,7 +131,11 @@ export function chooseMimeType(): string | null {
   // Older Safari shipped MediaRecorder before isTypeSupported. Everything it
   // writes is MP4, so name that rather than refusing to record at all.
   if (typeof MediaRecorder.isTypeSupported !== 'function') return 'video/mp4';
-  return CONTAINER_CANDIDATES.find((type) => MediaRecorder.isTypeSupported(type)) ?? null;
+  const apple = typeof navigator !== 'undefined' && /^Apple/.test(navigator.vendor ?? '');
+  const order = apple
+    ? [...CONTAINER_CANDIDATES].sort((a, b) => Number(b.startsWith('video/mp4')) - Number(a.startsWith('video/mp4')))
+    : CONTAINER_CANDIDATES;
+  return order.find((type) => MediaRecorder.isTypeSupported(type)) ?? null;
 }
 
 /** The file extension a clip of this type should be saved under. */
