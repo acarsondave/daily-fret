@@ -208,6 +208,73 @@ try {
     }
   }
 
+  // Answering the card partway down the list leaves the reader where they were.
+  for (const [width, height] of [[320, 568], [390, 844], [844, 390], [820, 1180], [1280, 720]]) {
+    const { ctx, page } = await open({ account: null, viewport: { width, height } });
+    const place = () => page.evaluate(() => Math.round(document.querySelectorAll('.task-row')[5].getBoundingClientRect().top));
+    await page.evaluate(() => document.querySelectorAll('.task-row')[5].scrollIntoView({ block: 'start' }));
+    await page.waitForTimeout(200);
+    const before = await place();
+    await card(page).getByRole('button', { name: 'Stay on Daily Fret' }).click();
+    await page.waitForTimeout(1000);
+    const after = await place();
+    check(`${width}x${height}: Stay keeps the reader's place`, Math.abs(after - before) <= 2 && !(await shown(page)), `${before} -> ${after}`);
+    await ctx.close();
+  }
+
+  // And so does starting a task from down there and closing it again.
+  {
+    const { ctx, page } = await open({ account: null });
+    const place = () => page.evaluate(() => Math.round(document.querySelectorAll('.task-row')[5].getBoundingClientRect().top));
+    await page.evaluate(() => document.querySelectorAll('.task-row')[5].scrollIntoView({ block: 'start' }));
+    await page.waitForTimeout(200);
+    const before = await place();
+    await page.locator('.task-row').nth(5).locator('.task-go').click();
+    const overlay = page.locator('.practice-overlay').first();
+    await overlay.waitFor({ timeout: 10000 });
+    await page.waitForTimeout(800);
+    await page.keyboard.press('Escape');
+    const closed = await overlay.waitFor({ state: 'detached', timeout: 5000 }).then(() => true, () => false);
+    await page.waitForTimeout(600);
+    const after = await place();
+    check('a task started and closed keeps the place too', closed && Math.abs(after - before) <= 2, `closed ${closed}, ${before} -> ${after}`);
+    await ctx.close();
+  }
+
+  // The second half of a double press lands on nothing, not on Start.
+  for (const [width, height] of [[1440, 900], [1366, 768]]) for (const gap of [120, 250, 350]) {
+    const { ctx, page } = await open({ viewport: { width, height } });
+    const at = await card(page).getByRole('button', { name: 'Stay on Daily Fret' }).boundingBox();
+    const [x, y] = [at.x + at.width * 0.75, at.y + at.height / 2];
+    await page.mouse.click(x, y);
+    await page.waitForTimeout(gap);
+    const under = await page.evaluate(([px, py]) => !!document.elementFromPoint(px, py)?.closest('.ledger-start'), [x, y]);
+    await page.mouse.click(x, y);
+    await page.waitForTimeout(700);
+    const listed = await page.locator('.task-row').first().evaluate((e) => { const r = e.getBoundingClientRect(); return e.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)); });
+    check(`${width}x${height}: a double press on Stay ${gap}ms apart starts nothing`, !under && listed);
+    await ctx.close();
+  }
+
+  // Twice the text: the card stops short of the header, and the answers show.
+  for (const [width, height] of [[320, 568], [390, 844], [844, 390], [1280, 720]]) {
+    const { ctx, page } = await open({ viewport: { width, height } });
+    await page.addStyleTag({ content: 'html { font-size: 200% !important; }' });
+    await page.waitForTimeout(600);
+    const big = await page.evaluate(() => {
+      const free = (e) => { const r = e.getBoundingClientRect(); return e.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)); };
+      const reach = (e) => { e.scrollIntoView({ block: 'nearest' }); if (free(e)) return true; e.scrollIntoView({ block: 'start' }); return free(e); };
+      const top = document.querySelector('.arpely').getBoundingClientRect().top;
+      const header = Math.max(...[...document.querySelectorAll('.header-date, .header-actions button')].map((e) => e.getBoundingClientRect().bottom));
+      const answers = [...document.querySelectorAll('.arpely-acts > *')].every(free);
+      const blocked = [...document.querySelectorAll('.task-go')].filter((e) => !reach(e)).length;
+      return { gap: Math.round(top - header), answers, blocked, start: reach(document.querySelector('.ledger-start')) };
+    });
+    check(`${width}x${height}: at twice the text the header, answers, tasks and Start are all clear`, big.gap >= 0 && big.answers && big.blocked === 0 && big.start, JSON.stringify(big));
+    await shot(page, `text200-${width}x${height}`);
+    await ctx.close();
+  }
+
   // The starter list: twelve tasks, long enough to run under the card.
   for (const [name, viewport] of [['phone', { width: 390, height: 844 }], ['tablet', { width: 820, height: 1180 }], ['desktop', { width: 1440, height: 900 }]]) {
     const { ctx, page } = await open({ account: null, viewport });

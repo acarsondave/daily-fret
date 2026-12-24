@@ -11,7 +11,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  max-height: calc(100dvh - 2 * var(--space-3) - env(safe-area-inset-bottom));
+  max-height: 60dvh; /* with very large text the words scroll and the page keeps the rest */
   overflow-y: auto;
   padding: var(--space-4);
   border: 1px solid var(--border-default);
@@ -68,6 +68,12 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
+  /* The answers stay in view when the words have to scroll. */
+  position: sticky;
+  bottom: calc(-1 * var(--space-4));
+  margin-bottom: calc(-1 * var(--space-4));
+  padding-bottom: var(--space-4);
+  background: var(--surface-color);
 }
 
 .arpely-stay,
@@ -114,9 +120,10 @@
    Without a right-hand column the header, the numbers and Start already fill a
    phone, so there is no room to give the list: the page scrolls as one instead,
    and ends clear of the card. With the column, both sides scroll clear on their
-   own, and Start is the last thing in it. */
+   own, and Start is the last thing in it. The class outlives the card, so that
+   putting it away does not move the page under the reader. */
 @media (max-width: 1199px) {
-  .center-content:has(.arpely) {
+  .center-content.is-one-page {
     /* The header is see-through and stays put, so the scroller starts under it
        rather than behind it. The two add up to the usual padding: nothing moves. */
     --header: 72px;
@@ -125,17 +132,17 @@
     scroll-padding-top: var(--space-2);
     scroll-padding-bottom: calc(var(--arpely-height, 0px) + var(--space-8));
   }
-  .daily-path:has(.arpely) {
+  .is-one-page .daily-path {
     flex: none;
     grid-template-rows: none;
     grid-auto-rows: auto;
     padding-bottom: var(--arpely-height, 0px);
   }
-  .daily-path:has(.arpely) .task-container {
+  .is-one-page .daily-path .task-container {
     height: auto;
     max-height: none;
   }
-  .daily-path:has(.arpely) .task-list-scrollable {
+  .is-one-page .daily-path .task-list-scrollable {
     flex: none;
     overflow: visible;
     -webkit-mask-image: none;
@@ -144,18 +151,18 @@
 }
 
 @media (max-width: 600px) {
-  .center-content:has(.arpely) { padding-top: 20px; }
+  .center-content.is-one-page { padding-top: 20px; }
 }
 @media (min-width: 701px) and (max-width: 1199px) {
-  .center-content:has(.arpely) { --header: 84px; }
+  .center-content.is-one-page { --header: 84px; }
 }
 
 @media (min-width: 1200px) {
-  .daily-path:has(.arpely) .path-rail-record {
+  .is-one-page .daily-path .path-rail-record {
     padding-bottom: calc(var(--arpely-height, 0px) + var(--space-4));
     scroll-padding-bottom: calc(var(--arpely-height, 0px) + var(--space-4));
   }
-  .daily-path:has(.arpely) .task-list-scrollable {
+  .is-one-page .daily-path .task-list-scrollable {
     padding-bottom: var(--arpely-height, 0px);
     scroll-padding-bottom: var(--arpely-height, 0px);
   }
@@ -190,6 +197,11 @@
     grid-row: 1 / span 2;
     flex-direction: column;
     justify-content: center;
+    align-self: center;
+    top: 0;
+    bottom: 0;
+    margin-bottom: 0;
+    padding-bottom: 0;
   }
   .arpely-stay,
   .arpely-go { flex: 0 0 auto; }
