@@ -89,7 +89,7 @@ export function ArpelyBanner({ busy, onOpenAccount, onAsking, onReturnFocus }: P
   // seen so that the room is there from the start and nothing moves when it shows.
   useLayoutEffect(() => {
     const el = cardRef.current;
-    const page = el?.closest<HTMLElement>('.daily-path');
+    const page = el?.closest<HTMLElement>('.center-content');
     if (!asking || !el || !page) return;
     const measure = () => page.style.setProperty('--arpely-height', `${el.offsetHeight}px`);
     measure();
@@ -146,16 +146,15 @@ export function ArpelyBanner({ busy, onOpenAccount, onAsking, onReturnFocus }: P
               {hasAccount ? (
                 'Sign in with the same email and your routines, practice days, scores and notes come with you.'
               ) : knownHere ? (
-                'Sign in with your Daily Fret email and the routines, practice days, scores and notes in your account come with you.'
+                'Sign in with your Daily Fret email and your account’s routines, practice days, scores and notes come too.'
               ) : !hasPractised ? (
                 'New here? You can start with either. Practise here with an account, and you can move it to Arpely later.'
               ) : (
                 <>
-                  Your practice is only on this device.{' '}
                   <button type="button" className="arpely-link" onClick={onOpenAccount}>
                     Create an account
                   </button>{' '}
-                  here first to bring your routines, practice days, scores and notes.
+                  here first, and your routines, practice days, scores and notes come with you.
                 </>
               )}
               {hasFootage && ' Recordings stay here.'}

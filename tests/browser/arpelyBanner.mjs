@@ -91,10 +91,10 @@ try {
   for (const [name, options, want, not] of [
     ['signed-in', { signedIn: true }, /same email/, /Create an account|Recordings/],
     ['signed-in-with-clips', { signedIn: true, clips: [clip] }, /same email.*Recordings stay here/s, /Create an account/],
-    ['signed-out', {}, /only on this device.*Create an account.*notes\./s, /same email|Recordings/],
+    ['signed-out', {}, /Create an account here first.*notes come with you/s, /same email|Recordings/],
     ['signed-out-with-clips', { clips: [clip] }, /Create an account.*Recordings stay here/s, /same email/],
-    ['signed-out-known-account', { known: practised }, /Sign in with your Daily Fret email/, /Create an account|only on this device/],
-    ['first-visit', { account: null }, /New here\?/, /only on this device|same email|Recordings/],
+    ['signed-out-known-account', { known: practised }, /Sign in with your Daily Fret email/, /Create an account/],
+    ['first-visit', { account: null }, /New here\?/, /Create an account|same email|Recordings/],
   ]) {
     const { ctx, page } = await open(options);
     const text = await card(page).innerText();
@@ -196,8 +196,17 @@ try {
   // The starter list: twelve tasks, long enough to run under the card.
   for (const [name, viewport] of [['phone', { width: 390, height: 844 }], ['tablet', { width: 820, height: 1180 }], ['desktop', { width: 1440, height: 900 }]]) {
     const { ctx, page } = await open({ account: null, viewport });
-    await page.locator('.task-list-scrollable').evaluate((e) => { e.scrollTop = e.scrollHeight; });
+    // The list scrolls on a desktop, the whole page on anything narrower.
+    await page.evaluate(() => { for (const e of document.querySelectorAll('.task-list-scrollable, .center-content')) e.scrollTop = e.scrollHeight; });
     await page.waitForTimeout(400);
+    // The header is see-through, so whatever scrolls must stop short of it.
+    const behind = await page.evaluate(() => {
+      const scroller = document.querySelector('.center-content');
+      if (scroller.scrollTop === 0) return 0;
+      const controls = [...document.querySelectorAll('.app-header *')].map((e) => e.getBoundingClientRect().bottom);
+      return Math.max(0, Math.round(Math.max(...controls) - scroller.getBoundingClientRect().top));
+    });
+    check(`${name}: nothing scrolls behind the header`, behind === 0, `${behind}px`);
     const last = await page.locator('.task-row').last().boundingBox();
     const at = await card(page).boundingBox();
     check(`${name}: the last task scrolls clear of it`, last.y + last.height <= at.y || last.x + last.width <= at.x, `row ends ${Math.round(last.y + last.height)}, card starts ${Math.round(at.y)}`);
