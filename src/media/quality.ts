@@ -1,14 +1,6 @@
-// What the recorder encodes, and what that costs.
-//
-// Two decisions live here and nowhere else, because both of them are numbers
-// the user is entitled to see before they spend a gigabyte on them.
-//
-// The container and codec are chosen by asking the browser rather than by
-// assuming WebM exists. Safari has no WebM encoder at all and answers every
-// `video/webm` probe with false; it writes MP4 with H.264 and AAC. Chrome and
-// Firefox prefer WebM. A hard-coded string is how a feature like this ships
-// working on the developer's machine and silently recording nothing on the
-// user's phone.
+// What the recorder encodes, and what that costs in space. The container and codec are chosen by
+// asking the browser: Safari may answer false to every `video/webm` probe and write MP4 with H.264
+// and AAC, while Chrome and Firefox prefer WebM.
 
 import type { RecordingQuality } from './types';
 
@@ -96,17 +88,11 @@ export function formatMegabytes(bytes: number): string {
 }
 
 /**
- * Candidates in the order we would rather have them.
- *
- * VP9 first: the best quality per byte of anything a browser will encode, and
- * the whole point of this feature is footage worth keeping on a connection that
- * cannot afford to ship it anywhere. VP8 next, for older Chromium and Firefox
- * builds. Then bare WebM and bare MP4, which let the browser pick its own
- * codecs, which is what Safari needs: it answers every `codecs=` probe about
- * H.264 with a different string than you expect and accepts the plain one.
- *
- * On Apple's engine MP4 goes first. Safari can write WebM since 18.4, but Photos
- * is reported to refuse it, and a saved clip has to be of use outside the app.
+ * Candidates, best first: VP9 for quality per byte, VP8 for older Chromium and Firefox, then bare
+ * WebM and MP4, where the browser picks its own codecs. Safari needs the bare form, because it
+ * rejects the usual H.264 `codecs=` strings.
+ * On Apple's engine MP4 goes first. Safari can write WebM since 18.4, but Photos is reported to
+ * refuse it, and a saved clip has to be of use outside the app.
  */
 const CONTAINER_CANDIDATES: readonly string[] = [
   'video/webm;codecs=vp9,opus',

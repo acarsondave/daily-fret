@@ -616,19 +616,9 @@ export function DailyPath({ onOpenAccount }: { onOpenAccount: () => void }) {
         </div>
       </nav>
 
-      {/* What the practice has produced, beside the practice rather than on top
-          of it. This used to be a band across the top of the list, which meant
-          the one region that carries the day's work paid for it in height on
-          every screen. Read down: the week, then the news, then the record.
-
-          Ahead of the list in the source, though the grid draws it to the right
-          of one on a wide screen. Below 1200 it is drawn above the list, and a
-          block that reads above the list but tabs after all of its rows is two
-          different orders for the same screen: on day zero that puts the one
-          button worth pressing behind everything it is meant to start. Where
-          both orders cannot be had, the narrow layouts win, because they are
-          the ones where this sits in the reading path rather than off to the
-          side of it. */}
+      {/* What the practice has produced: the week, the news, then the record. It comes before the
+          list in the source, because below 1200px it is drawn above the list and the tab order has
+          to match. */}
       <aside className="path-rail path-rail-record" aria-label="What your practice has produced">
         <StreakGraph />
         {!isEmpty && (

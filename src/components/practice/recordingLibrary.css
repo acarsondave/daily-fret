@@ -1,14 +1,6 @@
-/* The spine.
- *
- * A media library sorted by date is a list, and a list of eighty clips tells you
- * nothing about the months it covers. This is the same rows hung off one
- * vertical rule: months in order, days as nodes on the rule, and per month a row
- * of ticks showing how much of it was filmed at all. The shape of the practice
- * is meant to be legible before a single word is read.
- *
- * Nothing here invents a visual world. It is the app's own ground, its own
- * 24-grid marks, and mono kept to numbers that are measurements.
- */
+/* The spine: clips hung off one vertical rule, months in order, days as nodes on the rule. Each
+   month has a row of ticks for how much of it was filmed, so the shape of the practice shows
+   before any text is read. */
 
 .spine {
   display: flex;
