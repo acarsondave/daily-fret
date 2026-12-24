@@ -162,7 +162,7 @@ let updated;
   check('the preview groups changes by where they came from',
     ['MODULE 6', 'FROM YOUR NUMBERS', 'KEPT', 'OUT'].every((g) => groups.map((x) => x.toUpperCase()).includes(g)), groups.join(' | '));
   const preview = await card.textContent();
-  check('the weak D change from the player's own numbers is in it', /D Chord Perfect/.test(preview));
+  check('the weak D change from the player\'s own numbers is in it', /D Chord Perfect/.test(preview));
   await card.screenshot({ path: `${OUT}/m6-update-open.png` });
   await page.screenshot({ path: `${OUT}/m6-update-open-page.png`, fullPage: true });
 
