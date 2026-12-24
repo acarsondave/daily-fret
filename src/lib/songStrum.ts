@@ -1,6 +1,6 @@
 // The strumming a song asks for, as something the pattern drill can deal.
 //
-// WHY THIS EXISTS. The owner learns a song by learning its strum first: drill
+// WHY THIS EXISTS. The author learns a song by learning its strum first: drill
 // the pattern until the hand owns it, and the song plays itself. That is how he
 // got Old Faithful and 505, and it is the route he trusts. Up to now the app
 // could not support it without him copying a pattern string into a task by hand

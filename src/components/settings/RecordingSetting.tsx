@@ -38,7 +38,7 @@ import type { Recording } from '../../media/types';
 /**
  * How often to film, in the order a player should consider them.
  *
- * Weekly leads and is the default because the owner asked for it after living
+ * Weekly leads and is the default because the author asked for it after living
  * with the alternative: filming every coached session is heavy, and twenty
  * takes a week is a landfill nobody opens. The cost line is the honest reason
  * to pick one, so it sits where the quality rows put their megabytes.
@@ -74,7 +74,7 @@ const CADENCE_CHOICES: readonly {
  * then, so consent and the permission prompt are the same moment and nothing
  * can end up "enabled" while the browser is quietly refusing. Then which
  * camera, seen rather than named. Then what it costs, in megabytes a minute,
- * because that is the number the owner is actually spending. Then how much is
+ * because that is the number the author is actually spending. Then how much is
  * on the disk right now, then how to get rid of all of it.
  *
  * Nothing here is reassuring in the abstract. Every claim it makes is a number

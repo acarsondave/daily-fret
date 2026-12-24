@@ -336,7 +336,7 @@ console.log('\nWhen the click stops playing part-way through a run\n');
   await browser.close();
 }
 
-// --- the live rail on the smallest phone the owner practises on -------------
+// --- the live rail on the smallest phone the author practises on -------------
 //
 // The setup screen is checked in both engines below, but the rail only exists
 // while audio is arriving, so the one viewport where it can actually overflow
@@ -384,7 +384,7 @@ for (const [label, viewport] of [
   await browser.close();
 }
 
-// --- the shape of it, on every screen the owner practises on ----------------
+// --- the shape of it, on every screen the author practises on ----------------
 //
 // No audio here, so both engines run it: what is under test is the layout of
 // the rail and the readout, which is engine business.

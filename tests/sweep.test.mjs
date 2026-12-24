@@ -29,7 +29,7 @@ function walk(ring, startAt, steps, startDir = 1) {
   return out;
 }
 
-console.log('\nThe owner\'s own drill\n');
+console.log('\nA real drill\n');
 {
   const ring = ['D', 'A', 'E'];
   const seq = walk(ring, 0, 8).join(' ');

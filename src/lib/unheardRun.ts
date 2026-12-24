@@ -6,7 +6,7 @@
  * eleven changes taken through a failing microphone went into the history
  * exactly like a run of eleven changes played badly: it reset the three-run
  * readiness streak and dragged the next tempo prescription down with it. The
- * owner's July history holds three such runs.
+ * author's July history holds three such runs.
  *
  * The bar for withholding one is deliberately high, and both halves have to be
  * met. The whole product rests on not flattering the player, so a genuinely bad

@@ -79,7 +79,7 @@ console.log('\nD/Dm: per-drill state on a reused detector\n');
   applyDrillOptions(d, { restrictTo: ['D', 'Dm'], target: null, offset: 0, opening: ['D', 'Dm'] }); // next drill on the same detector
   check('the standing reject belongs to the drill that made it (cleared on a reuse start)', before > -Infinity && d.strikeRejectOnset === -Infinity, `before ${before}`);
 }
-// 16 Dec 2026 owner export: D rejected 'wrong-chord' on a laptop mic when the high e (D's only F#) was flat. The vendored third
+// 16 Dec 2026 export: D rejected 'wrong-chord' on a laptop mic when the high e (D's only F#) was flat. The vendored third
 // tie-break (ear-engine chords-5) measures that string: nearer F# than F is D (credited, "tune the high e" hint), nearer F is not.
 console.log('\nD with a flat high e (third tie-break)\n');
 {

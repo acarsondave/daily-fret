@@ -36,7 +36,7 @@ export const WINDOW_SEP = '@';
  *
  * Sixty seconds, because that is what every path that ever wrote one used: the
  * changes drill, the rotation and the strum block are all built at sixty, and
- * the owner's practice history is months of one-minute runs. Reading them any
+ * the author's practice history is months of one-minute runs. Reading them any
  * other way would rewrite results nobody re-played.
  *
  * It is an assumption, and it is stated rather than hidden, because it is wrong

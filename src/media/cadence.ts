@@ -1,6 +1,6 @@
 // How often the camera should bother.
 //
-// Filming every coached session was the wrong default and the owner said so
+// Filming every coached session was the wrong default and the author said so
 // plainly: it is heavy, and the size adds up. It is also the wrong shape for
 // what the footage is for. Twenty takes a week is a landfill nobody opens; one
 // deliberate take a week is a record, and a record is the thing that shows a

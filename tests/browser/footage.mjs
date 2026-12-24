@@ -4,7 +4,7 @@
 // as proving the feature works, and the difference is what this file is for: a
 // recorder that writes a corrupt container passes a byte-count test and fails a
 // human. So the central assertion is that the stored bytes decode into a video
-// the browser will actually play and seek, reached the way the owner reaches it.
+// the browser will actually play and seek, reached the way the author reaches it.
 //
 // The rest is the loop around that: the weekly rule that decides whether a
 // session is filmed at all, a clip he can keep, one he can delete, and the
@@ -198,7 +198,7 @@ const openShelf = async (page) => {
   check('the day it was told to film, it films', (await library(page))?.recordings?.length === 1,
     String((await library(page))?.recordings?.length));
 
-  // The change the owner asked for. A second session on the filming day is a
+  // The change the author asked for. A second session on the filming day is a
   // second take, not a duplicate.
   //
   // Deliberately without a reload between them. The seed is installed by

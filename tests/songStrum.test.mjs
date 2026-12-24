@@ -2,7 +2,7 @@
 //
 // The first half of this file is the interesting half. The pattern in
 // src/data/songs.ts is a claim about a video, and a comment asserting a claim is
-// not evidence for it, so the reading is re-derived here from the owner's raw
+// not evidence for it, so the reading is re-derived here from the author's raw
 // transcription every time the suite runs. If anyone ever edits that pattern to
 // something the transcription does not actually imply, this fails.
 
@@ -25,7 +25,7 @@ const check = (label, ok, detail) => {
 
 // --- re-deriving Get Lucky's strum -----------------------------------------
 //
-// What the owner wrote down from Marty Schwartz's lesson, symbol for symbol:
+// What the author wrote down from Marty Schwartz's lesson, symbol for symbol:
 //
 //   DOWN - UP DOWN(slap) - - UP UP - UP DOWN UP DOWN UP
 //
@@ -109,7 +109,7 @@ check('the slap is a slap and not a down strum', phrase?.slots[4] === 'X', Strin
 check('and it lands on the second beat of the bar', phrase?.slots.indexOf('X') === 4,
   String(phrase?.slots.indexOf('X')));
 
-// The chords and the capo, against the source the owner is playing from.
+// The chords and the capo, against the source the author is playing from.
 check('it is played Am, C, Em, D', lucky?.chords.join(' ') === 'Am C Em D', lucky?.chords.join(' '));
 check('with a capo on the second fret', lucky?.capo === 2, String(lucky?.capo));
 
@@ -170,7 +170,7 @@ check('a ladder pattern is not claimed by any song',
 //
 // The reading says Get Lucky is one bar of sixteenths. Everything below is about
 // that being carried as data rather than assumed anywhere, because the only real
-// test of the reading is the owner playing it against the record, and being
+// test of the reading is the author playing it against the record, and being
 // wrong has to cost one line in src/data/songs.ts.
 console.log('\nThe grid is carried, not assumed\n');
 {
@@ -196,7 +196,7 @@ console.log('\nThe grid is carried, not assumed\n');
   check('so the two readings are genuinely different exercises',
     barsIn(p) !== barsIn(asEighths));
 
-  // The count, which is the thing the owner said he most wants to close.
+  // The count, which is the thing the author said he most wants to close.
   const said = describePattern(p);
   check('the slap is called out on beat two', said.includes('slap on 2'), said);
   check('and the offbeats are counted e and a, not all "and"',

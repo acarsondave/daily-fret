@@ -1,7 +1,7 @@
-// The Module 6 update, applied to a routine shaped like the owner's real one.
+// The Module 6 update, applied to a routine shaped like the author's real one.
 //
 // The update rewrites the one thing the player practises from every day, so
-// every rule the owner gave is pinned here: what goes, what stays, what is
+// every rule the author gave is pinned here: what goes, what stays, what is
 // added and why, and that nothing he earned is lost on the way.
 
 import {

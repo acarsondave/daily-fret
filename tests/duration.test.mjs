@@ -60,7 +60,7 @@ console.log('\nThe bounds\n');
 }
 
 // The minutes a task is planned for, as the Quick path sheet and the calendar
-// reminder print them. `Number("5 mins")` is NaN, and the owner's own routine
+// reminder print them. `Number("5 mins")` is NaN, and the author's own routine
 // still carries labels written that way, so the total read "NaN min".
 console.log('\nMinutes a task is planned for\n');
 {

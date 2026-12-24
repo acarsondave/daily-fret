@@ -1,5 +1,5 @@
 // Stand By Me in place of This Year's Love, and Fade Into You on his own sheet,
-// in a real browser at phone width, the way the owner meets them from Home.
+// in a real browser at phone width, the way the author meets them from Home.
 //
 //   node tests/browser/standByMe.mjs [shotsDir]   (PREVIEW_URL, BROWSER=webkit)
 //

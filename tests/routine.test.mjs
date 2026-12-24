@@ -131,7 +131,7 @@ console.log('\nWhich pairs are worth drilling\n');
     pairsToDrill(['A'], ['A','D']).every(x => x.from !== x.to));
 }
 
-console.log('\nA routine for the module the owner is on\n');
+console.log('\nA routine for the module the author is on\n');
 {
   const r = buildRoutine({ track:'bg1', module:4, knownChords:['A','D','E','Am','Em'] });
   console.log('   ', r.tasks.map(t => t.title).join(' > '));
@@ -512,7 +512,7 @@ console.log('\nEdge cases\n');
 
 // A song brings its own strumming into the session.
 //
-// The owner learns a song by owning its strum first, and the whole point of this
+// The author learns a song by owning its strum first, and the whole point of this
 // block is that he does not have to build it: a song task already names a song
 // and a song already knows its strumming, so the block appears in routines saved
 // long before it existed. These checks are about the wiring rather than the
@@ -521,7 +521,7 @@ console.log('\nThe strum warm-up before a song is the player\'s choice, off unle
 {
   const songTask = (songId) => ({ id: `t-${songId}`, title: 'Closer', drill: { kind: 'song', songId } });
   const routineOf = (task) => ({ id: 'r', name: 'R', description: '', tasks: [task] });
-  // The owner asked for the block to go or be optional (2026-10-15): off, a
+  // The author asked for the block to go or be optional (2026-10-15): off, a
   // song task goes straight to the song.
   const off = buildSegments(routineOf(songTask('get-lucky')));
   check('by default a song task is the song alone', off.length === 1 && off[0].kind === 'song',

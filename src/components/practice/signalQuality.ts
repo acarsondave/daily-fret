@@ -66,7 +66,7 @@ const UNREADABLE_MIN_FRAMES = 60;
  * frames shows no evidence of being read at all. Evidence is a matched chord label OR the ear engine having returned a
  * verdict (`engineHeard`): the engine adapter's frames carry the engine's chord only while a verdict is held, so between
  * strums a perfectly working microphone legitimately shows no label, and judging it on labels alone filed no runs
- * (owner's session, build 6371381: 'unreadable for 97%' with engine verdicts accepted throughout).
+ * (the author's session, build 6371381: 'unreadable for 97%' with engine verdicts accepted throughout).
  */
 export class UnreadableWindow {
   private frames: { at: number; matched: boolean }[] = [];
@@ -165,7 +165,7 @@ function useQualityDwell() {
  * comment claimed that made it agree with the detector's matching floor. It did
  * not. Salience is computed before any template is compared, so a guitar
  * producing a perfectly clean tonal signal that matched no chord at all read
- * "good". The owner's own diagnostic exports show what that cost: two sessions,
+ * "good". The author's own diagnostic exports show what that cost: two sessions,
  * forty-eight minutes of real practice, a quarter of all frames matching nothing
  * and almost nothing counted, behind a green meter the whole way. A meter that
  * is wrong in this direction is worse than no meter, because it sends the player

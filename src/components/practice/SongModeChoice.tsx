@@ -12,7 +12,7 @@ import './songModeChoice.css';
 // use of a stock glyph in this app: it names YouTube, and a redrawn YouTube logo
 // would be a wrong logo.
 //
-// WHY THIS IS ALWAYS SHOWN, INCLUDING INSIDE A COACHED SESSION. The owner had
+// WHY THIS IS ALWAYS SHOWN, INCLUDING INSIDE A COACHED SESSION. The author had
 // been looking straight at the song screen for a fortnight and concluded the
 // chart had never been built, because a coached session went straight to the
 // video and nothing on the way in said there was anything else. A mode that is

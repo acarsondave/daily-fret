@@ -4,8 +4,8 @@
 // WebKit is how Safari is checked on a machine with no Mac or iPhone: the same
 // engine, with an iPhone's touch, scale and user agent when the suite asks for
 // a phone. It is not Safari itself (no iOS audio session, no home-screen
-// install), so anything that truly needs the phone still goes in STATUS under
-// "needs Acarson's phone".
+// install), so anything that truly needs the phone still has
+// to be tried on one.
 //
 // Chromium's fake microphone and autoplay switches have no WebKit equivalent.
 // WebKit is launched without them and given the microphone through

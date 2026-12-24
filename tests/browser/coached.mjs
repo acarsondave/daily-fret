@@ -55,7 +55,7 @@ write(`${DIR}/changes.wav`, [changesTake(['Am', 'Em'], 17, { repSec: 1.0, ringSe
 // detector shares no pitch class worth matching with it, so the level stays
 // strong and nothing is recognised, which is exactly the reading `unreadable`
 // exists to name: plenty of clean signal arriving, none of it matching. It
-// stands in for the microphone the owner's July runs were taken through, and it
+// stands in for the microphone the author's July runs were taken through, and it
 // is the take that has to NOT reach the day's record.
 write(`${DIR}/unreadable.wav`, [
   changesTake(['Am', 'Em'], 4, { repSec: 1.0, ringSec: 0.85, tailSec: 0.2 }),
@@ -246,7 +246,7 @@ console.log('\nChord Perfect asks for a pace the player has actually reached\n')
 // drill, and the classification was thrown away when the run ended. So a run of
 // eleven changes through a failing microphone was written to the history exactly
 // like a run of eleven played badly, and it then reset the readiness streak and
-// pulled the next tempo prescription down. Three such runs are in the owner's
+// pulled the next tempo prescription down. Three such runs are in the author's
 // July history.
 //
 // Asserted here rather than only in tests/unheardRun.test.mjs because the unit
@@ -327,7 +327,7 @@ console.log('\nA run taken through a microphone that could not hear it is not fi
 console.log('\nA working microphone is never unreadable: engine verdicts are evidence the signal is being read\n');
 {
   // The same take with the ear engine on. It rejects the D strums (wrong chord for an Am/Em drill) with confidence: the mic
-  // is working, the player is wrong, so the run is a bad run and is filed (owner's session: 'unreadable for 97%' with engine verdicts throughout).
+  // is working, the player is wrong, so the run is a bad run and is filed (the author's session: 'unreadable for 97%' with engine verdicts throughout).
   const { browser, page, errors } = await launch(unheardAccount(), { audio: 'unreadable.wav', engine: '1' });
   await openCoached(page);
   await page.waitForSelector('.om-ring-live', { timeout: 30000 });

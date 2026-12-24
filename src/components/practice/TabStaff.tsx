@@ -11,7 +11,7 @@
 //
 // STORY. The riff is read, not followed. A note in brackets is drawn as a tie
 // arriving from the note before it, and a repeat is drawn with the return
-// bracket that says where it sends you: the two questions the owner had to ask
+// bracket that says where it sends you: the two questions the author had to ask
 // out loud, answered in the drawing rather than in a caption.
 //
 // WHAT IS NOT HERE. A playhead. This surface carried one for a day: a marker
@@ -460,7 +460,7 @@ function repeatDots(top: number, lines: number, mid: number): [number, number] {
 /**
  * Where the repeat sends the player, drawn as the journey it is.
  *
- * The owner asked out loud how to restart a riff, and the answer was two
+ * The author asked out loud how to restart a riff, and the answer was two
  * characters that looked like every other character on the staff. This is the
  * same answer as a path: up out of the closing rule, back across the music, and
  * down onto the opening one with the arrow on the end. A bracket rather than a

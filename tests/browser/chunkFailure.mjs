@@ -7,7 +7,7 @@
 //
 // This is not a rare failure. Cloudflare Pages gives every build new hashed
 // asset filenames, so the moment a deploy lands, every already-open tab is one
-// tap away from it. The owner practises with the app open while I deploy.
+// tap away from it. The author practises with the app open while I deploy.
 //
 // What is asserted is what he would see: the practice list still on screen, the
 // failure contained to the panel that failed, and a way forward. The negative

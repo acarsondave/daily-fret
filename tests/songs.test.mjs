@@ -221,7 +221,7 @@ console.log('\nScale\n');
   check('and states the capo that makes it match the record', lucky?.capo === 2, String(lucky?.capo));
   check('its chords are all ones a Module 5 player has',
     lucky?.chords.every((c) => ['Am', 'C', 'Em', 'D'].includes(c)), lucky?.chords.join(', '));
-  // One chord per bar, following the sheet the owner reads rather than the
+  // One chord per bar, following the sheet the author reads rather than the
   // lesson's prose, which says half a bar. Asserted so the two cannot drift
   // apart silently later.
   check('it holds one chord per bar', lucky?.beatsPerBar === undefined, String(lucky?.beatsPerBar));

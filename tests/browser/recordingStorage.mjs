@@ -452,7 +452,7 @@ console.log('\na long clip, which is where forcing the duration could hurt\n');
     `${(decoded.indexed.durationMs / 1000).toFixed(2)}s indexed against ${decoded.duration.toFixed(2)}s decoded`);
   check('it can still seek and paint from the middle',
     decoded.painted.distinct > 1, `${decoded.painted.distinct} distinct pixel values`);
-  // The number the owner would feel. Reported rather than merely asserted.
+  // The number the author would feel. Reported rather than merely asserted.
   console.log(`        working the duration out took ${decoded.primeMs.toFixed(0)}ms on a ${(decoded.bytes / 1024 / 1024).toFixed(1)} MB file`);
   check('working out the duration is not something you would sit through',
     decoded.primeMs < 1500, `${decoded.primeMs.toFixed(0)}ms`);
