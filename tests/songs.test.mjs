@@ -305,7 +305,7 @@ console.log('\nThe two Module 6 songs: Fade Into You and Stand By Me\n');
 console.log("\nThis Year's Love is retired, not deleted\n");
 {
   check('it is no longer in the catalogue', !SONGS.some((x) => x.id === 'this-years-love'));
-  check('it is not offered when merging with the player's own songs', !mergeSongs([]).some((x) => x.id === 'this-years-love'));
+  check('it is not offered when merging with the player\'s own songs', !mergeSongs([]).some((x) => x.id === 'this-years-love'));
   check('a task that names it still finds it', findSong(SONGS, 'this-years-love')?.title === "This Year's Love");
   check('and so does getSong', getSong('this-years-love')?.id === 'this-years-love');
   check('it is listed as retired', RETIRED_SONGS.some((x) => x.id === 'this-years-love'));
