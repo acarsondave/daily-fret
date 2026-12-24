@@ -29,7 +29,7 @@ function App() {
   const syncFailed = useAuthStore((s) => s.syncFailed);
   const unresolved = useStore((s) => !!s.unresolvedAccounts[s.currentAccountId]);
   const online = useOnline();
-  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [isSettingsOpen, setIsSettingsOpen] = useState<false | 'setup' | 'account'>(false);
 
   // Derived from the day rather than read once per mount: an installed app
   // left open overnight kept yesterday's date in its header (hooks/useToday).
@@ -144,7 +144,7 @@ function App() {
           </h1>
           <div className="header-actions">
             <BuildUpdate />
-            {!unresolved && <QuickSetup onOpenSettings={() => setIsSettingsOpen(true)} />}
+            {!unresolved && <QuickSetup onOpenSettings={() => setIsSettingsOpen('setup')} />}
             {/* The label is a live claim about where the last result went, so
                 it is announced when it changes rather than left to be noticed:
                 hands are on the guitar and this pill is 60px wide. */}
@@ -152,7 +152,7 @@ function App() {
               className={
                 refused ? 'account-btn is-unsaved' : user ? 'account-btn is-synced' : 'account-btn'
               }
-              onClick={() => setIsSettingsOpen(true)}
+              onClick={() => setIsSettingsOpen('setup')}
               aria-label={accountLabel}
               role="status"
               animate={refused ? { scale: [1, 1.06, 1] } : { scale: 1 }}
@@ -175,7 +175,7 @@ function App() {
         </header>
 
         <div className="center-content">
-          <DailyPath />
+          <DailyPath onOpenAccount={() => setIsSettingsOpen('account')} />
         </div>
 
         <Footer />
@@ -187,7 +187,7 @@ function App() {
         {isSettingsOpen && (
           <SurfaceBoundary name="Settings" overlay onDismiss={() => setIsSettingsOpen(false)}>
             <Suspense fallback={null}>
-              <SettingsModal isOpen onClose={() => setIsSettingsOpen(false)} />
+              <SettingsModal isOpen openOn={isSettingsOpen} onClose={() => setIsSettingsOpen(false)} />
             </Suspense>
           </SurfaceBoundary>
         )}
