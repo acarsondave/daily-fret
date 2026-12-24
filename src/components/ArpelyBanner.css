@@ -110,18 +110,50 @@
   outline-offset: 2px;
 }
 
-/* The page makes room, so everything on it can still be reached and pressed.
-   Stacked, the list ends above the card; with a right-hand column, that column
-   does too, because its last item is the button that starts the session. */
-.daily-path:has(.arpely) .task-container-wrapper {
-  padding-bottom: calc(var(--arpely-height, 0px) + var(--space-3));
+/* Everything on the page can still be reached and pressed while the card is up.
+   Without a right-hand column the header, the numbers and Start already fill a
+   phone, so there is no room to give the list: the page scrolls as one instead,
+   and ends clear of the card. With the column, both sides scroll clear on their
+   own, and Start is the last thing in it. */
+@media (max-width: 1199px) {
+  .center-content:has(.arpely) {
+    /* The header is see-through and stays put, so the scroller starts under it
+       rather than behind it. The two add up to the usual padding: nothing moves. */
+    --header: 72px;
+    margin-top: var(--header);
+    padding-top: calc(clamp(92px, 13vh, 120px) - var(--header));
+    scroll-padding-top: var(--space-2);
+    scroll-padding-bottom: calc(var(--arpely-height, 0px) + var(--space-8));
+  }
+  .daily-path:has(.arpely) {
+    flex: none;
+    grid-template-rows: none;
+    grid-auto-rows: auto;
+    padding-bottom: var(--arpely-height, 0px);
+  }
+  .daily-path:has(.arpely) .task-container {
+    height: auto;
+    max-height: none;
+  }
+  .daily-path:has(.arpely) .task-list-scrollable {
+    flex: none;
+    overflow: visible;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
 }
-.center-content:has(.arpely) { scroll-padding-bottom: 260px; }
+
+@media (max-width: 600px) {
+  .center-content:has(.arpely) { padding-top: 20px; }
+}
+@media (min-width: 701px) and (max-width: 1199px) {
+  .center-content:has(.arpely) { --header: 84px; }
+}
 
 @media (min-width: 1200px) {
-  .daily-path:has(.arpely) .task-container-wrapper { padding-bottom: 0; }
   .daily-path:has(.arpely) .path-rail-record {
     padding-bottom: calc(var(--arpely-height, 0px) + var(--space-4));
+    scroll-padding-bottom: calc(var(--arpely-height, 0px) + var(--space-4));
   }
   .daily-path:has(.arpely) .task-list-scrollable {
     padding-bottom: var(--arpely-height, 0px);
