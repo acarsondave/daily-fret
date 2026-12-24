@@ -91,10 +91,10 @@ try {
   for (const [name, options, want, not] of [
     ['signed-in', { signedIn: true }, /same email/, /Create an account|Recordings/],
     ['signed-in-with-clips', { signedIn: true, clips: [clip] }, /same email.*Recordings stay here/s, /Create an account/],
-    ['signed-out', {}, /only on this device.*Create an account.*notes\./s, /same email|Recordings/],
+    ['signed-out', {}, /Create an account here first.*notes come with you/s, /same email|Recordings/],
     ['signed-out-with-clips', { clips: [clip] }, /Create an account.*Recordings stay here/s, /same email/],
-    ['signed-out-known-account', { known: practised }, /Sign in with your Daily Fret email/, /Create an account|only on this device/],
-    ['first-visit', { account: null }, /New here\?/, /only on this device|same email|Recordings/],
+    ['signed-out-known-account', { known: practised }, /Sign in with your Daily Fret email/, /Create an account/],
+    ['first-visit', { account: null }, /New here\?/, /Create an account|same email|Recordings/],
   ]) {
     const { ctx, page } = await open(options);
     const text = await card(page).innerText();
@@ -175,7 +175,7 @@ try {
   }
   // A real press at the middle of each button, after bringing it into view the
   // way a player would. Something lying on top fails it.
-  for (const [width, height] of [[320, 568], [375, 667], [393, 659], [390, 844], [844, 390], [820, 1180], [1024, 768], [1280, 720], [1440, 900], [1920, 1080]]) {
+  for (const [width, height] of [[320, 568], [375, 667], [393, 659], [390, 844], [844, 390], [932, 430], [820, 1180], [1024, 768], [1280, 720], [1440, 900], [1920, 1080]]) {
     for (const [who, account] of [['new', null], ['practised', practised]]) {
       const { ctx, page } = await open({ account, viewport: { width, height } });
       const result = await page.evaluate(() => {
@@ -187,6 +187,21 @@ try {
         start?.scrollIntoView({ block: 'nearest' });
         return { rows: buttons.length, blocked, atRest, start: start ? free(start) : null };
       });
+      // Painted over the card, not only pressable over it: the wordmark is both
+      // see-through and out of the way of a press, and still ruins the words.
+      const over = await page.evaluate(() => {
+        const at = document.querySelector('.arpely').getBoundingClientRect();
+        const crosses = (r) => r.width > 0 && r.left < at.right && r.right > at.left && r.top < at.bottom && r.bottom > at.top;
+        const marks = [...document.querySelectorAll('.app-footer .footer-mark, .app-footer .footer-link')].filter((e) => crosses(e.getBoundingClientRect()));
+        const card = document.querySelector('.arpely');
+        const hits = new Set(marks.map((e) => e.className));
+        for (let x = at.left + 14; x < at.right - 14; x += 8) for (let y = at.top + 14; y < at.bottom - 14; y += 8) {
+          const e = document.elementFromPoint(x, y);
+          if (e && !card.contains(e)) hits.add(e.getAttribute('class') ?? e.tagName);
+        }
+        return [...hits];
+      });
+      check(`${width}x${height} ${who}: nothing is drawn over the card`, over.length === 0, over.join(' '));
       check(`${width}x${height} ${who}: Start and every task can be pressed`, result.rows > 0 && result.blocked === 0 && result.start !== false, JSON.stringify(result));
       if (who === 'practised') await shot(page, `room-${width}x${height}`);
       await ctx.close();
@@ -196,8 +211,17 @@ try {
   // The starter list: twelve tasks, long enough to run under the card.
   for (const [name, viewport] of [['phone', { width: 390, height: 844 }], ['tablet', { width: 820, height: 1180 }], ['desktop', { width: 1440, height: 900 }]]) {
     const { ctx, page } = await open({ account: null, viewport });
-    await page.locator('.task-list-scrollable').evaluate((e) => { e.scrollTop = e.scrollHeight; });
+    // The list scrolls on a desktop, the whole page on anything narrower.
+    await page.evaluate(() => { for (const e of document.querySelectorAll('.task-list-scrollable, .center-content')) e.scrollTop = e.scrollHeight; });
     await page.waitForTimeout(400);
+    // The header is see-through, so whatever scrolls must stop short of it.
+    const behind = await page.evaluate(() => {
+      const scroller = document.querySelector('.center-content');
+      if (scroller.scrollTop === 0) return 0;
+      const controls = [...document.querySelectorAll('.app-header *')].map((e) => e.getBoundingClientRect().bottom);
+      return Math.max(0, Math.round(Math.max(...controls) - scroller.getBoundingClientRect().top));
+    });
+    check(`${name}: nothing scrolls behind the header`, behind === 0, `${behind}px`);
     const last = await page.locator('.task-row').last().boundingBox();
     const at = await card(page).boundingBox();
     check(`${name}: the last task scrolls clear of it`, last.y + last.height <= at.y || last.x + last.width <= at.x, `row ends ${Math.round(last.y + last.height)}, card starts ${Math.round(at.y)}`);
