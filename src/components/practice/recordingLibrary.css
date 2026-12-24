@@ -542,10 +542,34 @@
 }
 
 .stage-act:hover { color: var(--text-primary); border-color: var(--border-strong); }
+.stage-act:disabled { opacity: 0.5; cursor: default; }
 .stage-act:focus-visible { outline: var(--focus-ring); }
 .stage-act.is-on,
 .stage-act.is-kept { color: var(--capture-color); border-color: var(--capture-edge); }
 .stage-act.is-danger:hover { color: var(--danger-color); border-color: var(--danger-color); }
+
+@media (pointer: coarse) {
+  .stage-act {
+    min-width: 44px;
+    min-height: 44px;
+    justify-content: center;
+  }
+}
+
+/* On a phone the four fill the card edge to edge rather than stopping short. */
+@media (max-width: 560px) {
+  .stage-acts { width: 100%; }
+  .stage-act { flex: 1 1 auto; justify-content: center; }
+}
+
+/* Where the copy went. Always in the page, so a screen reader hears it change. */
+.stage-saved {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+.stage-saved:empty { display: none; }
 
 .stage-picker {
   display: flex;

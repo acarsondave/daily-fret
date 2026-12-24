@@ -32,6 +32,8 @@ import './SettingsModal.css';
  */
 
 interface SettingsModalProps {
+  /** The page it opens on. */
+  openOn?: GroupId;
   isOpen: boolean;
   onClose: () => void;
 }
@@ -64,11 +66,11 @@ const GROUPS: ReadonlyArray<{
   },
 ];
 
-export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
+export function SettingsModal({ openOn = 'setup', isOpen, onClose }: SettingsModalProps) {
   // Opens on the setup group every time. Remembering the last group would mean
   // the panel opens on whatever you were doing a week ago, and the setup group
   // is the one with a reason to be checked before playing.
-  const [group, setGroup] = useState<GroupId>('setup');
+  const [group, setGroup] = useState<GroupId>(openOn);
   const paneRef = useRef<HTMLDivElement>(null);
   const railRef = useRef<HTMLDivElement>(null);
   const baseId = useId();
