@@ -1,5 +1,8 @@
 rules_version = '2';
 
+// One Firebase project serves both apps: Daily Fret keeps its single
+// account document and subcollections exactly as before, and Arpely adds its own records beside them.
+// Arpely only ever reads the old document, to bring a Daily Fret account's practice across.
 service cloud.firestore {
   match /databases/{database}/documents {
     // Users can only read and write their own documents
@@ -15,6 +18,21 @@ service cloud.firestore {
       // edited or deleted, so past routines/tasks are never lost (see auth.ts).
       match /routineArchive/{archiveId} {
         allow read, write: if request.auth != null && request.auth.uid == userId;
+      }
+
+      // Arpely: each signed-in person reads and writes only their own practice records,
+      // one document per record, id `store:key` (src/account/sync.ts).
+      match /records/{record} {
+        allow read, delete: if request.auth != null && request.auth.uid == userId;
+        allow create, update: if request.auth != null && request.auth.uid == userId
+          && request.resource.data.keys().hasOnly(['store', 'key', 'value', 'at'])
+          && request.resource.data.store in ['days', 'routines', 'history', 'timings', 'songs', 'riffs', 'prefs', 'meta']
+          && request.resource.data.key is string
+          && record.matches('^' + request.resource.data.store + ':.+')
+          && request.resource.data.at == request.time
+          && request.resource.data.value is string
+          // Characters, not bytes: kept well under Firestore's 1 MiB document limit for any UTF-8.
+          && request.resource.data.value.size() < 300000;
       }
     }
   }

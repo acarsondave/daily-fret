@@ -31,7 +31,7 @@ const CONFIRM_WINDOW_MS = 600;
 // Am, the one shape with no long open ring.
 const MIN_PLACEMENT_MS = 600;
 // How much of the strum's own attack the chord confirming it has to still carry.
-// Measured on the 2026-08-10 export: mutes confirm at 3-11% of their attack,
+// Measured on a recorded session: mutes confirm at 3-11% of their attack,
 // genuine placements at 41% and up, most of them above 90% or louder than the
 // attack frame itself (a strum spreads across the strings and peaks after the
 // frame that caught its leading edge). 0.3 sits in the empty band between.

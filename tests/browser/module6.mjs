@@ -56,7 +56,7 @@ const WOBBLE = [-14, 9, -4, 17, -11, 5, 13, -8];
 }
 
 const t = (id, title, extra = {}) => ({ id, title, duration: '2 mins', ...extra });
-// The author's routine, in shape: the update has to read it right to be any use.
+// A real routine, in shape: the update has to read it right to be any use.
 const module5 = {
   activeRoutineId: 'r_10min',
   currentLesson: 'b1-504',
@@ -162,7 +162,7 @@ let updated;
   check('the preview groups changes by where they came from',
     ['MODULE 6', 'FROM YOUR NUMBERS', 'KEPT', 'OUT'].every((g) => groups.map((x) => x.toUpperCase()).includes(g)), groups.join(' | '));
   const preview = await card.textContent();
-  check('the weak D change from his own numbers is in it', /D Chord Perfect/.test(preview));
+  check('the weak D change from the player's own numbers is in it', /D Chord Perfect/.test(preview));
   await card.screenshot({ path: `${OUT}/m6-update-open.png` });
   await page.screenshot({ path: `${OUT}/m6-update-open-page.png`, fullPage: true });
 

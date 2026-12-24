@@ -177,7 +177,7 @@ export interface UserData {
   // box has to flip every shape in their head before their hand can use it.
   leftHanded?: boolean;
   // Drill a song's own strum before the song in a coached session. Absent is
-  // off: the author asked for a song task to go straight to the song.
+  // off: a song task goes straight to the song.
   songStrumWarmup?: boolean;
   // Which fret the capo is on, 0 for none. The detector matches pitch-class
   // templates, so a capo transposes everything it hears and every drill would
@@ -904,7 +904,7 @@ export const useStore = create<AppState>()(
             const { routine } = planModuleUpdate(target, plan, a.dailyLogs);
             // Reaching the module's last lesson is what accepting says; never
             // move a player backwards who is already further on. A revision
-            // corrects a routine and says nothing about where he is.
+            // corrects a routine and says nothing about where the player is.
             const lesson =
               plan.revises || lessonOrder(a.currentLesson) >= lessonOrder(plan.lastLesson)
                 ? a.currentLesson

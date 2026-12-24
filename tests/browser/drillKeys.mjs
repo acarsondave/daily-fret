@@ -125,7 +125,7 @@ const OLD_TASKS = [
   { id: 't2', title: 'Anchor changes', duration: '1', drill: { kind: 'chord-rotation', durationSec: 25, chords: RING } },
 ];
 
-// Six days of the shape the author's history is actually in: both drills filed
+// Six days of the shape a real history has: both drills filed
 // under the id of the task they were launched from.
 const legacyLogs = () => Object.fromEntries(
   Array.from({ length: 6 }, (_, i) => {

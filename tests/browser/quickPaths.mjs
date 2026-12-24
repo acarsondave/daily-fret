@@ -21,7 +21,7 @@ const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0
 const daysAgo = (n) => { const d = new Date(); d.setDate(d.getDate() - n); return iso(d); };
 const TODAY = daysAgo(0);
 
-// The author's routine as it was saved, bundled tasks and all. The two short
+// A real routine as it was saved, bundled tasks and all. The two short
 // blocks are what the session actually runs here: four seconds each, so a run
 // completes inside the test rather than after a minute of strumming.
 const routine = {

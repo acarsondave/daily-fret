@@ -524,7 +524,7 @@ const start = async (page) => {
 
 // --- The coached run ------------------------------------------------------
 //
-// The path that matters most, because it is the one the author will actually
+// The path that matters most, because it is the one a player will actually
 // take: the drill has to be announced, counted in, run and recorded without a
 // decision being made about it.
 
@@ -704,7 +704,7 @@ const WORN = {
   await browser.close();
 }
 
-// --- The shape of it, on the screens the author practises on ----------------
+// --- The shape of it, on the usual screens ----------------
 
 for (const [label, viewport] of [
   ['360x780', { width: 360, height: 780 }],

@@ -35,7 +35,7 @@ write(`${DIR}/changes.wav`, [changesTake(['Am', 'Em'], 17, { repSec: 1.0, ringSe
 // detector shares no pitch class worth matching with it, so the level stays
 // strong and nothing is recognised, which is exactly the reading `unreadable`
 // exists to name: plenty of clean signal arriving, none of it matching. It
-// stands in for the microphone the author's July runs were taken through, and it
+// stands in for the microphone some real runs were taken through, and it
 // is the take that has to NOT reach the day's record.
 write(`${DIR}/unreadable.wav`, [
   changesTake(['Am', 'Em'], 4, { repSec: 1.0, ringSec: 0.85, tailSec: 0.2 }),
@@ -296,7 +296,7 @@ console.log('\nA run taken through a microphone that could not hear it is not fi
 console.log('\nA working microphone is never unreadable: engine verdicts are evidence the signal is being read\n');
 {
   // The same take with the ear engine on. It rejects the D strums (wrong chord for an Am/Em drill) with confidence: the mic
-  // is working, the player is wrong, so the run is a bad run and is filed (the author's session: 'unreadable for 97%' with engine verdicts throughout).
+  // is working, the player is wrong, so the run is a bad run and is filed (one real session read as unreadable for 97% of its run while the engine kept accepting chords).
   const { browser, page, errors } = await launch(unheardAccount(), { audio: 'unreadable.wav', engine: '1' });
   await openCoached(page);
   await page.waitForSelector('.om-ring-live', { timeout: 30000 });

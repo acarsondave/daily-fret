@@ -702,7 +702,7 @@ if (run('stage')) for (const [label, viewport] of [
   await browser.close();
 }
 
-// --- the frames the author actually practises on -----------------------------
+// --- the usual screens -----------------------------
 
 if (run('frames')) for (const [label, viewport] of [
   ['1366x572', { width: 1366, height: 572 }],

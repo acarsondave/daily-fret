@@ -156,7 +156,7 @@ export function taskMinutes(task: Task): number {
 export interface SegmentOptions {
   /**
    * Drill a song's own strum before the song. Off unless the player turns it on
-   * in Settings: the author asked on 2026-10-15 for a song task to go straight to
+   * in Settings: a song task goes straight to
    * the song, since the routine already has its strumming tasks.
    */
   songStrumWarmup?: boolean;

@@ -181,7 +181,7 @@ export interface SeparationPair {
 export interface SeparationReport {
   pairs: SeparationPair[];
   // Least-separated pair (highest cosine). Drives the "these two still look alike"
-  // signal on the success screen and the Phase 6 chromagram-extension gate.
+  // signal on the success screen.
   worst: SeparationPair | null;
 }
 

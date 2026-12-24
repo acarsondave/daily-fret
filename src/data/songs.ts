@@ -616,7 +616,7 @@ const fadeIntoYou: Song = {
   strumPatterns: [{ pattern: FADE_STRUM, slotsPerBeat: CLICKS, beatsPerBar: 6, name: 'Fade Into You' }],
   beatsPerBar: 6,
   capo: 2,
-  // 157, not 156: his sheet, Songsterr and the record all say 157. A bar of the
+  // 157, not 156: the chord sheet, Songsterr and the record all say 157. A bar of the
   // record measures 2.288 s; at 156 the chart fell a whole bar behind by the end.
   bpm: 157,
   chords: ['G', 'D', 'Am', 'C'],

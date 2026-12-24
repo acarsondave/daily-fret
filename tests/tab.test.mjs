@@ -34,7 +34,7 @@ const COUNTED = [
   `A|:-${'-'.repeat(FIGURE.length)}-|-${'-'.repeat(FIGURE.length)}-:|`,
 ].join('\n');
 
-// The riff the author actually asked about: two strings, a repeat, no count.
+// A riff that is easy to misread: two strings, a repeat, no count.
 const TWO_STRINGS = ['A|:--0--1--2--2--1--0--:|', `E|:${'-'.repeat(20)}:|`].join('\n');
 
 // A note left ringing, written the way it was written in the note that produced

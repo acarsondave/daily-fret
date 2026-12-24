@@ -71,7 +71,8 @@ Bug reports from real guitars are the most useful thing you can send. See [CONTR
 
 ## Credits and licence
 
-- Lesson names and links point to [JustinGuitar](https://www.justinguitar.com). Daily Fret is not affiliated with JustinGuitar, and the lessons themselves are not in this repo.
+- The course outline in `src/data/curriculum.ts` comes from [JustinGuitar](https://www.justinguitar.com): lesson titles, their order, links and video ids. The lessons themselves are not in this repo. Daily Fret is not affiliated with JustinGuitar.
+- The fonts are Outfit and Plus Jakarta Sans, under the SIL Open Font License. Their licences are beside them in `public/fonts`.
 - The coach's voice was made with [ElevenLabs](https://elevenlabs.io).
 - ear-engine is Apache-2.0. Its licence and notices are in `src/vendor/ear-engine`.
 
