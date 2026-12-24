@@ -1,25 +1,9 @@
-// Which overlay is on top: the one question behind Escape, Tab, and paint order.
-//
-// Overlays listen for Escape on `window`, so when one opens on top of another
-// both hear the same keypress and both close. That is not cosmetic: the song
-// editor opens from inside the task creator, so one Escape dismissed the
-// editor's "you have unsaved work" question *and* tore down the dialog holding
-// it, taking the half-written chart with it. The guard that was supposed to
-// prevent exactly that loss was itself unmounted by the key that triggered it.
-//
-// Registration order cannot fix this. Listeners on one target fire in the order
-// they were added, and the outer overlay always registers first, so it acts
-// before the inner one has a chance to stop it. A stack is the only thing that
-// answers the actual question: which overlay is on top right now.
-//
-// Paint order is that same question, so it is answered here too rather than in
-// stylesheets. The calibration surface used to set its layer by overriding
-// `.practice-overlay` from a second file at equal specificity. The tuner's built
-// chunk ships its own copy of that shell rule, so whichever stylesheet the
-// browser happened to load last decided the winner: open the tuner, then
-// recalibrate, and the calibration flow painted *behind* the settings dialog
-// that launched it, with the settings close button the only one reachable. A
-// stylesheet cannot know what is already open. This can.
+// Which overlay is on top, for Escape, Tab and paint order.
+// Overlays listen for Escape on `window`, so without this a nested overlay and its parent both close
+// (the song editor inside the task creator would lose its unsaved chart). Listener order cannot fix
+// it, because the outer overlay always registers first.
+// Layers are assigned here, not in stylesheets: chunks ship their own copies of `.practice-overlay`,
+// so with equal specificity the load order decides which overlay paints on top.
 
 /** Above the context menu (1000), below the crash screen (9999). */
 const BASE_LAYER = 1100;

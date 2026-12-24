@@ -1,20 +1,7 @@
-// Whether two chords actually share a finger, read off the shapes.
-//
-// An anchor finger is Justin's term and it is a precise one: a finger that never
-// leaves the string through the change. Same string, same fret, same finger, in
-// both shapes. Nothing looser qualifies. Two shapes that happen to press the
-// same fret with different fingers still require the hand to lift and re-place,
-// which is the whole thing an anchor saves you.
-//
-// This exists because the routine builder asserted the technique instead of
-// checking for it. It emitted a task called "Anchor changes", described as
-// "rotate the ring, keeping the shared finger planted", for any three chords a
-// learner had once the course had shown them the lesson. For the ring the app
-// actually dealt first, A to D to E, there is no shared finger anywhere: A and D
-// both press fret 2 of the G string but with different fingers, and E shares
-// nothing with either. So the app was naming a technique the player could not
-// perform on the shapes it had just handed them, which is the same class of
-// error as reporting a number nobody measured.
+// Whether two chords share an anchor finger, read off the shapes. An anchor (Justin's term) is the
+// same finger on the same string and fret in both; the same fret with another finger does not count.
+// Checked rather than assumed: A, D and E have no shared finger, so naming an anchor for that ring
+// would ask for a technique the shapes do not allow.
 
 import { getChordShape } from '../data/chordShapes';
 
@@ -72,14 +59,8 @@ const FINGER_NAMES = ['', 'first', 'second', 'third', 'little'] as const;
 const STRING_NAMES = ['low E', 'A', 'D', 'G', 'B', 'high E'] as const;
 
 /**
- * What stays put, in the words a player would use.
- *
- * Names the finger and the string rather than a fret number, because that is
- * what you check while your hand is on the neck and your eyes are elsewhere.
- * Returned as a noun phrase with no sentence around it: the anchor belongs to
- * one change, and only the caller knows which change it is talking about. A
- * ring of three has an anchor on one of its legs and not on the other two, and
- * a sentence built here would have claimed it for all of them.
+ * Names the finger and string, which is what a player can check without looking. A noun phrase only:
+ * an anchor belongs to one change (a ring of three may have it on one leg), and the caller names it.
  */
 export function describeAnchors(anchors: readonly Anchor[]): string {
   const named = anchors.map(

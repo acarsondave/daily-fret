@@ -1,14 +1,6 @@
-// Getting the speakers back after something takes them away.
-//
-// One AudioContext carries the metronome, the coach and the cues, so whatever
-// silences it silences all three at once. Opening a microphone does exactly
-// that, and the app now films practice sessions, so this stopped being a rare
-// interruption and became a thing that happens on purpose in the middle of a
-// drill.
-//
-// The bug this pins down was reported from a real session: the click went quiet
-// while filming and never came back. The asking gave up after twenty seconds
-// while the camera held the route for the whole eight-minute drill.
+// The metronome, coach and cues share one AudioContext, and opening a mic or camera can silence it.
+// The app must keep asking for the route back for as long as it takes: giving up after twenty seconds
+// left the click silent for an eight-minute filmed drill.
 
 let failures = 0;
 const check = (l, ok, d) => { if (!ok) failures++; console.log(`  ${ok ? 'ok  ' : 'FAIL'}  ${l}${!ok && d ? ' · ' + d : ''}`); };

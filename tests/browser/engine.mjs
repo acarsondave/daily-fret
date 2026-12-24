@@ -1,16 +1,7 @@
-// Which browser engine a browser suite drives, chosen by BROWSER (chromium,
-// the default, or webkit).
-//
-// WebKit is how Safari is checked on a machine with no Mac or iPhone: the same
-// engine, with an iPhone's touch, scale and user agent when the suite asks for
-// a phone. It is not Safari itself (no iOS audio session, no home-screen
-// install), so anything that truly needs the phone still has
-// to be tried on one.
-//
-// Chromium's fake microphone and autoplay switches have no WebKit equivalent.
-// WebKit is launched without them and given the microphone through
-// permissions where it supports that; a suite that needs a captured signal has
-// to stub getUserMedia itself, the way tests/browser/tuner.mjs does.
+// Browser engine for a suite, chosen by BROWSER (chromium by default, or webkit).
+// WebKit stands in for Safari without a Mac or iPhone, but has no iOS audio session or home-screen
+// install. It lacks Chromium's fake mic and autoplay switches, so a suite needing a captured signal
+// must stub getUserMedia (see tests/browser/tuner.mjs).
 
 import { chromium, webkit, devices } from 'playwright';
 

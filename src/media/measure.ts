@@ -1,23 +1,7 @@
-// What the file actually contains, as opposed to what the camera was asked for.
-//
-// `MediaStreamTrack.getSettings()` is the obvious source for a clip's width and
-// height, and it is wrong often enough to matter. Measured against Chromium's
-// capture device, a portrait request reports 720x1280 at every point in the
-// track's life, from the moment it opens to after the recorder has stopped,
-// while the file the encoder wrote is 1216x2160. Landscape agrees; portrait does
-// not. A phone camera reporting a rotated frame is the same class of
-// disagreement, and a phone stood on its end is the framing this feature is most
-// likely to be used in.
-//
-// It matters because the index is a claim about the file. The library sizes its
-// player from these numbers rather than forcing every clip into one aspect box,
-// so a clip filed as landscape when it is portrait is a player of the wrong
-// shape, and any later analysis pass reading coordinates out of a frame would be
-// reading them against the wrong picture.
-//
-// So the number is measured from the finished file rather than inferred. It
-// costs one metadata decode, which is roughly 100ms on a seven-megabyte clip and
-// happens after the drill has already ended.
+// The video's size read from the finished file, not from `MediaStreamTrack.getSettings()`. On
+// Chromium's capture device a portrait request reports 720x1280 while the file is 1216x2160; phones
+// can do the same. The library sizes its player from these numbers. Costs one metadata decode,
+// about 100ms for a 7 MB clip, after the drill ends.
 
 export interface VideoSize {
   width: number;

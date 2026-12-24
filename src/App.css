@@ -7,46 +7,13 @@
   overflow: hidden; /* Prevent body scroll */
 }
 
-/* --- Ambient: the room the practice happens in ----------------------------
-
-   THESIS. The ground is a lit dark room with the instrument across the lap.
-   It refuses the arrangement it replaces, and that most dark apps ship: two
-   soft coloured radials and a horizon band over near-black. Every light here
-   has its centre outside the frame, so only falloff is ever on screen and
-   there is no disc edge anywhere to read as a shape.
-
-   WORLD. One warm lamp entering past the lower-right corner. One cold breath
-   of room air past the upper-left, an order of magnitude quieter, so the dark
-   has a temperature axis rather than a colour. Six string hairlines raked
-   across the lower half at the real gauge order, wound bronze on top and
-   plain steel below. A fixed grain over all of it that both dithers the
-   falloff and gives the dark a tooth.
-
-   NO ACCENT. The old ground was cyan, which is the app's live-state voice.
-   A screen already tinted with the accent has nothing left to say when
-   something actually goes live, so the ground gives the colour back.
-
-   ANGLE. -10.5deg, rising to the right. A guitar lies across the lap at a
-   rake, not level, and the screen is propped above it looking down.
-
-   MOTION. None. The previous ground ran two infinite compositor animations
-   for the whole life of a session, including underneath real-time pitch
-   detection. The room is still; the motion budget belongs to the instrument
-   surfaces.
-
-   COST. Three static composited layers. No filter, no backdrop-filter, no
-   animation, no will-change. The grain is one 240px tile rasterised once.
-
-   CONTRAST. Measured off the rendered ground, not derived. The hottest pixel
-   the lights reach is the lamp's own corner, and it composites to rgb(40,37,34)
-   on a 1366x680 frame. That is brighter than --surface-color, so the claim this
-   paragraph used to make, that the lights stay under a panel, was arithmetic
-   that no build ever matched. What is true is the thing that claim was standing
-   in for: nothing is ever drawn over that corner. Every text run that sits
-   directly on the ground measures no worse than 5.6:1 across 360, 390, 430,
-   1366 and 1280 wide, against 5.18:1 for the same token on a panel, so a token
-   on the ground reads better than the same token on a card and never worse. The
-   deepening below only widens that margin. */
+/* Ambient background: a warm lamp past the lower-right corner, cool air past the upper-left,
+   six string hairlines at -10.5deg and a fixed grain that dithers the falloff.
+   No accent colour (the accent means "live") and no motion, filter or backdrop-filter: it sits
+   under real-time pitch detection. Light centres stay off screen so no disc edge shows.
+   The hottest corner composites to rgb(40,37,34) at 1366x680, brighter than --surface-color, so
+   nothing may be drawn over it. Text directly on the ground measures at least 5.6:1 at 360, 390,
+   430, 1280 and 1366 wide. */
 /* Painted darker than --bg-color by exactly the mean the grain layer adds back,
    so the ground still lands on #0F0F11 and the raised rows keep the separation
    they were designed with. Kept derived from the token rather than hard-coded,
@@ -312,18 +279,9 @@
   border-color: rgba(248, 113, 113, 0.5);
 }
 
-/* The stage, not the column.
-   This used to cap itself at 800px, which on the laptop this app is actually
-   used on left 283px of dead ground down each side while the one region that
-   carries the day's work got 121px of height for 504px of list: six tasks, one
-   of them visible. Width was the abundant axis and height was the scarce one,
-   and the layout spent the scarce one. The column lives in .daily-path now,
-   which decides for itself how many there are; this only holds the stage open
-   and keeps it clear of the header and the wordmark.
-
-   The top offset tracks the viewport rather than sitting at a flat 120px. On a
-   1366x572 window that fixed number was 21% of the whole screen given to the
-   gap under a header that is 84px tall. */
+/* Holds the stage open and clear of the header and wordmark. .daily-path owns the column count,
+   so there is no width cap here. The top offset follows the viewport height because a fixed
+   120px takes too much of a short screen such as 1366x572. */
 .center-content {
   flex: 1;
   min-height: 0; /* allow children to shrink so the task panel can fit + scroll */

@@ -1,25 +1,8 @@
-// One screen failing to download must not take the app with it.
-//
-// Every lazy surface in this app sat behind a bare `<Suspense>`, which catches a
-// pending import and nothing else. A rejected one throws straight past it into
-// the app-level ErrorBoundary, so the whole screen is replaced by "Something
-// broke" because a panel did not arrive. Measured with every asset returning
-// 404 — which is exactly what a Cloudflare Pages redeploy does to the previous
-// build's hashed filenames while a tab is still open — Progress, the coached
-// session, settings and every drill each destroyed the entire app.
-//
-// The design follows from what is actually true in that moment: nothing is
-// broken, one piece is missing. So the recovery reads as an absence rather than
-// an alarm. It occupies exactly the footprint the surface would have filled,
-// drawn as the unfilled outline of the thing that should be there, with the
-// practice list still visible around it. Nothing has to claim the failure is
-// local, because you can see that it is.
-//
-// Reload is the primary action and deliberately not "Try again". React caches a
-// lazy component's rejected promise, so retrying the same import can only fail
-// again; and the usual cause is a newer build having replaced this one, which a
-// reload is the actual fix for. Offering a retry that cannot work would be the
-// same dishonesty the product refuses everywhere else.
+// Catches a lazy surface that fails to load, so it does not take the whole app to the root
+// ErrorBoundary. Suspense only handles a pending import, not a rejected one. This happens when a
+// redeploy removes the old hashed chunks while a tab is open.
+// The fallback fills the surface's footprint and leaves the rest of the app visible.
+// It offers Reload, not retry: React caches a lazy component's rejected promise.
 
 import { Component, type ErrorInfo, type ReactNode } from 'react';
 import { RetryIcon } from './icons';
@@ -44,18 +27,10 @@ interface Props {
    */
   overlay?: boolean;
   /**
-   * Changes when the guarded surface does: the open task's id, the selected tab,
-   * null when nothing is open.
-   *
-   * An error boundary latches, and it has to, because re-rendering the thing
-   * that just threw would only throw again. But a boundary wrapped around a
-   * surface that comes and goes would then keep showing the failure over a
-   * screen nobody opened. This is the signal that the surface behind it is a
-   * different one now, and the failure belonged to the old one.
-   *
-   * Passed rather than solved by mounting the boundary inside the conditional,
-   * because several of these surfaces sit under an AnimatePresence that has to
-   * stay mounted for the closing animation to play at all.
+   * Changes when the guarded surface does (open task id, selected tab, null when nothing is open).
+   * An error boundary latches, so this resets it, or the old failure would show over another surface.
+   * A prop because several surfaces sit under an AnimatePresence that must stay mounted for the
+   * closing animation.
    */
   resetKey?: string | null;
   children: ReactNode;

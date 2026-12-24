@@ -1,20 +1,7 @@
-// The claims this feature makes, driven rather than read.
-//
-// tests/browser/recording.mjs proves the happy path and tests/browser/footage.mjs
-// proves a clip plays back. This file exists to attack the parts that were only
-// ever reasoned about: the microphone the recorder borrows from a running drill,
-// the race between a surface unmounting and a file being written, and the nine
-// documented ways recording is supposed to fail without taking the practice down
-// with it.
-//
-// The governing claim under test is the one the whole design rests on: the
-// session is the product and the recording is a passenger. A passenger that can
-// throw into a drill, silence a microphone, or delete footage it just wrote is
-// not a passenger.
-//
-//   node tests/browser/recordingAudit.mjs
-//
-// Set PREVIEW_URL to point at a build.
+// Attacks the recording feature: the mic borrowed from a running drill, the race between unmounting
+// and writing a file, and the ways recording can fail. It must never throw into a drill, silence a
+// mic or delete footage it just wrote.
+//   node tests/browser/recordingAudit.mjs      (PREVIEW_URL to point at a build)
 
 import { chromium } from 'playwright';
 import { mkdtempSync } from 'node:fs';

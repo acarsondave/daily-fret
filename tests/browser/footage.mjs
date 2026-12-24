@@ -1,18 +1,7 @@
-// The spine, driven in a real browser.
-//
-// tests/browser/recording.mjs proves bytes reach the disk. That is not the same
-// as proving the feature works, and the difference is what this file is for: a
-// recorder that writes a corrupt container passes a byte-count test and fails a
-// human. So the central assertion is that the stored bytes decode into a video
-// the browser will actually play and seek, reached the way the author reaches it.
-//
-// The rest is the loop around that: the weekly rule that decides whether a
-// session is filmed at all, a clip he can keep, one he can delete, and the
-// honest state for a row whose footage has gone missing underneath it.
-//
-//   node tests/browser/footage.mjs [outputDir]
-//
-// Against the shared dev server by default; set PREVIEW_URL for a build.
+// The recording feature in a real browser. recording.mjs proves bytes reach disk; this proves they
+// decode into a video that plays and seeks. Also covers the filming-day rule, keeping and deleting
+// clips, and a row whose footage is missing.
+//   node tests/browser/footage.mjs [outputDir]      (PREVIEW_URL for a build)
 
 import { chromium } from 'playwright';
 import { mkdirSync } from 'node:fs';

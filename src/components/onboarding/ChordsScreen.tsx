@@ -12,24 +12,10 @@ import { buildFirstRunPlan } from './buildPlan';
 import type { FirstRunPlan } from './plan';
 
 /**
- * Two. The chords you have.
- *
- * The old version of this screen was a self-report grid: nine checkboxes, ticked
- * on your behalf from a module you had just been asked to pick, with a sentence
- * telling you to untick anything that was not solid. Two of those things are the
- * app asking a player to do work it can do itself.
- *
- * So the detector is already running when this screen opens. Play A and the A
- * card lights, its dots filling in as if a hand were putting them down. Tapping
- * still works, because someone might be reading this on a train, but tapping is
- * the fallback rather than the interface.
- *
- * Nothing here is a question. The module is derived from whatever ends up lit
- * (moduleForChords is the exact inverse of chordsTaughtBy) and stated as a fact
- * that can be corrected, rather than asked as a question whose answer the app
- * already holds. This is also where the curriculum is finally fetched: 68.5 kB
- * gzipped of course data, bought after the microphone has proved itself and not
- * before.
+ * Screen two: the chords you have. The detector is already listening when it opens, and each chord
+ * played lights its card. Tapping also works as a fallback.
+ * The module is derived from the lit chords (moduleForChords inverts chordsTaughtBy) and can be
+ * corrected. Course data (68.5 kB gzipped) is first fetched here, after the mic has been used.
  */
 
 interface Props {

@@ -1,26 +1,7 @@
-// Timing a chart to a recording, in one pass through the song.
-//
-// This tool is used by one person, and it is still the most important screen in
-// the feature, because the timing data is the feature. A chart that scrolls with
-// the record cannot exist until someone has told the app where each section
-// starts, and if that costs twenty minutes a song then no song will ever have it.
-// The target is two minutes: press play, tap the space bar on each section's
-// first downbeat, done.
-//
-// Three decisions make that possible.
-//
-// One: capture is a single key, in one pass, at full speed. No scrubbing, no
-// typing timecodes, no per-bar work. Anchors are per section precisely because
-// nine taps is a thing a person will do and four hundred is not.
-//
-// Two: a tap is assumed to be a little late and is corrected by a fixed amount.
-// Reacting to a beat you can hear lands consistently behind it; a constant is
-// the honest model of a constant bias, and anything it does not cover is what
-// the nudge is for.
-//
-// Three: nothing is destructive and everything is checkable. Any anchor can be
-// nudged by a frame or replayed in place without disturbing the ones around it,
-// so a song can be corrected in the spot that is wrong instead of retaken.
+// Times a chart to a recording in one pass, aiming for about two minutes a song.
+// Space marks each section's first downbeat at full speed; anchors are per section to keep taps few.
+// Each tap is pulled earlier by a fixed amount, because reaction to a heard beat is consistently late.
+// Any anchor can be nudged or replayed on its own without disturbing the others.
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { CheckIcon, CloseIcon, MinusIcon, PlayIcon, PlusIcon, RetryIcon } from './icons';

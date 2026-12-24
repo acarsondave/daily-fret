@@ -1,20 +1,7 @@
-// Write a chord chart.
-//
-// The interaction is built around what people actually have when they sit down
-// to add a song: a chord sheet, somewhere, as text. So the primary input is a
-// line you type or paste — "A D E D" — and everything else is refinement. There
-// is deliberately no 25-chord palette: a grid of every chord in existence is
-// slower than typing four letters, and it would sit there being ignored. What
-// replaces it is a row of the chords this song already uses, which after the
-// first line is exactly the set the rest of the song needs.
-//
-// A bar is selected by tapping it, and edits happen in an inspector that opens
-// directly under that bar's own section rather than in place, so the grid stays
-// readable as a chart instead of turning into a wall of input boxes.
-//
-// The dialog belongs to this component rather than to the caller, because the
-// close policy is the editor's business: a half-written chart must survive
-// Escape and a stray click on the backdrop.
+// Chord chart editor. The main input is a typed or pasted line of chords ("A D E D"), because that is
+// what people have. Instead of a full chord palette it offers the chords the song already uses.
+// Tapping a bar opens an inspector under its section, so the grid stays readable as a chart.
+// This component owns the dialog so a half-written chart survives Escape and backdrop clicks.
 
 import { useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';

@@ -1,15 +1,7 @@
-// Reading a riff.
-//
-// A tab arrives as plain text a person typed into a practice note, and every
-// claim the drawn staff makes is a claim made here first: which fret is on which
-// string at which column, where the bars are, which of them send the player
-// back, where the beats fall, and how the whole thing breaks into lines that fit
-// a phone. The drawing is checked in a browser; this is where the reading is
-// settled.
-//
-// The two properties that must never be lost are at the bottom: prose is not a
-// tab just because it contains a pipe, and nothing in here throws or invents a
-// note on input it cannot read.
+// Parsing a riff typed into a practice note: fret, string and column, bars, repeats, beats and line
+// breaks. The drawing is checked in a browser.
+// Two properties at the bottom must hold: prose with a pipe is not a tab, and unreadable input never
+// throws or invents a note.
 
 import {
   looksLikeTab,

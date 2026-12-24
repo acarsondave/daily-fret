@@ -1,20 +1,7 @@
-// Drill results, keyed by what was played, driven in a real browser.
-//
-// Three things this has to see with its own eyes, because none of them can be
-// proven by a pure function:
-//
-//   1. months of numbers written under a task id still read after the change,
-//      through the store, the panels and the tempo prescription;
-//   2. they survive the routine being regenerated underneath them, which is the
-//      case the alias map exists for and the one that needs localStorage to be
-//      real;
-//   3. a drill run for real writes under the new keys, with a microphone.
-//
-// Chromium takes a file as its microphone, so the whole capture path runs: the
-// worklet, the chromagram, the onset gate, the salience and margin gates. Only
-// the physical microphone is faked. The file is generated here rather than
-// committed, the same way tests/browser/tone.mjs does it for the tuner.
-//
+// Drill results keyed by what was played, in a real browser:
+//   1. numbers written under a task id still read through the store, panels and tempo;
+//   2. they survive the routine being regenerated (needs real localStorage);
+//   3. a real run writes under the new keys, with a generated WAV as the microphone.
 //   PREVIEW_URL=http://localhost:5199/ node tests/browser/drillKeys.mjs [outDir]
 
 import { chromium } from 'playwright';

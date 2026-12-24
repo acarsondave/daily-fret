@@ -1,14 +1,6 @@
-/* The whole neck, drawn as wood that wears.
-
-   Same pen as the note circle's string: bone hairlines for the structure,
-   warmer dark for the board because a board is wood. The one thing added is the
-   wear, in the lamp's warm light rather than in the accent, because the accent
-   on every drill surface means "this is happening now" and wear is a record of
-   months.
-
-   The lettering takes its size from the drawing (--nm-type), not from here: the
-   same figure holds twelve frets on a results card and four in a drill, and a
-   size fixed in this file would render at three sizes for one meaning. */
+/* The neck as wood that wears, in the note circle's style: bone hairlines on a dark board. Wear uses
+   warm light, not the accent, which means "happening now". Lettering size comes from the drawing
+   (--nm-type) because the same figure holds four or twelve frets. */
 
 .neck-map {
   width: 100%;

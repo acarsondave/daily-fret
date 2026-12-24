@@ -2,16 +2,9 @@ import type { CSSProperties } from 'react';
 import { IN_TIME_MS, TIMING_RESOLUTION_MS, type BeatOffset } from '../../lib/strumTiming';
 
 /**
- * How far either side of the beat the rail can show, in milliseconds.
- *
- * Not half a beat, which is the widest an offset can mathematically be: at 80
- * BPM that is 375 ms and it would squeeze every real strum into the middle
- * eighth of the rail, where nothing is legible and nothing appears to move.
- * 140 ms is a little under three times the in-time window, so the window sits in
- * the middle third and an ordinary beginner's spread fills the rail rather than
- * hiding in it. Anything wider is pinned to the edge and squared off against it,
- * because a strum that missed by 300 ms is a fact worth showing and its exact
- * size is not.
+ * How far either side of the beat the rail shows, in ms. Half a beat (375 ms at 80 BPM) would squeeze
+ * real strums into the middle. 140 ms is a little under three times the in-time window, so that window
+ * fills the middle third. Larger offsets are pinned to the edge.
  */
 export const RAIL_SPAN_MS = 140;
 
@@ -59,15 +52,8 @@ interface LiveProps {
 }
 
 /**
- * The live view.
- *
- * Two things are drawn and they say different things on purpose. Each strum is a
- * mark, and a mark is never right or wrong: it has a position and nothing else,
- * no tick, no cross, no colour that means failure. What does carry a verdict is
- * the band behind them, which is the whole run's centre and spread, and which
- * narrows and slides home as the playing tightens. So the thing that improves is
- * the groove rather than the strum, which is both truer and the difference
- * between practising and being marked.
+ * The live view. Each strum is a mark with a position only, never right or wrong. The band behind
+ * shows the run's centre and spread, so the verdict is on the groove rather than one strum.
  */
 export function GrooveRail({ marks, centreMs, spreadMs, locked, clickPulse }: LiveProps) {
   const bandHalf = Math.max(spreadMs, TIMING_RESOLUTION_MS / 2);

@@ -1,14 +1,6 @@
-// Filming a practice session, from the point of view of a practice surface.
-//
-// Declarative on purpose. A practice surface says what is being played right
-// now and this films it: hand it a clip, it rolls; hand it a different clip, it
-// files the last one and rolls on the new one; hand it null, it stops. The
-// alternative is start/stop calls scattered through six drill callbacks, and
-// the failure mode of that is a camera left running over the results screen and
-// the walk to put the guitar down.
-//
-// Nothing here can fail a drill. Every rejection is caught and turned into a
-// `failure` the surface can show beside the practice, which carries on.
+// Films a practice session declaratively: a new clip files the last one and rolls the next, null
+// stops. This avoids start/stop calls in six drill callbacks that could leave the camera running.
+// Nothing here can fail a drill: every rejection becomes a `failure` shown beside the practice.
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { RecordingError } from './failure';
@@ -231,17 +223,9 @@ export function useSessionRecording(clip: ActiveClip | null): SessionRecordingSt
     };
   }, []);
 
-  // Closing or reloading the tab mid-take used to lose the clip entirely.
-  //
-  // Not "lose the row": the bytes stayed on the disk, filling the quota, with
-  // nothing in the library pointing at them and no way to play or delete them.
-  // The React cleanups that save a clip never run when the page goes away, so
-  // this is the only chance to write the row, and it has to be taken without
-  // awaiting anything.
-  //
-  // `pagehide` rather than `beforeunload`: it is the one that fires on iOS and
-  // on a tab the browser discards, which are exactly the cases where nothing
-  // else gets a turn.
+  // React cleanups do not run when a tab closes or reloads, so without this a mid-take clip's bytes stay
+  // on disk with no row in the library. Save synchronously, on `pagehide` rather than `beforeunload`,
+  // because it fires on iOS and on discarded tabs.
   useEffect(() => {
     const save = () => {
       const saved = recorderRef.current?.snapshotForInterruption();

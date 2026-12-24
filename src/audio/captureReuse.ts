@@ -14,15 +14,11 @@ export interface Retargetable {
 export type DrillOptions = { restrictTo?: string[]; target?: string | null; offset?: number; shapes?: Shapes | null; stuckAfter?: number; opening?: readonly string[] | null };
 
 /**
- * Point a capture that is already running at the next drill. The mic (and with it the constructor options) is only opened
- * once, so every option a drill can carry is applied here; a field missed on this path never reaches the detector until the
- * mic restarts. Constructor-only and deliberately NOT applied: sampleRate and deviceId (the mic's), the event handlers (the
- * hook forwards them through a ref) and `templates` (the player's calibration, not a drill's; a change needs a new capture).
- *
- * beginDrill() goes first and runs on EVERY start: it clears the previous drill's state even when nothing below changed
- * (a coached "Again" or a repeated segment reuses the same pair, capo and shapes, so no setter rebuilds). The offset (capo)
- * comes next: it rebuilds the verifier, and the restrict/shapes/target that follow then describe the new build. An unchanged
- * offset is a no-op in the engine.
+ * Applies every per-drill option to a running capture. A field missed here does not reach the detector
+ * until the mic restarts. Not applied on purpose: sampleRate and deviceId (the mic's), event handlers
+ * (forwarded through a ref) and `templates` (the player's calibration; a change needs a new capture).
+ * beginDrill() runs first, on every start, to clear the previous drill's state. setOffset (capo) comes
+ * next because it rebuilds the verifier, so restrict, shapes and target describe the new build.
  */
 export function applyDrillOptions(capture: Retargetable, options?: DrillOptions): void {
   capture.beginDrill();

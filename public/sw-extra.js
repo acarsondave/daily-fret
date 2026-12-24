@@ -1,13 +1,7 @@
-// Pulled into the generated service worker with importScripts, so its listeners
-// are registered BEFORE Workbox's router and get first refusal on a fetch.
-//
-// 1. Range requests for the coach clips. Safari asks for audio with
-//    `Range: bytes=0-` and refuses a plain 200 from a service worker, so a clip
-//    that is sitting in the precache would still not play on an iPhone.
-//    Workbox's precache route does not answer ranges, so this does, from the
-//    same cache entry. Requests without a Range header fall through untouched.
-// 2. Housekeeping. Earlier builds cached the clips and manifest at runtime under
-//    these names; the precache owns them now, so the old copies are just bytes.
+// Loaded with importScripts so these listeners register before Workbox's router.
+// 1. Safari asks for audio with `Range: bytes=0-` and refuses a plain 200 from a service worker.
+//    Workbox's precache route does not answer ranges, so this answers from the same cache entry.
+// 2. Deletes the old runtime caches of the coach clips and manifest. The precache owns them now.
 
 const OLD_RUNTIME_CACHES = ['coach-voice', 'coach-manifest'];
 

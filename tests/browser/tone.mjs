@@ -196,16 +196,9 @@ export function renderStrum(out, at, frets, opts = {}) {
 }
 
 /**
- * A Chord Perfect take: `reps` strums of one shape, at a fixed pace.
- *
- * `ringSec` is how long the chord is left to ring before the hand lifts, so a
- * take can be built where the sound dies between reps and a take where it does
- * not. The second is the harder and more honest case: at pace the previous
- * chord is still sounding when the next strum lands.
- *
- * `liftRing` leaves the open strings sounding after the hand comes off, which is
- * what a real lift does when the strings are still moving. It is a different
- * chroma from the shape and it belongs to no chord at all.
+ * A Chord Perfect take: `reps` strums of one shape at a fixed pace. `ringSec` is how long it rings
+ * before the hand lifts, so takes can be built where sound dies between reps or overlaps the next.
+ * `liftRing` leaves the open strings ringing after the lift, a chroma that belongs to no chord.
  */
 export function chordPerfectTake(chord, reps, opts = {}) {
   const {

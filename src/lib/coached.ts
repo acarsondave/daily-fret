@@ -4,16 +4,10 @@ import { chordPairs, routineChords } from './pairs';
 import { findSong } from './songCatalog';
 import { SONG_STRUM_SECONDS, songStrumPatterns } from './songStrum';
 
-// A coached session flattens a routine into an ordered list of runnable
-// segments: chord-change tasks expand across the routine's pairs, the chord
-// trainer is seeded with the routine's chords, and any plain task becomes a
-// timed block. This is what lets one "Coached" tap run the whole day.
-//
-// Every segment also says what the coach announces it as and which exercise it
-// belongs to. A task is atomic now (lib/taskSplit.ts), so three pairs that used
-// to be one task are three tasks, and without these the session would name
-// "Chord Speed Training" three times over and rest a full minute between two
-// halves of one strumming exercise.
+// A coached session flattens a routine into runnable segments: chord changes expand across the
+// routine's pairs, the chord trainer is seeded with its chords, and plain tasks become timed blocks.
+// Each segment also carries what the coach announces and which exercise it belongs to, because tasks
+// are atomic (lib/taskSplit.ts) and related ones would otherwise be re-announced with a full rest.
 export interface SegmentMeta {
   /** What the coach says before it. Consecutive segments saying the same are announced once. */
   announce: string;
@@ -67,16 +61,9 @@ export type CoachSegment = SegmentMeta & (
     }
   | { kind: 'timed'; taskId: string; title: string; description?: string; seconds: number; pattern?: string; bpm?: number });
 
-// Parse a free-form duration label ("5 mins", "2-3 mins", "90s") into seconds.
-// Durations are now captured as plain minute numbers ("5"), but legacy labels
-// still parse so older saved routines keep working.
-//
-// The unit is read from the word attached to the number rather than from
-// anywhere in the string. The old test was /\bs(ec)?\b/, and a word boundary
-// never falls between a digit and the s written against it, so "90s" and
-// "30 seconds" both came back as minutes and clamped to the half-hour ceiling:
-// a ninety-second warm-up turned into a thirty-minute block, in the two spellings
-// the comment above names as supported.
+// Parse a duration label ("5", "5 mins", "2-3 mins", "90s") into seconds. Old saved routines use the
+// text forms. The unit is read from the word attached to the number: a `\b` regex does not match the
+// s in "90s", which would read it as 90 minutes.
 const SECONDS_UNIT = /^s(ec|ecs|econd|econds)?$/i;
 
 export function parseDuration(label: string | undefined): number {
@@ -133,17 +120,9 @@ export function timedBlocks(task: Task): TimedBlock[] {
 }
 
 /**
- * Whole minutes one task will take, or 0 for one that has no length.
- *
- * Whole minutes because the number is drawn as well as printed: first run shows
- * the session as one stroke per minute, and a total that did not equal the
- * strokes beside it would be the drawing and the caption disagreeing in public.
- * Rounding per task and summing is therefore the definition, not an
- * approximation of one.
- *
- * A song play-along comes back as 0. It runs until the record ends and the
- * routine does not get to say how long that is; the block it replaced claimed
- * five minutes, which was a number nobody had measured.
+ * Whole minutes a task takes, or 0 if it has no length (a song play-along runs as long as the record).
+ * Whole minutes, rounded per task, because first run draws one stroke per minute and the total must
+ * equal the strokes.
  */
 export function taskMinutes(task: Task): number {
   // Read through the same parser the timer runs on. `Number("5 mins")` is NaN,
@@ -323,23 +302,9 @@ export function buildSegments(
         lesson: task.lesson,
       });
     } else if (kind === 'song' && task.drill?.songId) {
-      // The song's own strumming, drilled immediately before the song.
-      //
-      // THIS IS THE WHOLE POINT OF IT. Learning a song by owning its strum first
-      // is the route the player already trusts, and up to now the app could only
-      // support it by having a pattern string copied into a task by hand. A song
-      // task already names a song and a song already knows its strumming, so the
-      // block needs no configuration at all and arrives in routines that were
-      // saved long before this existed.
-      //
-      // A segment of the song's own task rather than a task of its own,
-      // deliberately: a task is a row the player has to have added, and this has
-      // to reach a routine already sitting on disk. It is the same shape a timed
-      // task with several blocks has always had — one row, several segments.
-      //
-      // Nothing here grades the song. The play-along below is untouched and
-      // still records only that it was played; what gets a score is the strum
-      // block, under its own title and under the pattern it dealt.
+      // The song's own strumming, drilled just before the song, so the player owns the strum first.
+      // It is a segment of the song task, not a new task, so routines already saved get it too.
+      // The play-along stays ungraded; only the strum block is scored, under its own title and pattern.
       const song = findSong(songs, task.drill.songId);
       const patterns = options.songStrumWarmup ? songStrumPatterns(song) : [];
       if (song && patterns.length) {
@@ -420,33 +385,13 @@ export function isResumable(
 }
 
 /**
- * How long the break after a segment lasts, decided by the segment it follows.
- *
- * It used to be thirty seconds after everything. Measured across thirty-one real
- * sessions, the gap from one drill's finish mark to the next drill's start mark
- * ran 42 to 48 seconds whatever had just happened, which on a nine-task routine
- * is over six minutes of a twenty-minute prescription spent watching a number
- * count down.
- *
- * Cutting it everywhere would have been the wrong repair. A rest is part of the
- * exercise after a counted minute at full effort and dead time after a stretch,
- * so the length is a property of the work that just ended:
- *
- *   changes, rotation   60  A counted minute at full effort. The course's own
- *                           instruction between one-minute-changes attempts is a
- *                           full minute off, and the anchor rotation is the same
- *                           minute over a ring instead of a pair.
- *   trainer             45  Full effort too, but every rep of Chord Perfect
- *                           contains its own lift-off, and the block already runs
- *                           past a hundred seconds.
- *   timing, patterns    20  One strum per click at a fixed tempo. That costs
- *                           concentration rather than the hands.
- *   finder              20  One note at a time with a think in between. The
- *                           hands barely move; what tires is the recall.
- *   circle, ear         20  Recall and listening, no strain in the hands.
- *   song                15  Played to the record, at the record's own pace.
- *   timed                8  A stretch or a block of muted strumming. Long enough
- *                           to reach the neck again and no longer.
+ * Rest after a segment, in seconds, by the kind of work it follows. A flat 30 s was wrong both ways.
+ *   changes, rotation   60  a counted minute at full effort; the course asks for a full minute off
+ *   trainer             45  full effort, but each Chord Perfect rep includes a lift-off
+ *   timing, patterns    20  one strum per click: tires concentration more than hands
+ *   finder, circle, ear 20  recall and listening, no hand strain
+ *   song                15  played at the record's pace
+ *   timed                8  a stretch or muted strumming: just time to reach the neck
  */
 const REST_AFTER: Record<CoachSegment['kind'], number> = {
   changes: 60,

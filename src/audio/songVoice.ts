@@ -1,20 +1,7 @@
-// A chord, strummed, out of the shapes the app already knows.
-//
-// Chart mode without this is a metronome with lyrics, and nobody opens that
-// twice. What it has to clear is not "sounds like the record": it is "sounds
-// like someone sitting on the sofa playing the chords with you". A plucked
-// string clears that bar; a synthesised pad or a stack of sine tones does not,
-// and would be worse than silence.
-//
-// So: Karplus-Strong, one delay line per sounding string, at the pitch the
-// player's own fingers are making. The fret positions come from
-// src/data/chordShapes.ts, which already knows which strings are muted, and a
-// muted string contributes nothing at all rather than being quietly played open.
-//
-// Rendered once into a buffer per (chord, direction, capo) and replayed, exactly
-// as the metronome caches its click voices, for the same two reasons: the whole
-// waveform is available to shape, and a stroke then costs one node instead of a
-// graph the pitch detector would have to queue behind.
+// A chord strummed from the app's own chord shapes, so chart mode sounds like someone playing along.
+// Karplus-Strong, one delay line per sounding string, at the fretted pitch. Muted strings are silent.
+// Each (chord, direction, capo) is rendered once into a buffer and replayed, so the whole waveform can
+// be shaped and a stroke costs one node next to the pitch detector.
 
 import type { ChordShape } from '../data/chordShapes';
 

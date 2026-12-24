@@ -4,17 +4,9 @@ import type { CSSProperties, ReactNode } from 'react';
 import './progressRing.css';
 
 /**
- * What a run looks like against the run before it.
- *
- * The ring is a target, and `benchmark` puts the number to beat on it as a mark
- * on the circumference. Everything the results card used to say in a sentence is
- * then a length: the arc reaching past the mark is what a new best looks like,
- * the dashed run from the arc's end to the mark is what is left to beat it, and
- * a mark appearing where the arc stopped is a first benchmark being set.
- *
- * It is drawn during the run as well as after it, which is the point. A player
- * with a guitar in their hands can see how far off their best they are while
- * there is still time to do something about it, without reading anything.
+ * A run against the run before it. `benchmark` marks the number to beat on the ring: the arc past it
+ * is a new best, the dashed stretch is what is left, and a mark where the arc stopped is a first
+ * benchmark. Drawn during the run too, so the player can see the gap while playing.
  */
 
 interface ProgressRingProps {
@@ -180,14 +172,8 @@ export function ProgressRing({
 }
 
 /**
- * The ring's readout with no ring around it.
- *
- * For a live run that has nothing to aim at: no previous best and no ceiling of
- * its own, which is every first run of a drill and every run of a stranger's
- * first session. `liveRingScale` returns null for exactly that case, and this is
- * what the drills draw instead. The count is the whole of what is known, so it
- * stands on its own until there is a best, and then the ring arrives around it
- * carrying the thing it was always for.
+ * The ring's readout with no ring, for a live run with no previous best or ceiling (`liveRingScale`
+ * returns null).
  */
 export function RingFace({ className, children }: { className?: string; children?: ReactNode }) {
   return <div className={clsx('ring-face-bare', className)}>{children}</div>;

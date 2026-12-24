@@ -1,14 +1,7 @@
-// Per-guitar chord calibration. Turns real chroma observed while the user holds a
-// known chord into discriminative matcher templates, so the detector recognises
-// the shapes as they actually sound on this instrument/mic instead of by a
-// generic hand-tuned prototype. This is what breaks the A<->D / E<->A "shared
-// note lock": when D still rings the open A string, a template learned from real
-// D frames (with that residual A) minus what every calibrated chord shares lets
-// the distinguishing notes drive the match.
-//
-// Storage keeps the raw per-chord MEAN chroma plus a sample count, not the fitted
-// template, so passive refinement (learning more from normal play) merges by a
-// simple sample-weighted average and the discriminative fit is re-derived on load.
+// Per-guitar chord calibration: chroma recorded while the user holds a known chord becomes matcher
+// templates for this instrument and mic. This separates chords that share ringing strings (A/D, E/A).
+// Storage keeps each chord's mean chroma and sample count, not the fitted template, so passive
+// refinement merges by weighted average and templates are refitted on load.
 
 import type { LearnedTemplates } from './chords';
 
@@ -28,16 +21,10 @@ const MIN_CALIBRATED_CHORDS = 2;
 // rather than emit a near-null vector that can never win the cosine.
 const MIN_TEMPLATE_MAGNITUDE = 1e-3;
 
-// Fraction of the shared grand mean subtracted from each chord before fitting.
-// Subtracting the FULL grand mean (1.0) maximises separation but on a rig whose
-// grand mean is dominated by ringing open strings it also guts the defining note
-// of chords that share those strings: a 2026-07-13 calibration export had E's
-// self-match collapse to 0.69 under full subtraction, so real E frames scattered
-// below the 0.5 match floor and were rejected as NO_MATCH ("played it, didn't
-// count"). A partial subtraction recovers recall while keeping the shared-note
-// cancellation that makes A/D and E/Am distinguishable: at 0.6, mean self-match
-// rises 0.82 -> 0.94 (E 0.69 -> 0.90) while the worst confusable pair only moves
-// 0.42 -> 0.47 cosine — still well separated.
+// Fraction of the grand mean subtracted from each chord before fitting. Full subtraction (1.0) also
+// removes the defining note of chords that share ringing open strings: in a calibration export E's
+// self-match fell to 0.69, under the 0.5 match floor for many real frames. At 0.6, mean self-match
+// rises 0.82 -> 0.94 (E 0.69 -> 0.90) and the worst confusable pair only moves 0.42 -> 0.47 cosine.
 const GRAND_MEAN_SUBTRACT = 0.6;
 
 // Default cap on frames backing a chord mean. Keeps a merged calibration from

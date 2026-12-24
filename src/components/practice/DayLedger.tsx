@@ -8,28 +8,11 @@ import { isFirstViewToday } from '../../lib/firstView';
 import './dayLedger.css';
 
 /**
- * What the practice has actually produced, on the screen it is produced from.
- *
- * Every measurement this app takes used to live behind the Progress button,
- * which is a place people go once they already believe there is something to
- * see. On day zero nobody believes that, so the one screen a new player opens
- * said nothing at all about the thing that makes this app different from a
- * checklist.
- *
- * Three states, and the difference between them is the whole design:
- *
- * - Nothing measured. The figures are underscores, not zeros. An underscore is
- *   a space held open; a zero is a measurement, and it means the drill ran and
- *   nothing was heard. One line says what will fill them, and there is exactly
- *   one thing to press.
- * - One session in. The figures are there. Nothing to compare them to yet, so
- *   nothing is claimed about them.
- * - A second session. The lead is the delta, because the delta is the only news:
- *   a number you have already seen is not news, and "welcome back" is not news
- *   either. It names the drill and the day it beat, so it can be checked.
- *
- * The figures count up out of their underscores once a day. Not on every render
- * and not on every visit: a confirmation that replays is decoration.
+ * What the practice has produced, on the screen where it happens. Three states:
+ * - Nothing measured: underscores, not zeros. A zero would mean the drill ran and heard nothing.
+ * - One session: the figures, with nothing to compare them to.
+ * - A second session: the lead is the delta, naming the drill and the day it beat.
+ * The figures count up once a day, not on every render or visit.
  */
 
 interface Props {

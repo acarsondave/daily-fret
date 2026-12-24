@@ -1,21 +1,8 @@
-// How a task comes to be recorded as done.
-//
-// The app listens to a guitar, times drills and counts what was played. Asking
-// the player to then confirm they practised is the app admitting it was not
-// paying attention, and it is the one place the product's honesty leaked: a
-// completion someone asserts is not evidence, but everything downstream
-// (streaks, points, prescribed tempo) treated it as if it were.
-//
-// So completion follows from what happened, and these are the rules that decide
-// it. They are pure functions over a single day's log so they can be tested
-// against real shapes without booting the app, and so there is exactly one
-// definition of "done" rather than one per call site.
-//
-// The two facts are kept apart on purpose:
-//   - `completedTaskIds` says whether the task counts as done today. It is the
-//     same field it has always been, so every existing reader still works.
-//   - `taskRecords[taskId]` says how that came about. Absent means the app has
-//     nothing of its own to say, which is what an older log looks like.
+// How a task comes to be done: completion follows from what happened, not from the player's say-so,
+// since streaks, points and tempo rely on it. Pure functions over one day's log, so there is one
+// definition of "done".
+//   - `completedTaskIds`: whether the task counts as done today (same field as always).
+//   - `taskRecords[taskId]`: how that came about. Absent in older logs.
 
 import type { DailyLog, DrillRun, TaskEvidence, TaskRecord } from '../types';
 import { countedDrillKey } from '../lib/drillKeys';
@@ -70,18 +57,9 @@ export interface DrillMeasurement {
   key: string;
   value: number;
   /**
-   * Seconds this number was counted over.
-   *
-   * A count only means something beside the window it was taken in, and the
-   * comparison it feeds is per-minute: thirty changes a minute is the course's
-   * own gate. Stating it here files the run under a key that says so, so no
-   * later reader has to assume the drill is still the length it was.
-   *
-   * Absent means the run did not say, which is what every call site written
-   * before this does. Such a run is filed under exactly the key it always was
-   * and read as a minute, which is the length every one of those paths uses.
-   * It is not a default standing in for a missing fact: an unmarked key is a
-   * distinguishable thing and lib/drillWindow.ts says what it is taken to mean.
+   * Seconds this number was counted over, since counts are compared per minute. The key records the
+   * window (lib/drillWindow.ts). Absent means the run did not say; it keeps the unmarked key and is
+   * read as a minute.
    */
   durationSec?: number;
   /**
@@ -101,14 +79,9 @@ export interface DrillMeasurement {
    */
   findMs?: number | null;
   /**
-   * Answers the drill heard that are deliberately not the number it reports.
-   *
-   * The note finder is the reason this exists. It counts recalls, and a note
-   * played to an answer the app had just lit on the neck is not one, so a whole
-   * run of real playing can honestly report zero. Zero with nothing behind it is
-   * a dead microphone and the day says so; zero with this above it is a player
-   * who has not learnt that stretch of neck yet, and calling that "nothing
-   * heard" would be the app reporting a fault it does not have.
+   * Answers heard but not counted. The note finder counts only recalls, so a real run can score zero.
+   * Zero with nothing here means a dead mic; zero with this set means the player has not learnt that
+   * stretch yet.
    */
   uncounted?: number;
   /**
@@ -121,23 +94,10 @@ export interface DrillMeasurement {
 }
 
 /**
- * A drill run ended and reported a number.
- *
- * A result of zero is a failed attempt, not practice. It is recorded as such —
- * so the day can say "this ran and nothing was heard" rather than looking
- * identical to never having opened it — but it is not written into
- * `drillResults`, because a stored zero is a measurement the app never made.
- *
- * Running the same drill again neither replaces nor adds: the run is appended to
- * the day's list and `drillResults` keeps the day's best, which is what every
- * reader of that field has always meant by it. The two answer different
- * questions — "how fast can you do this" and "how consistently" — and only one
- * of them can be answered by a number that has thrown its own inputs away.
- *
- * A run the app could not hear is deliberately not in the list. Nothing there
- * distinguishes a player who played nothing from a microphone that heard
- * nothing, and a zero mixed in with real results would quietly make a run of
- * bad audio look like inconsistent playing.
+ * A drill run reported a number.
+ * Zero is a failed attempt: the day records that it ran, but `drillResults` gets no zero.
+ * Running again appends to the day's run list, and `drillResults` keeps the day's best.
+ * A run the app could not hear is not listed, since bad audio would look like inconsistent playing.
  */
 export function applyMeasurement(
   log: DailyLog,
@@ -179,14 +139,8 @@ export function applyMeasurement(
 }
 
 /**
- * Everything one run of a drill produced, applied together.
- *
- * Chord Perfect is the reason this exists. It scores a block across a pool of
- * shapes and it also knows what each shape earned, and both are worth keeping:
- * the block's total is the number that can be compared session to session, and
- * the per-shape counts are the only thing that can say which shape is holding
- * the total back. They come from one run, so they share one timestamp and land
- * in one write.
+ * Everything one run produced, applied in one write with one timestamp. Chord Perfect reports a block
+ * total (comparable between sessions) and per-shape counts (which shape holds it back).
  */
 export function applyMeasurements(
   log: DailyLog,
@@ -232,17 +186,9 @@ export interface TimedOutcome {
 }
 
 /**
- * A timer for this task ran inside the app.
- *
- * This is the honest evidence for the tasks the microphone will never hear — a
- * spider walk, stretches, a strumming pattern. It does not claim the practice
- * was good; it claims the block ran, and for how long, which is a true thing the
- * app can witness and a checkbox is not.
- *
- * `reachedEnd` is what earns the completion. Elapsed seconds are recorded either
- * way, so leaving a block half-way is on the record as exactly that — and a
- * block the player chose to count anyway is filed under their word, not under
- * the clock's.
+ * A timer for this task ran in the app: the evidence for tasks the mic cannot hear (stretches, spider
+ * walk). It claims only that the block ran and for how long. `reachedEnd` earns completion; elapsed
+ * seconds are recorded either way, and a block counted anyway is filed as the player's word.
  */
 export function applyTime(
   log: DailyLog,

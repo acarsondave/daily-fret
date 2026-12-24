@@ -1,13 +1,6 @@
-// Choose a song for a Song task, and write one when the list does not have it.
-//
-// The editor lives here rather than behind a settings screen because this is the
-// exact moment someone discovers they need it: they went to add the song they
-// are learning and it was not in the list. Sending them somewhere else to write
-// it, then back here to pick it, is where that intention gets lost.
-//
-// It doubles as the library. Editing and deleting a chart are reachable from
-// the row that names it, which means there is no second screen listing the same
-// songs again and no way for the two to disagree.
+// Choose a song for a Song task, or write one if the list does not have it. The editor opens here
+// because this is when people find a song is missing. It also serves as the library: editing and
+// deleting are on each row, so there is no second song list to disagree with this one.
 
 import { lazy, Suspense, useState } from 'react';
 import { PencilIcon, PlusIcon } from './icons';

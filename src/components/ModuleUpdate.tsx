@@ -10,16 +10,9 @@ const PLANS: ModulePlan[] = [MODULE_6, MODULE_6_SONGS];
 const SNOOZE_MS = 3 * 24 * 60 * 60 * 1000;
 
 /**
- * A module's routine update, offered once, previewed whole, applied in one tap.
- *
- * Collapsed it is one line and two buttons: the player is here to practise, not
- * to read. Open, it is three short lists, grouped by where each change came
- * from, so the player can see that the course asked for these, his own numbers
- * asked for those, and the rest is what he already had. Nothing in it is a
- * sentence about the change: the task names are the change.
- *
- * After accepting, the card stays for the rest of the day as a single Undo, the
- * one escape hatch for something that rewrote the list he practises from.
+ * A module's routine update: offered once, previewed in full, applied in one tap.
+ * Collapsed it is one line and two buttons. Open, it lists the changes grouped by source.
+ * After accepting, the card stays for the rest of the day as an Undo.
  */
 export function ModuleUpdate() {
   const acc = useStore((s) => s.accounts[s.currentAccountId]);
