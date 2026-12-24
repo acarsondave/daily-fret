@@ -47,13 +47,13 @@ const clip = { id: 'c', sessionId: 'c', kind: 'session', date: day(3), taskId: '
   durationMs: 6000, bytes: 1e6, mimeType: 'video/mp4', quality: 'standard', width: 640, height: 360, hasAudio: true, starred: true, endedBy: 'complete', location: { backend: 'indexeddb', key: 'c' } };
 
 const browser = await launch();
-async function open({ viewport = { width: 390, height: 844 }, account = practised, clips = [], signedIn = false, wait = true, ...options } = {}) {
+async function open({ viewport = { width: 390, height: 844 }, account = practised, known = null, clips = [], signedIn = false, wait = true, ...options } = {}) {
   const ctx = await browser.newContext({ ...contextOptions(viewport), serviceWorkers: 'block', ...options });
   await ctx.route('https://arpely.com/**', (r) => r.fulfill({ contentType: 'text/html', body: '<title>arpely</title>' }));
-  await ctx.addInitScript(([acc, rec]) => {
-    if (acc && !localStorage.getItem('daily-fret-storage')) localStorage.setItem('daily-fret-storage', JSON.stringify({ state: { currentAccountId: 'anonymous', accounts: { anonymous: acc } }, version: 0 }));
+  await ctx.addInitScript(([acc, rec, other]) => {
+    if (acc && !localStorage.getItem('daily-fret-storage')) localStorage.setItem('daily-fret-storage', JSON.stringify({ state: { currentAccountId: 'anonymous', accounts: { anonymous: acc, ...(other ? { 'made-up': other } : {}) } }, version: 0 }));
     if (rec.length) localStorage.setItem('daily-fret-recordings', JSON.stringify({ state: { recordings: rec, settings: { enabled: false, cadence: 'weekly', quality: 'standard', filmDay: 1, filmNoticeOn: null, filmSkipOn: null, keepSessions: 8, cameraId: null }, lastPrune: null }, version: 0 }));
-  }, [account, clips]);
+  }, [account, clips, known]);
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e).slice(0, 200)));
@@ -93,6 +93,7 @@ try {
     ['signed-in-with-clips', { signedIn: true, clips: [clip] }, /same email.*Recordings stay here/s, /Create an account/],
     ['signed-out', {}, /only on this device.*Create an account.*notes\./s, /same email|Recordings/],
     ['signed-out-with-clips', { clips: [clip] }, /Create an account.*Recordings stay here/s, /same email/],
+    ['signed-out-known-account', { known: practised }, /Sign in with your Daily Fret email/, /Create an account|only on this device/],
     ['first-visit', { account: null }, /New here\?/, /only on this device|same email|Recordings/],
   ]) {
     const { ctx, page } = await open(options);
@@ -172,6 +173,26 @@ try {
     check('for the rest of this opening', !(await shown(page)));
     await ctx.close();
   }
+  // A real press at the middle of each button, after bringing it into view the
+  // way a player would. Something lying on top fails it.
+  for (const [width, height] of [[320, 568], [375, 667], [393, 659], [390, 844], [844, 390], [820, 1180], [1024, 768], [1280, 720], [1440, 900], [1920, 1080]]) {
+    for (const [who, account] of [['new', null], ['practised', practised]]) {
+      const { ctx, page } = await open({ account, viewport: { width, height } });
+      const result = await page.evaluate(() => {
+        const free = (e) => { const r = e.getBoundingClientRect(); const y = [r.top + 3, r.top + r.height / 2, r.bottom - 3]; return y.every((at) => e.contains(document.elementFromPoint(r.left + r.width / 2, at))); };
+        const start = [...document.querySelectorAll('button')].find((b) => /Start the session/.test(b.textContent));
+        const atRest = start ? free(start) : null;
+        const buttons = [...document.querySelectorAll('.task-go')];
+        const blocked = buttons.filter((b) => { b.scrollIntoView({ block: 'nearest' }); return !free(b); }).length;
+        start?.scrollIntoView({ block: 'nearest' });
+        return { rows: buttons.length, blocked, atRest, start: start ? free(start) : null };
+      });
+      check(`${width}x${height} ${who}: Start and every task can be pressed`, result.rows > 0 && result.blocked === 0 && result.start !== false, JSON.stringify(result));
+      if (who === 'practised') await shot(page, `room-${width}x${height}`);
+      await ctx.close();
+    }
+  }
+
   // The starter list: twelve tasks, long enough to run under the card.
   for (const [name, viewport] of [['phone', { width: 390, height: 844 }], ['tablet', { width: 820, height: 1180 }], ['desktop', { width: 1440, height: 900 }]]) {
     const { ctx, page } = await open({ account: null, viewport });
@@ -198,6 +219,22 @@ try {
       await shot(page, `after-answer-${name}`);
       await ctx.close();
     }
+  }
+  {
+    const soon = new Date(Date.now() + 90_000);
+    const time = `${String(soon.getHours()).padStart(2, '0')}:${String(soon.getMinutes()).padStart(2, '0')}`;
+    const ctx = await browser.newContext({ ...contextOptions({ width: 1440, height: 900 }), serviceWorkers: 'block' });
+    await ctx.addInitScript(([acc]) => {
+      window.sent = [];
+      window.Notification = class { static permission = 'granted'; constructor(title) { window.sent.push(title); } };
+      localStorage.setItem('daily-fret-storage', JSON.stringify({ state: { currentAccountId: 'anonymous', accounts: { anonymous: acc } }, version: 0 }));
+    }, [{ ...practised, reminder: { time, days: [0, 1, 2, 3, 4, 5, 6], notify: true } }]);
+    const page = await ctx.newPage();
+    await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+    await card(page).waitFor({ timeout: 60000 });
+    const sent = await page.waitForFunction(() => window.sent.length > 0, null, { timeout: 100_000 }).then(() => true, () => false);
+    check('a reminder still goes out while the card is unanswered', sent && (await shown(page)));
+    await ctx.close();
   }
   {
     const { ctx, page } = await open();

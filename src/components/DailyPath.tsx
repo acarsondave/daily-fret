@@ -643,12 +643,8 @@ export function DailyPath({ onOpenAccount }: { onOpenAccount: () => void }) {
         <div className="task-container">
           {/* Above the list, not over it: the thing it is asking you to do is
               right there underneath. */}
-          {!arpelyAsking && (
-            <>
-              <ModuleUpdate />
-              <PracticeNudge onStart={openCoached} />
-            </>
-          )}
+          {!arpelyAsking && <ModuleUpdate />}
+          <PracticeNudge onStart={openCoached} held={arpelyAsking} />
           <div
             ref={listRef}
             className={clsx(

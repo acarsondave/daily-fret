@@ -5,6 +5,8 @@ import { nudgeMessage } from '../lib/reminders';
 import './PracticeNudge.css';
 
 interface Props {
+  /** Something else is asking first. Only the words wait: the reminder's own timer runs on. */
+  held?: boolean;
   onStart: () => void;
 }
 
@@ -21,9 +23,9 @@ interface Props {
  * over. So it names the gap plainly, offers the smallest possible way back in,
  * and can be dismissed for the day in one tap.
  */
-export function PracticeNudge({ onStart }: Props) {
+export function PracticeNudge({ onStart, held = false }: Props) {
   const { show, missed, dismiss } = usePracticeReminder();
-  if (!show) return null;
+  if (!show || held) return null;
 
   return (
     <motion.div
