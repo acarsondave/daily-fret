@@ -11,7 +11,7 @@ import './ArpelyBanner.css';
 const SETTLE_MS = 700;
 /** An installed app is resumed far more often than it is loaded. Coming back after this is opening it. */
 const AWAY_MS = 30 * 60 * 1000;
-/** The page keeps the card's room this long after it goes, so the second half of a double press on Stay lands on nothing. */
+/** The page keeps the card's room at least this long after it goes, so the second half of a double press on Stay lands on nothing. */
 const ROOM_MS = 500;
 
 type Phase = 'waiting' | 'open' | 'done';
@@ -68,6 +68,31 @@ interface Props {
  * one rather than to sign in. Someone with nothing recorded yet is not told
  * about practice they do not have.
  */
+/**
+ * Takes the card's room back out of the page, but not from under someone who has
+ * scrolled into it: that would pull the list down just as they reach for a task.
+ * They keep it until they scroll away. Returns a way to call it off.
+ */
+function giveBackRoom(page: HTMLElement): () => void {
+  const room = parseFloat(page.style.getPropertyValue('--arpely-height')) || 0;
+  const standingInIt = (el: Element | null) =>
+    !!el && el.scrollTop > Math.max(0, el.scrollHeight - el.clientHeight - room);
+  const tryIt = () => {
+    if (standingInIt(page) || standingInIt(page.querySelector('.task-list-scrollable'))) return;
+    page.style.removeProperty('--arpely-height');
+    stop();
+  };
+  const timer = setTimeout(() => {
+    page.addEventListener('scroll', tryIt, { capture: true, passive: true }); // the list's own scrolling does not bubble
+    tryIt();
+  }, ROOM_MS);
+  const stop = () => {
+    clearTimeout(timer);
+    page.removeEventListener('scroll', tryIt, { capture: true });
+  };
+  return stop;
+}
+
 export function ArpelyBanner({ busy, onOpenAccount, onAsking, onReturnFocus }: Props) {
   const online = useOnline();
   // `syncing` before the user is known means a returning account, so the wording
@@ -79,7 +104,7 @@ export function ArpelyBanner({ busy, onOpenAccount, onAsking, onReturnFocus }: P
   const hasFootage = useRecordingStore((s) => s.recordings.length > 0);
   const calm = useReducedMotion();
   const cardRef = useRef<HTMLElement>(null);
-  const roomRef = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const keepRoomRef = useRef<() => void>(undefined);
   const [phase, close] = useOncePerOpening(busy || !online);
   const open = phase === 'open';
 
@@ -102,14 +127,14 @@ export function ArpelyBanner({ busy, onOpenAccount, onAsking, onReturnFocus }: P
     const el = cardRef.current;
     const page = el?.closest<HTMLElement>('.center-content');
     if (!asking || !el || !page) return;
-    clearTimeout(roomRef.current);
+    keepRoomRef.current?.();
     const measure = () => page.style.setProperty('--arpely-height', `${el.offsetHeight}px`);
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(el);
     return () => {
       observer.disconnect();
-      roomRef.current = setTimeout(() => page.style.removeProperty('--arpely-height'), ROOM_MS);
+      keepRoomRef.current = giveBackRoom(page);
     };
   }, [asking]);
 

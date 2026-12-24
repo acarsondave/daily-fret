@@ -219,6 +219,10 @@ try {
     await page.waitForTimeout(1000);
     const after = await place();
     check(`${width}x${height}: Stay keeps the reader's place`, Math.abs(after - before) <= 2 && !(await shown(page)), `${before} -> ${after}`);
+    // At the very end of the page the room is left until they scroll away, then goes.
+    await page.evaluate(() => { for (const e of document.querySelectorAll('.task-list-scrollable, .center-content')) e.scrollTop = 0; });
+    await page.waitForTimeout(300);
+    check(`${width}x${height}: and the page then takes its room back`, await page.evaluate(() => !document.querySelector('.center-content').style.getPropertyValue('--arpely-height')));
     await ctx.close();
   }
 
