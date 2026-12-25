@@ -7,7 +7,7 @@ A guitar practice app that listens while you play. You build a short daily routi
 It runs in the browser and works without an account. The microphone is analysed on your device, and the app never uploads sound or video.
 
 > [!NOTE]
-> Daily Fret is the first version of an idea that is now being rebuilt as a new app called Arpely. Fixes are welcome here. Please open an issue before you start on a large feature.
+> Daily Fret is the first version of an idea that has been rebuilt as [Arpely](https://arpely.com). It stays online. Fixes are welcome here. Please open an issue before you start on a large feature.
 
 ## What it does
 
