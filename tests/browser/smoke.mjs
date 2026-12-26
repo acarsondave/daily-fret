@@ -422,6 +422,8 @@ const sideways = (page) =>
     seed({ reminder: { time: '00:01', days: [0, 1, 2, 3, 4, 5, 6], notify: false }, dailyLogs: logs }),
     { width: 390, height: 850 },
   );
+  // The Arpely card asks first; the nudge waits for its answer.
+  await page.getByRole('button', { name: 'Stay here' }).click();
   await page.waitForSelector('.nudge');
   const text = await page.locator('.nudge-text').innerText();
   check('it appears', true);
