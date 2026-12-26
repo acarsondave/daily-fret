@@ -53,7 +53,7 @@ export default defineConfig({
         // 4 MB) in exchange for "everything works offline". Files whose content
         // did not change keep their revision, so a later deploy only downloads
         // the clips that are new or changed.
-        globPatterns: ['**/*.{js,css,html,svg,png,woff2,woff,mp3,wav,ogg,m4a,json,webmanifest,wasm,onnx}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,webp,woff2,woff,mp3,wav,ogg,m4a,json,webmanifest,wasm,onnx}'],
         navigateFallback: 'index.html',
         // Cloudflare Pages serves a root 404.html with a real 404 for paths that
         // do not exist (without one it answers index.html 200 for everything,

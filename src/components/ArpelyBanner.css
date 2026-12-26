@@ -1,82 +1,136 @@
-/* Arpely's introduction. One of this app's own cards, resting at the bottom of
-   the screen where a thumb is; the orange mark is the only thing on it that is
-   not from here. Lives in the list's layer, so the header, Quick setup and every
-   dialog sit above it without being told to. */
+/* Arpely's introduction: the card is a guitar's headstock. The name is inlaid in
+   the wood as the first word of the headline, and the rest is set beneath it,
+   between two strings. Nothing stands outside the card, so nothing is cut across
+   behind it. It sits at the bottom of the screen where a thumb is, in the list's
+   layer, so the header, Quick setup and every dialog are above it without being
+   told to be. */
 .arpely {
+  --brand: #c93400;
+  --deep: #150d0a; /* the wood where the light gives out */
+  --pad: var(--space-3);
   position: fixed;
   z-index: 31; /* over the rail; opening the rail's menu puts the card away */
   left: var(--space-3);
   right: var(--space-3);
   bottom: calc(var(--space-3) + env(safe-area-inset-bottom));
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
-  max-height: 60dvh; /* with very large text the words scroll and the page keeps the rest */
+  max-width: 366px;
+  max-height: clamp(60dvh, 14rem, 68dvh); /* with very large text the words scroll and the page keeps the rest */
+  margin-inline: auto;
+  overflow: hidden;
+  overflow: clip; /* the picture is bigger than the card, and must not become something to scroll */
+  border-radius: var(--radius-xl);
+  background: var(--deep);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.6);
+  transition: opacity 0.32s var(--ease-out), transform 0.32s var(--ease-out);
+}
+.arpely.is-waiting,
+.arpely.is-leaving {
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(16px);
+}
+.arpely.is-waiting { transition: none; }
+.arpely.is-leaving { /* LEAVE_MS in ArpelyBanner.tsx */
+  transition: opacity 0.16s ease-out, transform 0.16s ease-out, visibility 0s 0.16s;
+}
+
+.arpely-guitar {
+  position: absolute;
+  top: -6.2cqw;
+  left: -6.25cqw;
+  width: 112.5cqw;
+  max-width: none;
+  height: auto;
+  pointer-events: none;
+}
+/* The lamp is at the top of the card. Below the name its light falls away, which
+   is what the words are read against. */
+.arpely::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(transparent 12cqw, rgb(21 13 10 / 0.62) 25cqw, rgb(21 13 10 / 0.8) 42cqw, var(--deep) 66cqw);
+  pointer-events: none;
+}
+/* The card's edge, over the picture. */
+.arpely::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border: 1px solid rgb(255 226 190 / 0.16);
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.arpely-words {
+  position: relative;
+  z-index: 2;
+  min-height: 0;
   overflow-y: auto;
-  padding: var(--space-4);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-lg);
-  background: var(--surface-color);
-  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.55);
+  padding: 21.3cqw 15cqw 0; /* under the name, inside the strings */
+  text-align: center;
+  text-wrap: balance;
 }
-
-.arpely-head {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-}
-
-.arpely-mark {
-  flex-shrink: 0;
-  width: 32px;
-  height: 32px;
+.arpely-words.has-more {
+  -webkit-mask-image: linear-gradient(#000 calc(100% - 1.6em), transparent);
+  mask-image: linear-gradient(#000 calc(100% - 1.6em), transparent);
 }
 
 .arpely-title {
   margin: 0;
   font-family: var(--font-primary);
-  font-size: var(--text-md);
+  font-size: 1.3rem;
   font-weight: 600;
-  line-height: 1.3;
-  color: var(--text-primary);
-  text-wrap: balance;
+  line-height: 1.12;
+  letter-spacing: var(--tracking-tight);
+  color: #fff;
+}
+.arpely-name {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+/* No picture yet, or none coming: the name stands where the inlay would be. */
+:where(.is-unpictured) .arpely-name {
+  inset: 6cqw 0 auto;
+  width: auto;
+  height: auto;
+  clip-path: none;
+  font-size: 11cqw;
 }
 
-.arpely-new,
-.arpely-carry {
-  margin: 0;
+.arpely-words p {
+  margin: 1px 0 0;
   font-family: var(--font-secondary);
   font-size: var(--text-sm);
-  line-height: 1.5;
+  line-height: 1.35;
+  color: #e3d5c8;
 }
-.arpely-new { color: var(--text-primary); }
-.arpely-carry { margin-top: var(--space-2); color: var(--text-secondary); }
+/* Air under the headline, when what follows is short enough to leave some. */
+.arpely-words:not(:has(.arpely-first)) > .arpely-title:nth-last-child(-n + 3) + p { margin-top: 5px; }
+.arpely-words .arpely-first { font-weight: 600; color: #ffc48a; }
+.arpely-words p > span { white-space: nowrap; }
 
-.arpely-link {
-  padding: 0;
-  border: 0;
-  background: none;
-  font: inherit;
-  color: var(--accent-primary);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  cursor: pointer;
-}
-
-/* The two answers, side by side and the same size: staying is a real choice. */
+/* The answers are the same size: staying is a real choice. */
 .arpely-acts {
+  position: relative;
+  z-index: 2;
+  flex: none;
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
-  /* The answers stay in view when the words have to scroll. */
-  position: sticky;
-  bottom: calc(-1 * var(--space-4));
-  margin-bottom: calc(-1 * var(--space-4));
-  padding-bottom: var(--space-4);
-  background: var(--surface-color);
-  box-shadow: 0 calc(-1 * var(--space-2)) 0 var(--surface-color);
+  padding: var(--space-2) var(--pad) var(--pad);
 }
 
+.arpely-create,
 .arpely-stay,
 .arpely-go {
   flex: 1 0 0;
@@ -86,34 +140,49 @@
   justify-content: center;
   min-height: 44px;
   padding: 0 var(--space-3);
-  border: 1px solid var(--border-default);
+  border: 1px solid rgb(255 226 190 / 0.3);
   border-radius: var(--radius-full);
-  background: transparent;
+  background: #21150f;
   font-family: var(--font-secondary);
-  font-size: var(--text-sm);
+  font-size: 0.9rem;
   font-weight: 600;
-  color: var(--text-primary);
+  line-height: 1.2; /* the link and the buttons sit on one line */
+  color: #fff;
   text-decoration: none;
   cursor: pointer;
   transition: background var(--dur-fast) ease, transform var(--dur-fast) var(--ease-out);
 }
-.arpely-go {
+.arpely-acts:not(.is-three) .arpely-go,
+.arpely-create {
   border-color: transparent;
-  background: var(--accent-primary);
-  color: #0b1220;
+  background: var(--brand);
+}
+.is-three > * { flex: 1 0 auto; padding: 0 var(--space-2); font-size: 0.85rem; }
+
+/* The narrowest phones, and large text: three answers take two rows, and what is new gives way to what is lost. */
+@container (max-width: 19.5rem) {
+  .arpely-words:has(.arpely-first) .arpely-new { display: none; }
+  .is-three > * { flex-basis: 40%; }
+}
+
+/* The largest text on the smallest phones: the words take the picture's room, and say the name themselves. */
+@container (max-width: 11rem) {
+  .arpely-guitar { display: none; }
+  .arpely-words { padding: var(--space-3) var(--space-3) 0; }
+  .arpely-name { position: static; clip-path: none; font-size: inherit; }
+  .arpely-title { font-size: 1rem; }
 }
 
 @media (hover: hover) {
-  .arpely-stay:hover { background: var(--surface-hover); }
-  .arpely-go:hover { background: #5cc9fa; }
+  .arpely-stay:hover,
+  .arpely-go:hover { background: #32211a; }
+  .arpely-acts:not(.is-three) .arpely-go:hover,
+  .arpely-create:hover { background: #b52f00; }
 }
-.arpely-stay:active,
-.arpely-go:active { transform: scale(0.98); }
+.arpely-acts > :active { transform: scale(0.97); }
 
-.arpely-link:focus-visible,
-.arpely-stay:focus-visible,
-.arpely-go:focus-visible {
-  outline: 2px solid var(--accent-primary);
+.arpely-acts > :focus-visible {
+  outline: 2px solid #fff;
   outline-offset: 2px;
 }
 
@@ -174,11 +243,16 @@
     left: auto;
     right: var(--space-6);
     bottom: calc(var(--space-6) + env(safe-area-inset-bottom));
-    width: 400px;
+    width: 366px;
   }
 }
 
-/* A phone on its side: low and wide, with the answers beside the words. */
+/* On a short laptop screen it sits lower, so that Start stays clear above it. */
+@media (min-width: 700px) and (min-height: 481px) and (max-height: 800px) {
+  .arpely { bottom: 10px; }
+}
+
+/* A phone on its side: the headstock at one end, the words beside it, the answers at the other. */
 @media (max-height: 480px) and (min-width: 560px) {
   /* The wordmark yields here as it already does on an upright phone. */
   .center-content:has(.arpely) + .app-footer { display: none; }
@@ -187,30 +261,45 @@
     right: calc(var(--space-3) + env(safe-area-inset-right));
     bottom: calc(var(--space-2) + env(safe-area-inset-bottom));
     width: auto;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: var(--space-2) var(--space-4);
-    padding: var(--space-3) var(--space-4);
+    max-width: none;
+    flex-direction: row;
+    align-items: center;
+    --art: clamp(148px, 26vw, 250px);
   }
-  .arpely-mark { width: 24px; height: 24px; }
-  .arpely-acts {
-    grid-column: 2;
-    grid-row: 1 / span 2;
+  .arpely-guitar { top: 3px; left: var(--space-2); width: var(--art); }
+  .arpely::before { display: none; }
+  .arpely-words {
+    flex: 1;
+    align-self: stretch;
+    display: flex; /* centred when it fits, scrolled from the top when it does not */
     flex-direction: column;
-    justify-content: center;
-    align-self: center;
-    top: 0;
-    bottom: 0;
-    margin-bottom: 0;
-    padding-bottom: 0;
+    margin-left: calc(var(--art) + var(--space-4));
+    padding: var(--space-3) 0;
+    text-align: left;
   }
-  .arpely-stay,
-  .arpely-go { flex: 0 0 auto; }
+  /* Too far from the inlay to read on from it, so the name is said again. */
+  .arpely-name { position: static; clip-path: none; font-size: inherit; }
+  .arpely-title { margin-top: auto; font-size: clamp(1.1rem, 2.9vw, 1.5rem); }
+  .arpely-words > :last-child { margin-bottom: auto; }
+  .arpely-acts { flex-direction: column; max-width: 50%; padding: var(--space-3) var(--pad); }
+  .arpely-acts:not(.is-three) > * { flex: 0 0 auto; }
+  /* Create account runs the width of the other two. */
+  .arpely-acts.is-three { flex-flow: row wrap; width: 14rem; }
+  .is-three > * { flex-basis: 40%; }
+
+  @container (max-width: 38rem) {
+    .arpely-words:has(.arpely-first) .arpely-new { display: none; }
+  }
+  /* With larger text the words need the picture's room, and say the name themselves. */
+  @container (max-width: 33rem) {
+    .arpely-guitar { display: none; }
+    .arpely-words { margin-left: var(--space-4); }
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .arpely-stay,
-  .arpely-go { transition: none; }
-  .arpely-stay:active,
-  .arpely-go:active { transform: none; }
+  .arpely.is-waiting,
+  .arpely.is-leaving { transform: none; }
+  .arpely-acts > * { transition: none; }
+  .arpely-acts > :active { transform: none; }
 }

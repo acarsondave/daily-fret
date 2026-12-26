@@ -79,4 +79,5 @@ Bug reports from real guitars are the most useful thing you can send. See [CONTR
 - The songs in `src/data/songs.ts` belong to their writers and publishers.
 - The fonts are Outfit and Plus Jakarta Sans, under the SIL Open Font License. Their licences are beside them in `public/fonts`.
 - The coach's voice was made with [ElevenLabs](https://elevenlabs.io) on its free plan, for non-commercial use. If you reuse the code in something commercial, record your own clips.
+- The guitar on the Arpely card is our own render. Its wood is [Rosewood Veneer 1](https://polyhaven.com/a/rosewood_veneer1) from Poly Haven (CC0), and the name on it is set in [Yellowtail](https://fonts.google.com/specimen/Yellowtail) (Apache-2.0).
 - ear-engine is Apache-2.0. Its licence and notices are in `src/vendor/ear-engine`.
