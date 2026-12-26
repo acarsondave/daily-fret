@@ -1,6 +1,6 @@
 import { initializeApp } from "firebase/app";
-import { getAuth } from "firebase/auth";
-import { initializeFirestore } from "firebase/firestore";
+import { connectAuthEmulator, getAuth } from "firebase/auth";
+import { connectFirestoreEmulator, initializeFirestore } from "firebase/firestore";
 
 const firebaseConfig = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
@@ -23,3 +23,13 @@ export const db = initializeFirestore(app, {
   ignoreUndefinedProperties: true,
   experimentalAutoDetectLongPolling: true,
 });
+
+// Local development and tests can point at the emulators: Auth at e.g.
+// http://127.0.0.1:9099, Firestore at 127.0.0.1:8080. Unset in every deploy.
+if (import.meta.env.VITE_FIREBASE_AUTH_EMULATOR) {
+  connectAuthEmulator(auth, import.meta.env.VITE_FIREBASE_AUTH_EMULATOR, { disableWarnings: true });
+}
+if (import.meta.env.VITE_FIRESTORE_EMULATOR) {
+  const [host, port] = import.meta.env.VITE_FIRESTORE_EMULATOR.split(":");
+  connectFirestoreEmulator(db, host, Number(port));
+}
