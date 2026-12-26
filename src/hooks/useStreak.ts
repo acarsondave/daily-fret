@@ -1,6 +1,8 @@
 import { useMemo } from 'react';
 import { useUserData } from '../store';
 import { completedCount } from '../lib/taskSplit';
+import { daysRunning, practisedDays } from '../lib/practisedDays';
+import { useSharedLogs } from '../store/arpelyDays';
 
 const iso = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -12,10 +14,12 @@ const iso = (d: Date) =>
  * logs alone: a strip computed at 23:50 was the strip shown the next morning,
  * one day behind, until something happened to write a log (hooks/useToday).
  * Counts are read through the task split map, so a day that completed a task
- * since split into three reads as the three it now is.
+ * since split into three reads as the three it now is. Days practised in Arpely
+ * on the same account count too.
  */
 export function useStreak(today: string) {
-  const { dailyLogs, taskSplits } = useUserData();
+  const { dailyLogs: own, taskSplits } = useUserData();
+  const dailyLogs = useSharedLogs(own);
 
   return useMemo(() => {
     const [y, m, d] = today.split('-').map(Number);
@@ -27,12 +31,7 @@ export function useStreak(today: string) {
       return { date, day, count: completedCount(dailyLogs[date], taskSplits) };
     };
 
-    let currentStreak = 0;
-    for (let i = 0; i < 1000; i++) {
-      if (countOn(i).count > 0) currentStreak++;
-      // Today not practised yet does not break a run that reached yesterday.
-      else if (i > 0) break;
-    }
+    const currentStreak = daysRunning(practisedDays(dailyLogs), today);
 
     const graphData = [];
     for (let i = 6; i >= 0; i--) {

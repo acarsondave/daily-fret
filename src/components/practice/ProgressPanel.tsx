@@ -12,7 +12,9 @@ import {
 } from '../../lib/drillStats';
 import { readiness, CHANGES_BAR, ROTATION_BAR, type Readiness } from '../../lib/readiness';
 import { parseRingKey, parseSweepKey } from '../../lib/drillKeys';
-import { restAdvice, computeXp } from '../../lib/xp';
+import { computeXp } from '../../lib/xp';
+import { daysRunning, practisedDays } from '../../lib/practisedDays';
+import { useSharedLogs } from '../../store/arpelyDays';
 import { getTodayString, useUserData } from '../../store';
 import { ProgressChart } from './ProgressChart';
 import { EmptyState } from './EmptyState';
@@ -120,6 +122,7 @@ interface Props {
 export function ProgressPanel({ onPracticePair, onStartSession }: Props) {
   const { pairs, tasks, any } = useDrillStats();
   const { dailyLogs } = useUserData();
+  const sharedLogs = useSharedLogs(dailyLogs);
   // Read once and handed down, so every row and the focus line agree about
   // what day it is even if the panel is open across midnight.
   const today = getTodayString();
@@ -128,18 +131,16 @@ export function ProgressPanel({ onPracticePair, onStartSession }: Props) {
   const sortedTasks = useMemo(() => [...tasks].sort((a, b) => b.best - a.best), [tasks]);
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
 
-  // Both counts come from lib/xp so the Numbers tab and the Awards tab can
-  // never disagree about how much practice happened. This panel used to carry
-  // its own streak that counted a day as practised if any task was ticked,
-  // which xp.ts deliberately refuses to do; the two answers differed by weeks.
+  // What was measured comes from lib/xp, as on the Awards tab. The run of days is
+  // the home screen's streak, so the two can never disagree.
   const totals = useMemo(() => {
     const xp = computeXp(dailyLogs);
     return {
       days: xp.practiceDays,
       results: xp.totalResults,
-      streak: restAdvice(dailyLogs, today).run,
+      streak: daysRunning(practisedDays(sharedLogs), today),
     };
-  }, [dailyLogs, today]);
+  }, [dailyLogs, sharedLogs, today]);
 
   if (!any) {
     return (

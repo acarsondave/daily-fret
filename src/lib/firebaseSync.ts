@@ -16,6 +16,8 @@ import { useStore, type UserData } from "../store";
 import { useAuthStore, rememberSession } from "./authStore";
 import type { Routine } from "../types";
 import { retryDelayMs } from "./syncRetry";
+import { followArpelyDays } from "./arpelySync";
+import { keepArpelyDaysSignedOut } from "../store/arpelyDays";
 
 export const signIn = (email: string, password: string) =>
   signInWithEmailAndPassword(auth, email, password);
@@ -70,6 +72,7 @@ const snapshotDoc = (routineJson: string, reason: "edited" | "deleted") => {
 let firestoreUnsubscribe: (() => void) | null = null;
 let storeUnsubscribe: (() => void) | null = null;
 let detachFlush: (() => void) | null = null;
+let arpelyUnsubscribe: (() => void) | null = null;
 
 // How long the first cloud read may take. Firestore's own offline error arrives
 // after about ten seconds; a person standing on a train platform should not wait
@@ -126,6 +129,8 @@ export const startAuthListener = () => {
       detachFlush();
       detachFlush = null;
     }
+    arpelyUnsubscribe?.();
+    arpelyUnsubscribe = null;
 
     try {
     if (user) {
@@ -185,6 +190,8 @@ export const startAuthListener = () => {
 
       // Keep the local anonymous mirror aligned so logging out preserves data.
       useStore.getState().syncFromRemote('anonymous', useStore.getState().accounts[user.uid]);
+
+      arpelyUnsubscribe = followArpelyDays(user.uid);
 
       let isSyncing = false;
       let uploadTimeout: ReturnType<typeof setTimeout> | null = null;
@@ -285,7 +292,10 @@ export const startAuthListener = () => {
       const state = useStore.getState();
       const currentId = state.currentAccountId;
       if (currentId !== 'anonymous' && state.accounts[currentId] && !state.unresolvedAccounts[currentId]) {
+        // The signed-out copy keeps whichever practice is newer. Only this account's brings its Arpely days along.
+        const taken = (state.accounts.anonymous?.updatedAt ?? 0) <= (state.accounts[currentId].updatedAt ?? 0);
         state.syncFromRemote('anonymous', state.accounts[currentId]);
+        if (taken) keepArpelyDaysSignedOut(currentId);
       }
       useStore.getState().switchAccount('anonymous');
     }

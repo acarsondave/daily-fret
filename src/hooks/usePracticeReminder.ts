@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { getTodayString, useStore, useUserData } from '../store';
+import { sharedLogsOf, useSharedLogs } from '../store/arpelyDays';
 import { msUntilNext, nudgeDecision, practisedOn, type NudgeDecision } from '../lib/reminders';
 
 // Re-checked on a slow tick rather than a timer set to the exact minute: a
@@ -20,7 +21,7 @@ export function usePracticeReminder(): NudgeDecision & { dismiss: () => void } {
   const account = useUserData();
   const markNudged = useStore((s) => s.markNudged);
   const reminder = account.reminder;
-  const logs = account.dailyLogs;
+  const logs = useSharedLogs(account.dailyLogs);
 
   const [now, setNow] = useState(() => new Date());
 
@@ -49,7 +50,7 @@ export function usePracticeReminder(): NudgeDecision & { dismiss: () => void } {
       if (delay === null) return;
       timer = window.setTimeout(() => {
         const today = getTodayString();
-        if (!practisedOn(useStore.getState().accounts[useStore.getState().currentAccountId]?.dailyLogs ?? {}, today)) {
+        if (!practisedOn(sharedLogsOf(useStore.getState().currentAccountId), today)) {
           try {
             new Notification('Guitar practice', {
               body: 'Your routine is waiting.',

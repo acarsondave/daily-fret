@@ -26,6 +26,8 @@ import { DEFAULT_PRACTICE_BPM } from '../lib/tempo';
 import { sanitizeMinutes, formatDuration } from '../lib/coached';
 import { looksLikeTab } from '../lib/tab';
 import { isTaskDone, recordThroughSplit } from '../lib/taskSplit';
+import { tickedInArpely } from '../lib/arpelyDays';
+import { clearArpelyTick, useArpelyDays } from '../store/arpelyDays';
 // One definition of what each drill's number means, shared with Progress.
 import { DRILL_UNIT, DRILL_LABEL } from '../lib/drills';
 import { SongPicker } from './SongPicker';
@@ -140,10 +142,14 @@ export const TaskRow = memo(function TaskRow({ routineId, taskId, title, descrip
   // so unrelated mutations don't trigger a render here).
   // Read through the split map, so a task split out of one completed earlier
   // today (before the split) is still done (lib/taskSplit.ts).
-  const isCompleted = useStore((s) => {
+  const doneHere = useStore((s) => {
     const acc = s.accounts[s.currentAccountId];
     return isTaskDone(acc?.dailyLogs?.[today], taskId, acc?.taskSplits);
   });
+  const accountId = useStore((s) => s.currentAccountId);
+  const splits = useStore((s) => s.accounts[s.currentAccountId]?.taskSplits);
+  const doneInArpely = useArpelyDays((s) => tickedInArpely(s[accountId], today, taskId, splits));
+  const isCompleted = doneHere || doneInArpely;
 
   // The storage keys this task's results live under. Every one of them names
   // what the drill plays rather than the row it is played from, so the badge
@@ -630,6 +636,12 @@ export const TaskRow = memo(function TaskRow({ routineId, taskId, title, descrip
         ? 'is-underway'
         : 'is-planned';
 
+  const clearToday = () => {
+    // Nothing of its own to take back when only Arpely has it: an edit here would be an empty day.
+    if (doneHere || record) clearTaskRecord(today, taskId);
+    clearArpelyTick(accountId, today, taskId, splits, record?.at);
+  };
+
   const start = () => onStart?.({ id: taskId, title, description, duration, drill, blocks });
 
   return (
@@ -645,7 +657,7 @@ export const TaskRow = memo(function TaskRow({ routineId, taskId, title, descrip
             </ContextMenuItem>
           )}
           {(isCompleted || record) && (
-            <ContextMenuItem onClick={() => clearTaskRecord(today, taskId)}>
+            <ContextMenuItem onClick={clearToday}>
               <CloseIcon size={16} /> Clear today's record
             </ContextMenuItem>
           )}

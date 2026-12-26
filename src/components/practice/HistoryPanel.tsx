@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import clsx from 'clsx';
 import { CaretDownIcon, TrophyIcon } from '../icons';
 import { getTodayString, useDrillLogs, useUserData } from '../../store';
+import { useSharedLogs } from '../../store/arpelyDays';
 import { buildHistory, weeklyTotals, type HistoryDay } from '../../lib/history';
 import { EmptyState } from './EmptyState';
 import { HistoryPreview } from './EmptyPreviews';
@@ -37,7 +38,7 @@ export function HistoryPanel({ onStartSession }: Props) {
   // alias map, and read raw it would be listed as "a drill since removed" on a
   // day the player can remember practising. The routines still come from the
   // account, because the plan a day was run against is not a drill result.
-  const drillLogs = useDrillLogs();
+  const sharedLogs = useSharedLogs(useDrillLogs());
   const [shown, setShown] = useState(PAGE);
   // `undefined` means the player has not chosen yet, which is not the same as
   // having closed everything: the newest day opens itself so the tab answers
@@ -45,8 +46,8 @@ export function HistoryPanel({ onStartSession }: Props) {
   const [open, setOpen] = useState<string | null | undefined>(undefined);
 
   const days = useMemo(
-    () => buildHistory(drillLogs, data.routines, data.taskSplits),
-    [drillLogs, data.routines, data.taskSplits],
+    () => buildHistory(sharedLogs, data.routines, data.taskSplits),
+    [sharedLogs, data.routines, data.taskSplits],
   );
   const weeks = useMemo(
     () => weeklyTotals(days, getTodayString()).slice(-WEEKS_SHOWN),

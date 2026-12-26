@@ -4,7 +4,9 @@ import { Modal } from './Modal';
 import { CheckIcon, SessionIcon } from './icons';
 import { useStore, useUserData } from '../store';
 import { useToday } from '../hooks/useToday';
+import { tickedInArpely } from '../lib/arpelyDays';
 import { completedSet } from '../lib/taskSplit';
+import { useArpelyDays } from '../store/arpelyDays';
 import { taskMinutes } from '../lib/coached';
 import type { Routine, Task } from '../types';
 import './QuickPaths.css';
@@ -63,6 +65,8 @@ function summarise(tasks: readonly Task[]): string {
 export function QuickPaths({ isOpen, routine, onClose, onStart }: Props) {
   const account = useUserData();
   const today = useToday();
+  const accountId = useStore((s) => s.currentAccountId);
+  const arpely = useArpelyDays((s) => s[accountId]);
   const remembered = account.quickPaths?.[routine.id];
   const done = useMemo(
     () => completedSet(account.dailyLogs[today], account.taskSplits),
@@ -140,7 +144,7 @@ export function QuickPaths({ isOpen, routine, onClose, onStart }: Props) {
                 {section.tasks.map((task) => {
                   const on = picked.has(task.id);
                   const minutes = taskMinutes(task);
-                  const isDone = done.has(task.id);
+                  const isDone = done.has(task.id) || tickedInArpely(arpely, today, task.id, account.taskSplits);
                   return (
                     <button
                       key={task.id}

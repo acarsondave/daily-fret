@@ -4,6 +4,8 @@ import {
   TallyIcon, TargetIcon, TrophyIcon,
 } from '../icons';
 import { useAchievements } from '../../hooks/useAchievements';
+import { longestRun, practisedDays } from '../../lib/practisedDays';
+import { useSharedLogs } from '../../store/arpelyDays';
 import { BANDS, restAdvice, type LevelStanding, type XpTotals } from '../../lib/xp';
 import { useUserData, getTodayString } from '../../store';
 import type { EarnedAchievement } from '../../data/achievements';
@@ -35,8 +37,9 @@ const STAGGER_CAP = 6;
 
 export function AchievementsPanel() {
   const { xp, level, achievements } = useAchievements();
-  const dailyLogs = useUserData().dailyLogs;
-  const rest = restAdvice(dailyLogs, getTodayString());
+  const sharedLogs = useSharedLogs(useUserData().dailyLogs);
+  const practised = practisedDays(sharedLogs);
+  const rest = restAdvice(sharedLogs, getTodayString());
 
   const shown = achievements.filter((a) => a.earned || !a.hiddenUntilEarned);
   const earned = shown.filter((a) => a.earned);
@@ -62,10 +65,10 @@ export function AchievementsPanel() {
           something in it, because four zeros teach a new player nothing. */}
       {xp.totalRuns > 0 && (
         <section className="ach-figures">
-          <Figure value={xp.practiceDays} label="days practised" />
+          <Figure value={practised.size} label="days practised" />
           <Figure value={xp.totalRuns} label="drills heard" />
           <Figure value={xp.totalBests} label="personal bests" />
-          <Figure value={xp.bestStreak} label="longest run" />
+          <Figure value={longestRun(practised)} label="longest run" />
         </section>
       )}
 

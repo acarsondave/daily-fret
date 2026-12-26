@@ -199,7 +199,7 @@ export const ACHIEVEMENTS: Achievement[] = [
     test: ({ xp }) => ({
       earned: xp.bestStreak >= RUN_DAYS,
       progress: ratio(xp.bestStreak, RUN_DAYS),
-      detail: xp.bestStreak > 0 ? `Longest run so far: ${plural(xp.bestStreak, 'day')}.` : undefined,
+      detail: xp.bestStreak > 0 ? `Longest run heard so far: ${plural(xp.bestStreak, 'day')}.` : undefined,
     }),
   },
   {
@@ -234,7 +234,7 @@ export const ACHIEVEMENTS: Achievement[] = [
     test: ({ xp }) => ({
       earned: xp.practiceDays >= LONG_HAUL_DAYS,
       progress: ratio(xp.practiceDays, LONG_HAUL_DAYS),
-      detail: xp.practiceDays > 0 ? `${plural(xp.practiceDays, 'day')} so far.` : undefined,
+      detail: xp.practiceDays > 0 ? `${plural(xp.practiceDays, 'day')} heard so far.` : undefined,
     }),
   },
   {

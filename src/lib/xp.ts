@@ -13,6 +13,7 @@
 
 import type { DailyLog, TaskRecord } from '../types';
 import { runsFor } from '../store/completion';
+import { daysRunning, practisedDays } from './practisedDays';
 
 /** One run of a drill the app heard, whatever the number was. */
 const RUN_POINTS = 3;
@@ -447,23 +448,7 @@ export interface RestAdvice {
  * pause or protect the streak.
  */
 export function restAdvice(dailyLogs: Record<string, DailyLog>, today: string): RestAdvice {
-  const practised = new Set(
-    Object.entries(dailyLogs)
-      .filter(([, log]) =>
-        Object.values(log?.drillResults ?? {}).some((v) => Number.isFinite(v) && v > 0),
-      )
-      .map(([date]) => date),
-  );
-
-  // Count back from today, allowing today itself to be empty: the day is not
-  // over yet, and telling someone their streak is broken at breakfast is absurd.
-  let cursor = practised.has(today) ? today : dayBefore(today);
-  let run = 0;
-  while (practised.has(cursor)) {
-    run += 1;
-    cursor = dayBefore(cursor);
-  }
-
+  const run = daysRunning(practisedDays(dailyLogs), today);
   if (run < REST_EARNED_AFTER) return { run, earned: false, message: null };
   return {
     run,
