@@ -123,6 +123,24 @@ check("another tab's clear survives this tab's next write", () => {
   setArpelyDays('u1', { [D]: { c: 9, t1: 3 } });
   assert.deepEqual(arpelyAccount('u1').cleared.ids, { c: [9] });
 });
+check("with storage full, a clear keeps what this tab has read", () => {
+  const { setItem } = localStorage;
+  localStorage.setItem = () => { throw new Error('full'); };
+  setArpelyDays('u1', { [D]: { c: 9, t1: 3, t2: 4 } });
+  clearArpelyTick('u1', D, 't2', undefined, undefined);
+  setArpelyDays('u1', { [D]: { c: 9, t1: 3, t2: 4, t3: 5 } });
+  localStorage.setItem = setItem;
+  assert.equal(tickedInArpely(arpelyAccount('u1'), D, 't1', undefined), true);
+  assert.equal(tickedInArpely(arpelyAccount('u1'), D, 't2', undefined), false);
+  setArpelyDays('u1', { [D]: { c: 9, t1: 3 } });
+});
+check('a saved copy with the wrong shape is left out, not opened', () => {
+  const good = entries.get('daily-fret-arpely-days');
+  entries.set('daily-fret-arpely-days', JSON.stringify({ u3: { days: { [D]: null }, readAllAt: 1 }, u4: { days: { [D]: { t1: 1 } }, readAllAt: 1 } }));
+  setArpelyDays('u5', { [D]: { t1: 1 } });
+  assert.deepEqual([arpelyAccount('u3').days, arpelyAccount('u4').days], [{}, { [D]: { t1: 1 } }]);
+  entries.set('daily-fret-arpely-days', good);
+});
 
 console.log('\nSigning out\n');
 check('the days stay with the practice kept on this device', () => {

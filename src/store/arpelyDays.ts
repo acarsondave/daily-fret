@@ -15,7 +15,8 @@ type Accounts = Record<string, ArpelyAccount>;
 function load(): Accounts {
   try {
     const saved = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Accounts;
-    return Object.fromEntries(Object.entries(saved).filter(([, a]) => a && typeof a.days === 'object' && a.days));
+    const whole = (a: ArpelyAccount) => a && a.days && Object.values(a.days).every((marks) => marks && typeof marks === 'object');
+    return Object.fromEntries(Object.entries(saved).filter(([, a]) => whole(a)));
   } catch {
     // Blocked or damaged: the next cloud read fills it again.
     return {};
@@ -34,13 +35,18 @@ if (typeof window !== 'undefined') {
 const EMPTY: ArpelyAccount = { days: {}, readAllAt: 0 };
 export const arpelyAccount = (accountId: string): ArpelyAccount => useArpelyDays.getState()[accountId] ?? EMPTY;
 
+/** False once storage refused a write: what it holds is then older than this tab's copy. */
+let kept = true;
+
 function put(accountId: string, change: (held: ArpelyAccount) => ArpelyAccount): void {
   // Storage first: another tab may have written since this one last heard.
-  const accounts = { ...useArpelyDays.getState(), ...load() };
+  const accounts = { ...useArpelyDays.getState(), ...(kept ? load() : {}) };
   useArpelyDays.setState({ ...accounts, [accountId]: change(accounts[accountId] ?? EMPTY) });
   try {
     localStorage.setItem(KEY, JSON.stringify(useArpelyDays.getState()));
+    kept = true;
   } catch (err) {
+    kept = false;
     // Only a copy: without it the next start waits for the cloud to show these days.
     console.warn('Arpely days could not be kept on this device', err);
   }
