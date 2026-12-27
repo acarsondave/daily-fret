@@ -29,9 +29,9 @@ export function learnWords(s: LearnState): Words {
       if (s.fretsOff !== null) return { say: frets(s.fretsOff), sub: shapeWords(q.interval, q.root), tone: 'nudge' };
       return { say: `Now play the ${it}`, sub: s.shape ? shapeWords(q.interval, q.root) : undefined };
     case 'verdict':
-      if (v!.right) return { say: 'That\u2019s it', sub: v!.guitar === false ? 'You sang it right. The fret took a second go.' : undefined, tone: 'right' };
-      if (v!.off === null) return { say: 'Listen again', sub: s.song.name, tone: 'wrong' };
-      return { say: v!.off < 0 ? 'You sang too low' : 'You sang too high', sub: v!.sang ? `That was a ${INTERVALS[v!.sang].short}. Listen again.` : 'Listen again', tone: 'wrong' };
+      if (v!.right) return { say: 'That\u2019s it', sub: v!.guitar === false ? 'Sung right, with a wrong fret on the way' : undefined, tone: 'right' };
+      if (v!.off === null) return { say: `Here is the ${it}`, sub: s.song.name, tone: 'wrong' };
+      return { say: v!.off < 0 ? 'You sang too low' : 'You sang too high', sub: `${v!.sang ? `That was a ${INTERVALS[v!.sang].short}. ` : ''}Here is the ${it}.`, tone: 'wrong' };
   }
 }
 

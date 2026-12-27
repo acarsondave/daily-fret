@@ -1,24 +1,20 @@
-// The note-circle quiz and the interval ear drill, in the real app.
+// The note-circle quiz in the real app. Ear training has its own suite: earPath.mjs.
 //
 //   node tests/browser/theoryEar.mjs [outputDir]
 //
-// Each drill is opened from a routine like any task, answered right and wrong,
+// The drill is opened from a routine like any task, answered right and wrong,
 // and the account is read back from storage: the percentage filed under the
-// drill's key, and the per-item schedule the answers moved. Sing-back runs
-// against a fake microphone that plays every pitch class in turn, so whatever
-// note is asked for is sung within a few seconds. Set PREVIEW_URL for a build.
+// drill's key, and the per-item schedule the answers moved. Set PREVIEW_URL for
+// a build.
 
 import { chromium } from 'playwright';
-import { mkdtempSync, mkdirSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { register } from 'node:module';
-import { tone, silence, write } from './tone.mjs';
 
 register(new URL('../_resolve.mjs', import.meta.url).href);
 const { questionFor } = await import('../../src/lib/theoryQuestions.ts');
-const { earQuestion } = await import('../../src/lib/intervalEar.ts');
-const { circleKey, earKey } = await import('../../src/lib/drillKeys.ts');
+const { circleKey } = await import('../../src/lib/drillKeys.ts');
 
 const BASE = process.env.PREVIEW_URL ?? 'http://localhost:4173/';
 const OUT = process.argv[2] ?? 'tests/browser/.shots';
@@ -31,16 +27,6 @@ const check = (label, ok, detail) => {
 };
 const handled = (t) => /Cloud sync unavailable/.test(t);
 
-const DIR = mkdtempSync(join(tmpdir(), 'daily-fret-theory-'));
-const hz = (midi) => 440 * 2 ** ((midi - 69) / 12);
-
-// Sung-back answers: every pitch class of the target octave, one after another.
-{
-  const parts = [silence(0.3)];
-  for (let i = 0; i < 12; i++) parts.push(tone(hz(57 + i), 0.9, 0.38), silence(0.15));
-  write(`${DIR}/sing.wav`, parts);
-}
-
 const account = (task) => ({
   activeRoutineId: 'r1',
   currentLesson: 'b1-504',
@@ -48,16 +34,9 @@ const account = (task) => ({
   dailyLogs: {}, strumPatterns: [], songLinks: [], updatedAt: 1,
 });
 
-async function open(task, { wav, viewport = { width: 390, height: 844 } } = {}) {
-  const browser = await chromium.launch({
-    args: [
-      '--use-fake-ui-for-media-stream',
-      '--use-fake-device-for-media-stream',
-      '--autoplay-policy=no-user-gesture-required',
-      ...(wav ? [`--use-file-for-fake-audio-capture=${DIR}/${wav}`] : []),
-    ],
-  });
-  const ctx = await browser.newContext({ viewport, permissions: ['microphone'] });
+async function open(task, { viewport = { width: 390, height: 844 } } = {}) {
+  const browser = await chromium.launch();
+  const ctx = await browser.newContext({ viewport });
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', (e) => { if (!handled(e.message)) errors.push(e.message); });
@@ -186,83 +165,6 @@ const CIRCLE_TASK = {
   check('a recital is accepted', (await page.locator('[data-testid=te-prompt].is-right').count()) === 1);
   await page.waitForSelector('[data-testid=te-score]', { timeout: 25000 });
   check('a clean recital is 100', Number(await page.locator('.te-score-value').innerText()) === 100);
-  check('no page errors', errors.length === 0, errors.join(' | '));
-  await browser.close();
-}
-
-// --- Interval ear: hear and name ----------------------------------------------
-
-const EAR_TASK = {
-  id: 't2', title: 'Interval ear', duration: '1',
-  drill: { kind: 'interval-ear', durationSec: 14, mode: 'name', intervals: ['P5', 'P4', 'P8'] },
-};
-
-{
-  console.log('\ninterval ear: hear and name\n');
-  const { browser, page, errors } = await open(EAR_TASK);
-  await page.waitForSelector('.te-setup', { timeout: 10000 });
-  check('the intro links the Ear Training Grade 1 module', (await page.locator('.te-lesson').getAttribute('href')) === 'https://www.justinguitar.com/modules/ear-training-grade-1');
-  await page.screenshot({ path: join(OUT, 'interval-ear-intro.png') });
-  await startBtn(page).click();
-  await page.waitForSelector('[data-testid=te-prompt]', { timeout: 10000 });
-  check('three interval buttons', (await page.locator('.te-key').count()) === 3);
-  check('a replay button', (await page.getByRole('button', { name: /Hear again/ }).count()) === 1);
-  await page.screenshot({ path: join(OUT, 'interval-ear-question.png') });
-  // The drill ignores taps until the notes have sounded.
-  await page.waitForTimeout(2600);
-  const first = await itemOf(page);
-  const iv = first.split(':')[1];
-  const wrongIv = ['P5', 'P4', 'P8'].find((x) => x !== iv);
-  await page.locator(`.te-key[data-value="${wrongIv}"]`).click();
-  check('a wrong pick lights the right interval', (await page.locator(`.te-key.is-answer[data-value="${iv}"]`).count()) === 1);
-  let right = 0;
-  let prev = first;
-  const until = Date.now() + 9000;
-  while (Date.now() < until) {
-    await changed(page, prev, 5000);
-    const id = await itemOf(page).catch(() => null);
-    if (!id) break;
-    prev = id;
-    await page.waitForTimeout(2600);
-    await page.locator(`.te-key[data-value="${id.split(':')[1]}"]`).click({ timeout: 1500 }).catch(() => {});
-    right += 1;
-  }
-  await page.waitForSelector('[data-testid=te-score]', { timeout: 20000 });
-  await page.screenshot({ path: join(OUT, 'interval-ear-results.png') });
-  const score = Number(await page.locator('.te-score-value').innerText());
-  check('a run with a miss scores under 100', score < 100, `${score} / ${right}`);
-  const acc = await stored(page);
-  check('the results lesson link matches the missed interval', (await page.locator('.te-lesson').getAttribute('href')) === (iv === 'P5' ? 'https://www.justinguitar.com/guitar-lessons/the-perfect-5th-interval-et-101' : 'https://www.justinguitar.com/modules/ear-training-grade-1'), iv);
-  check('the result is filed under the ear key', results(acc, earKey('name', ['P5', 'P4', 'P8'])).length >= 1);
-  check('the missed item is a lapse in the schedule', acc.recall[first]?.lapses === 1, JSON.stringify(acc.recall?.[first]));
-  check('no sideways scroll', (await sideways(page)) <= 1);
-  check('no page errors', errors.length === 0, errors.join(' | '));
-  await browser.close();
-}
-
-// --- Interval ear: sing it back -----------------------------------------------
-
-{
-  console.log('\ninterval ear: sing it back against a fake microphone\n');
-  const task = { ...EAR_TASK, id: 't3', title: 'Sing intervals', drill: { kind: 'interval-ear', durationSec: 40, mode: 'sing', intervals: ['P5'] } };
-  const { browser, page, errors } = await open(task, { wav: 'sing.wav' });
-  await page.waitForSelector('.te-setup', { timeout: 10000 });
-  check('the intro says sing mode checks direction and octave', /went the right way/.test(await page.locator('[data-testid=sing-note]').innerText()));
-  await startBtn(page).click();
-  await page.waitForSelector('[data-testid=te-prompt]', { timeout: 15000 });
-  check('a listening indicator with a level meter is shown', (await page.locator('[data-testid=te-listen] .signal-meter').count()) === 1);
-  await page.screenshot({ path: join(OUT, 'interval-ear-sing.png') });
-  const first = await itemOf(page);
-  const q = earQuestion(first);
-  check('the prompt names the interval', /Perfect 5th/.test(await page.locator('[data-testid=te-prompt]').innerText()));
-  // The fake mic cycles every pitch class; the right one has to be heard and accepted.
-  const ok = await page.waitForFunction(() => document.querySelector('[data-testid=te-prompt]')?.classList.contains('is-right'),
-    null, { timeout: 30000 }).then(() => true).catch(() => false);
-  check('the sung note is accepted from the microphone', ok, `target midi ${q.targetMidi}`);
-  await page.waitForSelector('[data-testid=te-score]', { timeout: 60000 });
-  const acc = await stored(page);
-  check('a sing-back result is filed apart from hear-and-name', results(acc, earKey('sing', ['P5'])).length >= 1);
-  check('and the item has a schedule', Object.keys(acc.recall ?? {}).some((k) => k.startsWith('ear:P5:up:')));
   check('no page errors', errors.length === 0, errors.join(' | '));
   await browser.close();
 }

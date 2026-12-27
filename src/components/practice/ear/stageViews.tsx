@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import clsx from 'clsx';
-import { INTERVALS, PLAYS, type IntervalId, type Spot } from '../../../ear/notes';
+import { INTERVALS, PLAYS, barLines, type IntervalId, type Spot, type Tune } from '../../../ear/notes';
 import type { FindNote, LearnSet, TellSet, TuneHunt } from '../../../ear/stages';
 import { MusicNoteIcon, PlayIcon, SkipIcon } from '../../icons';
 import { SignalMeter } from '../SignalMeter';
@@ -146,8 +146,10 @@ export function TellView({ stage, songs }: { stage: TellSet; songs: Partial<Reco
 }
 
 const ROWS = ['e', 'B', 'G', 'D', 'A', 'E'];
-const asTab = (spots: readonly Spot[]): string =>
-  ROWS.map((name, i) => `${name}|-${spots.map((s) => (s.string === i + 1 ? `${s.fret}`.padEnd(3, '-') : '---')).join('')}|`).join('\n');
+function asTab(tune: Tune, spots: readonly Spot[]): string {
+  const bars = barLines(tune);
+  return ROWS.map((name, i) => `${name}|-${spots.map((s, n) => (bars[n] ? '|-' : '') + (s.string === i + 1 ? `${s.fret}` : '').padEnd(3, '-')).join('')}|`).join('\n');
+}
 
 export function TuneView({ stage, setup, onNext }: { stage: TuneHunt; setup: EarSetup; onNext: () => void }) {
   const s = useStage(stage);
@@ -162,7 +164,7 @@ export function TuneView({ stage, setup, onNext }: { stage: TuneHunt; setup: Ear
     <>
       <div className="ear-picture">
         {s.tab
-          ? <TabStaff source={asTab(s.tab)} />
+          ? <TabStaff source={asTab(s.tune, s.tab)} />
           : <EarNeck from={Math.max(1, from - 1)} to={from + 4} marks={[{ stringPosition: s.start.string, fret: s.start.fret, kind: 'show', name: true }]} />}
       </div>
       <Say {...words} />

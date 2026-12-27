@@ -1,5 +1,5 @@
 // The tests of this folder, run by both apps: Daily Fret through tests/ear.test.mjs, Arpely through ear.test.ts.
-import { INTERVALS, ORDER, TUNES, TuneFollower, learnQuestion, midiAt, questionAt, shape, shapeWords, tab, tellSet, testSet, type IntervalId, type Question } from './notes';
+import { INTERVALS, ORDER, TUNES, TuneFollower, barLines, learnQuestion, midiAt, questionAt, shape, shapeWords, tab, tellSet, testSet, type IntervalId, type Question } from './notes';
 import { LEARN_LEVELS, STEPS, addRuns, mergeLogs, readRun, songFor, standing, today, type EarLog, type EarRun, type Part } from './path';
 import { FindNote, LearnSet, TellSet, TuneHunt, type EarIo, type Ears, type Sound } from './stages';
 import { Turn, judgeSung, offBy, type Held } from './turn';
@@ -16,8 +16,8 @@ export function seeded(seed: number): () => number {
 }
 
 const C3: Question = questionAt('P5', { string: 5, fret: 3 });
-const voice = (midi: number, sec = 0.6): Held => ({ midi, sec, by: 'voice' });
-const string = (midi: number, sec = 0.4): Held => ({ midi, sec, by: 'string' });
+const voice = (midi: number, sec = 0.6): Held => ({ midi, sec, voice: 0.95 });
+const string = (midi: number, sec = 0.4): Held => ({ midi, sec, voice: 0.03 });
 function turn(q: Question, ...notes: Held[]): Turn {
   const t = new Turn(q);
   for (const n of notes) t.hear(n);
@@ -118,6 +118,8 @@ export const cases: readonly (readonly [string, () => void])[] = [
   ['every tune stays in one position from both starts, on its own notes', () => {
     for (const t of TUNES) {
       same(t.beats.length, t.notes.length, t.id);
+      const total = t.beats.reduce((a, b) => a + b, 0);
+      ok(barLines(t).filter(Boolean).length === Math.ceil((total - t.bar[1]) / t.bar[0]) - Number(!t.bar[1]), `${t.id}: no note crosses a bar line`);
       for (const place of [0, 1] as const) {
         const spots = tab(t, place), frets = spots.map((s) => s.fret);
         same(spots[0], t.starts[place], t.id);
@@ -183,7 +185,7 @@ export const cases: readonly (readonly [string, () => void])[] = [
     same(offBy(47, 60), -1);
   }],
   ['one long note is used once: it can not also be the interval', () => {
-    const note = { midi: 48, sec: 0.5, by: 'voice' as const }, t = new Turn(C3);
+    const note = { midi: 48, sec: 0.5, voice: 0.95 }, t = new Turn(C3);
     t.hear(note); note.sec = 3; note.midi = 48.2; t.hear(note);
     same([t.phase, t.sungNext], ['sing-next', null]);
   }],
@@ -193,16 +195,27 @@ export const cases: readonly (readonly [string, () => void])[] = [
     const played = turn(C3, voice(48), voice(55), voice(48));
     same(played.phase, 'play-root');
   }],
-  ['when it can not be told who made a note, a right one counts and a wrong one is not blamed', () => {
-    const unsure = (midi: number): Held => ({ midi, sec: 0.6, by: 'unsure' });
-    const t = turn(C3, unsure(48), unsure(55), unsure(51), unsure(48), unsure(55));
+  ['when it is not quite clear who made a note, a right one counts and a wrong one is not blamed', () => {
+    const unsure = (midi: number): Held => ({ midi, sec: 0.6, voice: 0.2 }), hum = (midi: number): Held => ({ midi, sec: 0.6, voice: 0.4 });
+    const t = turn(C3, hum(48), hum(55), hum(48), unsure(51), unsure(48), hum(55), unsure(55));
     same([t.phase, t.verdict().right, t.verdict().guitar], ['done', true, true]);
+    const early = turn(C3, voice(48), voice(55), { ...unsure(48), sec: 0.4 });
+    same(early.phase, 'play-root', 'not before there was time to tell');
   }],
   ['a wrong fret says how far, and the note is still asked for', () => {
     const t = turn(C3, voice(48), voice(55), string(48), string(54));
     same([t.phase, t.fretsOff], ['play-next', -1]);
     t.hear(string(55));
     same([t.phase, t.verdict().guitar, t.verdict().right], ['done', false, true]);
+  }],
+  ['a guitar that sounds a little like a voice does not replace what was sung', () => {
+    const t = turn(C3, voice(48), voice(55), { midi: 50, sec: 0.6, voice: 0.6 });
+    same([t.phase, t.verdict().right], ['play-root', true]);
+    t.hear(voice(53, 0.6)); same(t.verdict().right, false, 'a clear voice may think again');
+  }],
+  ['a first guitar note that went unheard is not held against him', () => {
+    const t = turn(C3, voice(48), voice(55), string(55));
+    same([t.phase, t.verdict().guitar], ['done', true]);
   }],
   ['nothing sung is not right', () => { const t = new Turn(C3); t.skip(); t.skip(); t.skip(); same([t.phase, t.verdict().right, t.verdict().guitar], ['done', false, null]); }],
 

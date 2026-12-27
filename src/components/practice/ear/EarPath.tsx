@@ -299,7 +299,7 @@ function lineOf(r: EarRun): { name: string; value: string } | null {
   if (r.kind === 'note') return { name, value: r.quiet ? 'skipped' : 'done' };
   if (r.kind === 'about') return { name, value: 'seen' };
   if (r.kind === 'tune') return { name, value: r.quiet ? 'you said so' : r.right === r.asked ? 'found' : `${r.right} of ${TUNES.find((t) => t.id === r.tune)?.notes.length} notes` };
-  return { name, value: `${r.right} of ${r.asked}` };
+  return { name, value: `${r.right} of ${r.asked} right` };
 }
 
 function Done({ result, log, left, auto, nextLabel, onNext, onAgain, onSkip, onClose, onRestart }: {

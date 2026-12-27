@@ -61,6 +61,7 @@
 .ear-foot .te-aux.is-on { box-shadow: inset 0 0 0 1px var(--accent-primary); }
 
 .ear-key { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+.ear-key[aria-pressed='true']:not(.is-right, .is-wrong) { box-shadow: inset 0 0 0 2px var(--accent-primary); }
 .ear-key small { font-family: var(--font-secondary); font-weight: 400; font-size: var(--text-sm); color: var(--text-secondary); }
 
 .ear-pips { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; max-width: 320px; }

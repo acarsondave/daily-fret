@@ -7,8 +7,10 @@ import { MicStream, type MicRouteState } from './micStream';
 
 /** The room goes on ringing for a moment after the speaker stops, seconds. */
 const ROOM_SEC = 0.3;
-/** A picked note is believed after this long as a string, or a little longer when it can't be told. */
-const PICKED_SEC = 0.2, UNSURE_SEC = 0.35;
+/** A picked note is believed after this long. In a tune notes are shorter than in a single question, so this is quicker than isPlayed. */
+const PICKED_SEC = 0.2, LIKELY_SEC = 0.35;
+/** Odds of a voice, as in src/ear/turn.ts. A note too short to be judged stands at one half. */
+const LIKELY_STRING = 0.3, NOT_JUDGED = 0.5;
 
 export class EarListener {
   /** Input level, read by the meter without a render. */
@@ -78,12 +80,12 @@ export class EarListener {
   private pick(note: HeldNote | null): void {
     if (note !== this.last) {
       // Too short to be sure about, and over: it was still a note.
-      if (this.last && !this.told && this.last.by === 'unsure' && this.last.sec >= PICKED_SEC) this.ears.picked?.(Math.round(this.last.midi));
+      if (this.last && !this.told && this.last.voice <= NOT_JUDGED && this.last.sec >= PICKED_SEC) this.ears.picked?.(Math.round(this.last.midi));
       this.last = note;
       this.told = false;
     }
     if (!note || this.told) return;
-    if ((note.by === 'string' && note.sec >= PICKED_SEC) || (note.by === 'unsure' && note.sec >= UNSURE_SEC)) {
+    if ((note.by === 'string' && note.sec >= PICKED_SEC) || (note.voice < LIKELY_STRING && note.sec >= LIKELY_SEC)) {
       this.told = true;
       this.ears.picked?.(Math.round(note.midi));
     }

@@ -155,6 +155,8 @@ export interface Tune {
   /** Semitones from the first note. All of them long out of copyright. */
   notes: readonly number[];
   beats: readonly number[];
+  /** Beats in a bar, and beats before the first bar line. */
+  bar: readonly [number, number];
   /** Two places to start: with the first finger, then with the little finger. The hand stays where it is. */
   starts: readonly [Spot, Spot];
 }
@@ -162,22 +164,22 @@ export interface Tune {
 const HIGH: readonly [Spot, Spot] = [{ string: 3, fret: 5 }, { string: 4, fret: 10 }];
 export const TUNES: readonly Tune[] = [
   {
-    id: 'mary', name: 'Mary Had a Little Lamb', starts: HIGH,
+    id: 'mary', name: 'Mary Had a Little Lamb', starts: HIGH, bar: [4, 0],
     notes: [0, -2, -4, -2, 0, 0, 0, -2, -2, -2, 0, 3, 3, 0, -2, -4, -2, 0, 0, 0, 0, -2, -2, 0, -2, -4],
     beats: [1, 1, 1, 1, 1, 1, 2, 1, 1, 2, 1, 1, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 4],
   },
   {
-    id: 'twinkle', name: 'Twinkle Twinkle', starts: HIGH,
+    id: 'twinkle', name: 'Twinkle Twinkle', starts: HIGH, bar: [4, 0],
     notes: [0, 0, 7, 7, 9, 9, 7, 5, 5, 4, 4, 2, 2, 0],
     beats: [1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1, 1, 1, 2],
   },
   {
-    id: 'birthday', name: 'Happy Birthday', starts: HIGH,
+    id: 'birthday', name: 'Happy Birthday', starts: HIGH, bar: [3, 1],
     notes: [0, 0, 2, 0, 5, 4, 0, 0, 2, 0, 7, 5, 0, 0, 12, 9, 5, 4, 2, 10, 10, 9, 5, 7, 5],
     beats: [0.75, 0.25, 1, 1, 1, 2, 0.75, 0.25, 1, 1, 1, 2, 0.75, 0.25, 1, 1, 1, 1, 2, 0.75, 0.25, 1, 1, 1, 2],
   },
   {
-    id: 'auld', name: 'Auld Lang Syne', starts: [{ string: 4, fret: 5 }, { string: 5, fret: 10 }],
+    id: 'auld', name: 'Auld Lang Syne', starts: [{ string: 4, fret: 5 }, { string: 5, fret: 10 }], bar: [4, 1],
     notes: [0, 5, 5, 5, 9, 7, 5, 7, 9, 5, 5, 9, 12, 14],
     beats: [1, 1.5, 0.5, 1, 1, 1.5, 0.5, 1, 1, 1.5, 0.5, 1, 1, 3],
   },
@@ -194,6 +196,16 @@ export function tab(tune: Tune, place: 0 | 1): Spot[] {
         if (fret >= from - reach && fret <= from + 3 + reach) return { string, fret };
       }
     throw new Error(`${tune.id} leaves its position`);
+  });
+}
+
+/** Which notes a bar line comes before. */
+export function barLines(tune: Tune): boolean[] {
+  let beat = -tune.bar[1];
+  return tune.beats.map((b, i) => {
+    const line = i > 0 && beat >= 0 && beat % tune.bar[0] === 0;
+    beat += b;
+    return line;
   });
 }
 

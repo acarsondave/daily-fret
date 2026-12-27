@@ -3,13 +3,27 @@
 import { INTERVALS, ORDER, type IntervalId, type Question } from './notes';
 
 /** The part of the engine's held note this needs. The same object grows while the note lasts. */
-export interface Held { readonly midi: number; readonly sec: number; readonly by: 'voice' | 'string' | 'unsure' }
+export interface Held {
+  readonly midi: number;
+  readonly sec: number;
+  /** 0 is surely a string, 1 surely a voice. */
+  readonly voice: number;
+}
 
 /** Sung or hummed notes may be this far off, in semitones. 40 cents flat is a beginner on the right note. */
 export const VOICE_OK = 0.65;
 /** A fretted note is on its fret or on another one; this leaves room for a guitar that is out of tune. */
 export const STRING_OK = 0.6;
-const SUNG_SEC = 0.45, PLAYED_SEC = 0.28;
+const SUNG_SEC = 0.45, PLAYED_SEC = 0.28, LIKELY_SEC = 0.55;
+/**
+ * Where a string ends and a voice begins. On recordings of 300 sung and 300 played notes each, a voice passed for the guitar 1 to 6 times
+ * in a hundred here, a guitar for a voice 1 to 9 times, and 99 sung and 95 played notes in a hundred still counted.
+ */
+const SURE_STRING = 0.1, LIKELY_STRING = 0.3, SURE_VOICE = 0.9;
+export const isSung = (n: Held): boolean => n.voice >= LIKELY_STRING;
+/** A likely string is given longer than a sure one: most voices show by then. */
+export const isPlayed = (n: Held): boolean => (n.voice <= SURE_STRING && n.sec >= PLAYED_SEC) || (n.voice < LIKELY_STRING && n.sec >= LIKELY_SEC);
+
 /** After this many different notes that were not the first one, go on: he will hear it on the guitar. */
 const ROOT_TRIES = 4;
 
@@ -105,7 +119,7 @@ export class Turn {
 
   private singRoot(note: Held): void {
     if (note.sec < SUNG_SEC) return;
-    if (note.by === 'string') {
+    if (!isSung(note)) {
       this.hint = 'sing-first';
       return;
     }
@@ -126,7 +140,7 @@ export class Turn {
 
   private singNext(note: Held): void {
     if (note.sec < SUNG_SEC) return;
-    if (note.by === 'string') {
+    if (!isSung(note)) {
       this.hint = 'sing-first';
       return;
     }
@@ -141,11 +155,11 @@ export class Turn {
   private play(note: Held): void {
     const { question: q } = this;
     // Until the guitar starts, a better second go at the sung note replaces the first.
-    if (this.phase === 'play-root' && note.by === 'voice' && note.sec >= SUNG_SEC) {
+    if (this.phase === 'play-root' && note.voice >= SURE_VOICE && note.sec >= SUNG_SEC) {
       if (this.sungRoot === null || Math.abs(note.midi - this.sungRoot) >= 0.8) this.sungNext = note.midi;
       return;
     }
-    if (note.by === 'voice' || note.sec < PLAYED_SEC) return;
+    if (!isPlayed(note)) return;
     const want = this.phase === 'play-root' ? q.rootMidi : q.nextMidi;
     const exact = this.phase === 'play-next' && q.interval === 'P8';
     const off = exact ? note.midi - this.playedRoot - 12 : offBy(note.midi, want);
@@ -157,8 +171,14 @@ export class Turn {
       } else this.to('done', note);
       return;
     }
+    // The right second note says the first one was played and went unheard. (An octave can't: it is the first note's own name.)
+    if (this.phase === 'play-root' && q.interval !== 'P8' && Math.abs(offBy(note.midi, q.nextMidi)) <= STRING_OK) {
+      this.played = true;
+      this.to('done', note);
+      return;
+    }
     // Only a sure string is told it is wrong: it could be somebody talking.
-    if (note.by !== 'string') return;
+    if (note.voice > SURE_STRING) return;
     if (this.phase === 'play-next' && Math.abs(offBy(note.midi, q.rootMidi)) <= STRING_OK) return;
     this.played = true;
     this.missedOnGuitar = true;
