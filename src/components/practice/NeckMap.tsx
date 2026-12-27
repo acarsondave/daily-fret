@@ -47,6 +47,8 @@ export interface NeckMark {
 
 interface Props {
   map: NoteMap;
+  /** Said instead of the drill's own tally, on a neck that only shows marks. */
+  words?: string;
   /** Lowest fret to draw. Zero, the nut, by default. */
   from?: number;
   /** Highest fret to draw. */
@@ -93,6 +95,7 @@ function inWords(counts: Tally, seconds: number): string {
 
 export function NeckMap({
   map,
+  words,
   from = 0,
   to = TOP_FRET,
   marks,
@@ -144,7 +147,7 @@ export function NeckMap({
     >
       {/* The figure in words. Silent about the frets nothing has been asked
           about, exactly as the drawing is. */}
-      <p className="sr-only">{inWords(counts, Math.round(QUICK_MS / 1000))}</p>
+      <p className="sr-only">{words ?? inWords(counts, Math.round(QUICK_MS / 1000))}</p>
 
       <svg viewBox={`0 0 ${VIEW_W} ${layout.viewH}`} aria-hidden="true" focusable="false">
         <rect

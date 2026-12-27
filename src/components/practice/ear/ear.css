@@ -107,6 +107,7 @@
 
 .ear-steps { width: min(400px, 100%); }
 .ear-steps summary {
+  scroll-margin-top: 96px;
   display: flex;
   align-items: center;
   gap: var(--space-3);
@@ -137,10 +138,48 @@
 }
 .ear-steps li button.is-here { background: var(--accent-glow); }
 
-@media (max-height: 480px) {
-  .ear-stage { gap: var(--space-2); }
-  .ear-picture .ear-neck { max-width: 300px; }
+/* A phone on its side: the picture on the left, everything to read and press on the right. */
+@media (max-height: 480px) and (min-width: 520px) {
+  .ear-stage {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto 1fr auto auto auto 1fr;
+    column-gap: var(--space-6);
+    row-gap: var(--space-2);
+    width: min(820px, 92vw);
+  }
+  .ear-stage > * { grid-column: 2; }
+  .ear-stage > .ear-top { grid-column: 1 / -1; grid-row: 1; }
+  .ear-stage > .ear-picture { grid-column: 1; grid-row: 2 / -1; align-self: center; }
+  .ear-stage > .ear-words, .ear-stage > .ear-say { grid-row: 2; align-self: end; }
+  .ear-stage > .ear-sub { grid-row: 3; }
+  .ear-stage > .ear-sub ~ .ear-foot { grid-row: 4; }
+  /* With three answers on the right, replaying goes under the dots. */
+  .ear-stage:has(> .te-tray) > .ear-picture { grid-row: 2; align-self: end; }
+  .ear-stage:has(> .te-tray) > .te-tray { grid-row: 3; }
+  .ear-stage:has(> .te-tray) > .ear-foot { grid-column: 1; grid-row: 3; align-self: start; padding-top: var(--space-3); }
+  .ear-stage .ear-say { font-size: 1.375rem; }
+  .ear-stage .ear-sub { margin-top: var(--space-1); }
+  .ear-stage .te-tray { gap: var(--space-2); }
+  .ear-stage .te-tray .te-key { flex-direction: row; justify-content: space-between; min-height: 44px; padding: 0 var(--space-4); }
+  .practice-body:has(.ear-stage) { padding-bottom: var(--space-3); }
+  .ear-home {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    /* Grows with the open step list instead of sliding up under the top bar. */
+    flex: 1 0 auto;
+    align-content: safe center;
+    gap: var(--space-2) var(--space-6);
+    width: min(820px, 92vw);
+  }
+  .ear-home > * { grid-column: 2; margin: 0; justify-self: center; }
+  .ear-home > .ear-today { grid-column: 1; grid-row: 1 / span 4; align-self: center; gap: var(--space-3); margin: 0; }
+  .ear-home:has(> .ear-steps[open]) > .ear-today { align-self: start; }
+  .ear-home > :last-child { margin: 0; }
+  .practice-body:has(.ear-home) { padding-bottom: var(--space-3); }
 }
+.ear-stage .practice-btn, .ear-home .practice-btn { min-height: 44px; }
+
 @media (prefers-reduced-motion: reduce) {
   .ear-hearing, .ear-pips span { transition: none; }
 }

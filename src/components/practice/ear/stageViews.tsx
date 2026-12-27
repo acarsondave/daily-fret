@@ -107,7 +107,7 @@ export function LearnView({ stage, setup }: { stage: LearnSet; setup: EarSetup }
 
 function tellWords(s: ReturnType<TellSet['get']>, sameNote: boolean): Words {
   if (s.verdict !== null) {
-    if (s.verdict) return { say: 'Right', sub: s.gut === s.question.interval ? 'Your first guess was too' : 'The song got you there', tone: 'right' };
+    if (s.verdict) return { say: 'Right', sub: s.gut === s.question.interval ? 'So was your first guess' : 'The song got you there', tone: 'right' };
     return { say: `It was ${s.question.interval === 'P8' ? 'an octave' : `a ${INTERVALS[s.question.interval].short}`}`, sub: 'Listen to the distance', tone: 'wrong' };
   }
   if (s.test) return { say: `${s.n} of ${s.of}`, sub: 'You can change your answer until it moves on' };

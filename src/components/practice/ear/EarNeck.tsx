@@ -3,7 +3,8 @@ import type { Question } from '../../../ear/notes';
 
 const NONE = {};
 export function EarNeck({ from, to, marks }: { from: number; to: number; marks: readonly NeckMark[] }) {
-  return <NeckMap map={NONE} from={from} to={to} marks={marks} className="ear-neck" />;
+  const words = marks.map((m) => `string ${m.stringPosition}, fret ${m.fret}`).join('; ');
+  return <NeckMap map={NONE} words={`Marked: ${words}`} from={from} to={to} marks={marks} className="ear-neck" />;
 }
 
 /** The first note, and the second once it may be seen. Never an open string: the shapes move, open strings don't. */
