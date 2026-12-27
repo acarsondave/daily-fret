@@ -61,11 +61,14 @@ export function roomScript({ echo, refuse }) {
     src.onended = done;
     src.start();
   });
+  // The same singer every run.
+  let seed = 7;
+  const random = () => { seed = (seed * 48271) % 2147483647; return seed / 2147483647; };
   window.__voice = (midi, sec) => {
     const rate = 44100, x = new Float32Array(Math.round(sec * rate)), every = Math.round(rate / 40); // It trembles by a few cents from one moment to the next, as a real voice does.
     let phase = 0, from = 0, to = 0;
     for (let i = 0; i < x.length; i++) {
-      if (i % every === 0) { from = to; to = (Math.random() * 2 - 1) * 28; }
+      if (i % every === 0) { from = to; to = (random() * 2 - 1) * 28; }
       const cents = from + (to - from) * ((i % every) / every);
       phase += (2 * Math.PI * 440 * 2 ** ((midi - 69 + cents / 100) / 12)) / rate;
       const level = 0.12 * Math.min(1, i / rate / 0.1, (x.length - i) / rate / 0.05);

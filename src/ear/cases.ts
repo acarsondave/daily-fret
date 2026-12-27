@@ -230,10 +230,22 @@ export const cases: readonly (readonly [string, () => void])[] = [
     t.skip(); t.hear(voice(48));
     same([t.phase, t.hint], ['sing-next', 'same-note']);
     t.hear(voice(60)); same(t.verdict().right, true);
+    const straight = new Turn(q);
+    straight.skip(); straight.hear(voice(60));
+    same([straight.phase, straight.verdict().right], ['play-root', true], 'the octave straight away is right');
   }],
   ['a first guitar note that went unheard is not held against him', () => {
     const t = turn(C3, voice(48), voice(55), string(55));
     same([t.phase, t.verdict().guitar], ['done', true]);
+  }],
+  ['the guitar is listened for only when it is its turn', () => {
+    let ears: Ears = {};
+    const io: EarIo = { ...room().io, listen: (e) => { ears = e; return () => {}; } };
+    const learn = new LearnSet(io, { kind: 'learn', on: 'P5', level: 3, seconds: 300, why: '' }, { lo: 45, hi: 60 }, 'twinkle');
+    same(ears.guitarNext?.(), false);
+    learn.skip(); learn.skip();
+    new TuneHunt(io, { kind: 'tune', tune: 'mary', place: 0, level: 0, seconds: 300, why: '' });
+    same(ears.guitarNext?.(), true);
   }],
   ['nothing sung is not right', () => { const t = new Turn(C3); t.skip(); t.skip(); t.skip(); same([t.phase, t.verdict().right, t.verdict().guitar], ['done', false, null]); }],
 

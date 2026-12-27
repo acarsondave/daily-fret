@@ -16,8 +16,9 @@ export const VOICE_OK = 0.65;
 export const STRING_OK = 0.6;
 const SUNG_SEC = 0.45, PLAYED_SEC = 0.28, LIKELY_SEC = 0.55;
 /**
- * Where a string ends and a voice begins. On recordings of 300 sung and 300 played notes each, a voice passed for the guitar 1 to 6 times
- * in a hundred here, a guitar for a voice 1 to 9 times, and 99 sung and 95 played notes in a hundred still counted.
+ * Where a string ends and a voice begins. In whole questions put together from real recordings, 97 to 99 sung answers in a hundred counted and
+ * 93 to 97 were finished on the guitar. Somebody who only hums at the guitar's turn gets past one note 5 to 12 times in a hundred and past
+ * both 2 to 3 times. Stricter would refuse more real guitar notes, which is worse; what was sung is judged before this either way.
  */
 const SURE_STRING = 0.1, LIKELY_STRING = 0.3, SURE_VOICE = 0.9;
 export const isSung = (n: Held): boolean => n.voice >= LIKELY_STRING;
@@ -150,8 +151,11 @@ export class Turn {
       this.hint = 'sing-first';
       return;
     }
-    // The first note was skipped and is sung now: an octave can only be judged from there.
-    if (this.sungRoot === null && this.question.interval === 'P8' && Math.abs(offBy(note.midi, this.question.rootMidi)) <= VOICE_OK) this.sungRoot = note.midi;
+    // The first note was skipped: an octave is judged from the one that was heard. That note itself, or one below it, is only the start.
+    if (this.sungRoot === null && this.question.interval === 'P8' && Math.abs(offBy(note.midi, this.question.rootMidi)) <= VOICE_OK) {
+      const up = note.midi - this.question.rootMidi > 6;
+      this.sungRoot = up ? note.midi - 12 : note.midi;
+    }
     if (this.sungRoot !== null && Math.abs(note.midi - this.sungRoot) < 0.8) {
       this.hint = 'same-note';
       return;

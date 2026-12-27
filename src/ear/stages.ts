@@ -13,6 +13,8 @@ export interface Ears {
   held?: (note: Held | null) => void;
   /** A note picked on the guitar, once. */
   picked?: (midi: number) => void;
+  /** Whether the guitar is what is waited for now. It is listened for harder then, also under somebody humming along. */
+  guitarNext?: () => boolean;
 }
 /** The app's side. While its own sound is in the room, and a little after, it must pass nothing on, and forget what it heard. */
 export interface EarIo {
@@ -200,7 +202,7 @@ export class LearnSet extends Stage<LearnState> {
     this.part = part;
     this.range = range;
     this.turn = new Turn(question);
-    this.hear({ held: (note) => this.take(note) });
+    this.hear({ held: (note) => this.take(note), guitarNext: () => this.turn.phase === 'play-root' || this.turn.phase === 'play-next' });
   }
 
   start(): void { this.open(this.part.level < 3); }
@@ -405,7 +407,7 @@ export class TuneHunt extends Stage<TuneState> {
     const tune = TUNES.find((t) => t.id === part.tune) ?? TUNES[0]!, place = part.place ?? 0, start = tune.starts[place];
     super(io, { tune, place, start, at: 0, best: 0, last: null, tab: null, peeked: false, playing: false, done: false, quiet: !io.listen });
     this.follower = new TuneFollower(tune, midiAt(start));
-    this.hear({ picked: (midi) => this.take(midi) });
+    this.hear({ picked: (midi) => this.take(midi), guitarNext: () => true });
   }
   start(): void { this.again(); }
   timeUp(): void {}

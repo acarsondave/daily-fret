@@ -1,7 +1,7 @@
 {
   "repo": "github.com/acarsondave/ear-engine",
-  "ref": "held-1",
-  "sha": "118a620749f8d822026ae49d00e3f203ba58b876",
+  "ref": "held-2",
+  "sha": "42785f422970a82dc49fd39a62016b1b9dbb70bc",
   "license": "Apache-2.0",
   "files": [
     "checks.ts",

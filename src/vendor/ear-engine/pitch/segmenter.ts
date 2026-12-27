@@ -1,4 +1,4 @@
-// VENDORED from github.com/acarsondave/ear-engine @ 118a620749f8. Do not edit: run scripts/sync-ear-engine.mjs.
+// VENDORED from github.com/acarsondave/ear-engine @ 42785f422970. Do not edit: run scripts/sync-ear-engine.mjs.
 import type { PitchFrame, PitchedNoteEvent } from '../events';
 
 export interface SegmenterOptions {

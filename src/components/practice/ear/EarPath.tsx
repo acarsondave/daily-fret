@@ -75,6 +75,11 @@ export function EarPath(p: Props) {
   const [result, setResult] = useState<EarResult | null>(null);
   const runs = useRef<EarRun[]>([]);
   const deadline = useRef(opened + seconds * 1000);
+  const until = useRef<{ part: Part; at: number } | null>(null);
+  const endOf = useCallback((part: Part) => {
+    if (until.current?.part !== part) until.current = { part, at: nowMs() + part.seconds * 1000 };
+    return until.current.at;
+  }, []);
   const setup = useEarIo();
   const plan = useMemo(() => today(log, opened, seconds), [log, opened, seconds]);
   const left = useAdvance(autoAdvance && view === 'done', p.onNext);
@@ -162,7 +167,7 @@ export function EarPath(p: Props) {
   const part = parts[i];
   if (!part) return null;
   if (part.kind === 'about') return <About doneLabel="Start" onDone={() => { unlockOutputAudio(); partOver({ at: nowMs(), kind: 'about' }); }} />;
-  return <PartRun key={`${i}-${quiet}`} part={part} log={log} quiet={quiet} setup={setup} onQuiet={() => setQuiet(true)} onOver={partOver} onLeft={keep} />;
+  return <PartRun key={`${i}-${quiet}`} part={part} log={log} quiet={quiet} setup={setup} endOf={endOf} onQuiet={() => setQuiet(true)} onOver={partOver} onLeft={keep} />;
 }
 
 function Home({ log, now, plan, quiet, seconds, onQuiet, onAbout, onGo, onStart }: {
@@ -208,8 +213,10 @@ type Stage = FindNote | LearnSet | TellSet | TuneHunt;
 /** Somebody who has put the guitar down is not kept in a question for ever, seconds. */
 const GRACE = 25;
 
-function PartRun({ part, log, quiet, setup, onQuiet, onOver, onLeft }: {
+function PartRun({ part, log, quiet, setup, endOf, onQuiet, onOver, onLeft }: {
   part: Part; log: EarLog; quiet: boolean; setup: EarSetup; onQuiet: () => void; onOver: (run: EarRun | null) => void;
+  /** When this part ends. Kept by the host, so going on without the microphone doesn't start the clock again. */
+  endOf: (part: Part) => number;
   /** Broken off: closed, or the microphone went away. */
   onLeft: (run: EarRun | null) => void;
 }) {
@@ -220,7 +227,6 @@ function PartRun({ part, log, quiet, setup, onQuiet, onOver, onLeft }: {
   const over = useRef(onOver);
   const leftOff = useRef(onLeft);
   useEffect(() => { over.current = onOver; leftOff.current = onLeft; }, [onOver, onLeft]);
-  const until = useRef(0);
   const running = useRef<Stage | null>(null);
   const mic = needsMic(part.kind) && !quiet;
 
@@ -255,7 +261,7 @@ function PartRun({ part, log, quiet, setup, onQuiet, onOver, onLeft }: {
           : part.kind === 'tune' ? new TuneHunt(io, part) : new TellSet(io, part);
       running.current = made;
       // After a microphone that went away, the rest of the time and not all of it again.
-      until.current ||= nowMs() + part.seconds * 1000;
+      const endsAt = endOf(part);
       const watch = () => {
         const s = made.get() as { full?: boolean; phase?: string; verdict?: unknown };
         const ended = made instanceof FindNote ? s.phase === 'done' : s.full;
@@ -266,7 +272,7 @@ function PartRun({ part, log, quiet, setup, onQuiet, onOver, onLeft }: {
       off = made.subscribe(watch);
       if (!(made instanceof TellSet) || part.kind !== 'test') {
         ticking = setInterval(() => {
-          const remaining = Math.ceil((until.current - nowMs()) / 1000);
+          const remaining = Math.ceil((endsAt - nowMs()) / 1000);
           setClock(Math.max(0, remaining));
           if (remaining > 0) return;
           made.timeUp();

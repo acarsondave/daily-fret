@@ -83,7 +83,7 @@ async function rootOf(page) {
 }
 {
   console.log('\nA whole question: sung, then found on the guitar\n');
-  const { browser, page, errors } = await open({ seconds: 25 });
+  const { browser, page, errors } = await open({ seconds: 40 });
   await start(page);
   check('it starts with the song', await until(page, 'Sing along'));
   await page.waitForTimeout(600);
@@ -94,6 +94,7 @@ async function rootOf(page) {
   await shot(page, 'sing');
   await voice(page, a - low);
   check(`the first note${low ? ', an octave down,' : ''} is right`, await until(page, 'Now sing the 5th'), await say(page));
+  await page.waitForTimeout(500);
   await string(page, a);
   check('the guitar is not taken for singing', await until(page, 'Sing the 5th first'), await say(page));
   await voice(page, b - low);

@@ -163,6 +163,9 @@
   .ear-stage:has(> .te-tray) > .ear-words { grid-row: 1 / 3; }
   .ear-stage:has(> .te-tray) > .te-tray { grid-row: 3; }
   .ear-stage:has(> .te-tray) > .ear-foot { grid-column: 1; grid-row: 3; align-self: start; padding-top: var(--space-3); }
+  .ear-stage:has(.tab-staff) { grid-template-rows: auto auto auto auto auto 1fr; }
+  /* A tune already shows it is heard: a dot for every note. */
+  .ear-stage > .ear-pips ~ .ear-hearing { display: none; }
   .ear-stage .ear-say { font-size: 1.375rem; }
   .ear-stage .ear-sub { margin-top: var(--space-1); }
   .ear-stage .te-tray { gap: var(--space-2); }

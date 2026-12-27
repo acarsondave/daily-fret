@@ -70,6 +70,7 @@ export class EarListener {
       this.last = null;
       this.held?.reset();
     }
+    if (this.held) this.held.expectString = this.ears.guitarNext?.() ?? false;
     this.held?.push(frame, ({ note, rms }) => {
       this.level = rms;
       this.pick(note);
