@@ -87,18 +87,18 @@ async function rootOf(page) {
   await start(page);
   check('it starts with the song', await until(page, 'Sing along'));
   await page.waitForTimeout(600);
-  const a = await rootOf(page), b = a + INTERVALS.P5.semitones;
+  const a = await rootOf(page), b = a + INTERVALS.P5.semitones, low = a >= 52 ? 12 : 0;
   check('its own song and note in the microphone answer nothing', (await until(page, 'Humming is fine')) && /Sing this note/.test(await say(page)), await say(page));
   await page.waitForTimeout(1200);
   check('nor after they have died away', /Sing this note/.test(await say(page)), await say(page));
   await shot(page, 'sing');
-  await voice(page, a - 12);
-  check('the first note, an octave down, is right', await until(page, 'Now sing the 5th'), await say(page));
+  await voice(page, a - low);
+  check(`the first note${low ? ', an octave down,' : ''} is right`, await until(page, 'Now sing the 5th'), await say(page));
   await string(page, a);
   check('the guitar is not taken for singing', await until(page, 'Sing the 5th first'), await say(page));
-  await voice(page, b - 12);
+  await voice(page, b - low);
   check('then the guitar', await until(page, 'Now play the first note'), await say(page));
-  await voice(page, a - 12);
+  await voice(page, a - low);
   check('singing is not taken for the guitar', /Now play the first note/.test(await say(page)), await say(page));
   await string(page, a);
   check('and the 5th', await until(page, 'Now play the 5th'), await say(page));
@@ -169,6 +169,36 @@ async function rootOf(page) {
   await page.getByRole('button', { name: 'Show tab' }).click();
   await page.waitForTimeout(300);
   await shot(page, 'tune-tab');
+  const drawn = await page.locator('.tab-staff').evaluate((el) => (el.textContent.match(/\d+/g) ?? []).length);
+  if (process.env.VERBOSE) console.log(drawn, await page.locator('.tab-staff').evaluate((el) => el.innerHTML.slice(0, 1500)));
+  for (const [width, height] of [[320, 568], [568, 320], [1440, 900]]) {
+    await page.setViewportSize({ width, height });
+    await page.waitForTimeout(300);
+    const clash = await page.evaluate(() => {
+      const box = (q) => document.querySelector(q).getBoundingClientRect();
+      const [t, w, b] = [box('.tab-staff'), box('.ear-words'), box('.ear-top')];
+      return Math.min(t.bottom, w.bottom) - Math.max(t.top, w.top) > 1 && Math.min(t.right, w.right) - Math.max(t.left, w.left) > 1 || t.top < b.top;
+    });
+    check(`the tab and the words keep apart at ${width}`, !clash);
+    await shot(page, `tab-${width}`);
+  }
+  check('no page errors', !errors.length, errors.join());
+  await browser.close();
+}
+{
+  console.log('\nLeaving halfway\n');
+  const { browser, page, errors } = await open({ log: go(4), seconds: 60 });
+  await start(page);
+  await until(page, 'Listen');
+  await page.waitForTimeout(3200);
+  await page.locator('.ear-key').first().click();
+  await page.waitForTimeout(3500);
+  await page.locator('.ear-key').first().click();
+  await until(page, 'Right|It was a');
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(500);
+  const kept = Object.values((await account(page)).earLog).find((r) => r.kind === 'tell');
+  check('what was answered is kept', kept?.asked === 1, JSON.stringify(kept));
   check('no page errors', !errors.length, errors.join());
   await browser.close();
 }

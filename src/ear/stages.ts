@@ -44,7 +44,7 @@ abstract class Stage<S extends object> {
   };
   readonly get = (): S => this.state;
 
-  /** What it leaves behind, or null when nothing was done. */
+  /** What it leaves behind, or null when nothing was done. Asked at any moment: somebody may leave halfway. */
   abstract run(at: number): EarRun | null;
 
   end(): void {
@@ -96,6 +96,7 @@ export class FindNote extends Stage<FindState> {
   private centre = 0;
   private want = 0;
   private spent: Held | null = null;
+  private late = false;
   private readonly sung: number[] = [];
   constructor(io: EarIo) {
     super(io, { phase: 'hum', n: 0, of: AROUND.length, hint: null, there: false, playing: false });
@@ -112,12 +113,16 @@ export class FindNote extends Stage<FindState> {
     this.after(this.io.play([{ midi, at: 0, sec: 1.4 }]), () => this.set({ playing: false }));
   }
 
+  /** Its time is up: what was found so far is the range. */
+  timeUp(): void { this.late = true; }
+
   /** Too high or too low to sing: that is what this step is for. */
   skip(): void {
     if (this.state.phase === 'match') this.go();
   }
 
   run(at: number): EarRun | null {
+    if (this.state.phase !== 'done' && !this.late) return null;
     if (!this.sung.length) return this.io.listen ? null : { at, kind: 'note', quiet: true };
     return { at, kind: 'note', lo: Math.round(Math.min(...this.sung)) - 1, hi: Math.round(Math.max(...this.sung)) + 2 };
   }
@@ -331,7 +336,7 @@ export class TellSet extends Stage<TellState> {
       if (!s.full && s.plays > 0) this.set({ gut: s.gut ?? id, answer: id });
       return;
     }
-    if (s.answer || (s.plays === 1 && s.playing && !s.gut && !this.heardBoth)) return;
+    if (s.answer || (!s.gut && !this.heardBoth)) return;
     if (!s.gut) {
       this.set({ gut: id });
       this.clear();
@@ -351,7 +356,7 @@ export class TellSet extends Stage<TellState> {
   run(at: number): EarRun | null {
     const { asked, right, gutRight, per, test } = this.state;
     if (!asked) return null;
-    return test ? { at, kind: 'test', right, asked, per } : { at, kind: 'tell', on: this.part.on, level: this.part.level, right, asked, gut: gutRight, mixed: this.mixed };
+    return test ? { at, kind: 'test', right, asked, per, mixed: this.mixed } : { at, kind: 'tell', on: this.part.on, level: this.part.level, right, asked, gut: gutRight, mixed: this.mixed };
   }
 
   private heardBoth = false;
@@ -384,6 +389,7 @@ export class TellSet extends Stage<TellState> {
   }
   private advance(): void {
     const n = this.state.n + 1;
+    this.heardBoth = false;
     this.io.stop();
     this.set({ n, question: this.questions[n - 1]!, plays: 0, gut: null, answer: null, verdict: null });
     this.after(0.5, () => this.play());
@@ -420,7 +426,7 @@ export class TuneHunt extends Stage<TuneState> {
 
   run(at: number): EarRun | null {
     const { tune, place, best, peeked, quiet } = this.state;
-    return best || quiet ? { at, kind: 'tune', tune: tune.id, place, right: best, asked: tune.notes.length, ...(peeked ? { peeked } : {}), ...(quiet ? { quiet } : {}) } : null;
+    return best ? { at, kind: 'tune', tune: tune.id, place, right: best, asked: tune.notes.length, ...(peeked ? { peeked } : {}), ...(quiet ? { quiet } : {}) } : null;
   }
 
   private sound(notes: Sound[]): void {

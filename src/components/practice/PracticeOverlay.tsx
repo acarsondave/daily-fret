@@ -606,7 +606,7 @@ export function PracticeOverlay({ task, onClose }: Props) {
               seconds={duration}
               log={earLog}
               onSessionStart={beginDrill}
-              onGo={(run) => recordEar(today, task.id, [], [run], 0, false)}
+              onKeep={(run) => recordEar(today, task.id, [], [run], 0, false)}
               onResult={(run) => {
                 if (run.worked) recordEar(today, task.id, run.results, run.runs, duration, true);
                 setDrillLive(false);

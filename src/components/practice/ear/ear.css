@@ -22,6 +22,9 @@
   width: 100%;
   min-height: 0;
 }
+/* The tab is taller than the space a picture gets: the page grows instead, and scrolls. */
+.ear-stage:has(.tab-staff) { flex: 1 0 auto; }
+.ear-picture:has(.tab-staff) { flex: 0 0 auto; }
 .ear-words { width: 100%; }
 .ear-say {
   margin: 0;

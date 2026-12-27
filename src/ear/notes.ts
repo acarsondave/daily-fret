@@ -9,7 +9,7 @@ export interface Spot { string: GuitarString; fret: number }
 export interface Song {
   id: string;
   name: string;
-  /** Semitones from the first note. Only the two notes of the interval where the melody is still in copyright. */
+  /** Semitones from the first note. It stops on the interval: sung further, the last note would be taken for the answer. */
   notes: readonly number[];
   /** Length of each note, in beats. */
   beats: readonly number[];
@@ -28,16 +28,16 @@ export const INTERVALS: Readonly<Record<IntervalId, Interval>> = {
   P4: {
     id: 'P4', semitones: 5, name: 'perfect 4th', short: '4th',
     songs: [
-      { id: 'auld-lang-syne', name: 'Auld Lang Syne', notes: [0, 5, 5, 5, 9], beats: [1, 1.5, 0.5, 1, 2] },
+      { id: 'auld-lang-syne', name: 'Auld Lang Syne', notes: [0, 5, 5, 5], beats: [1, 1.5, 0.5, 2] },
       { id: 'bride', name: 'Here Comes the Bride', notes: [0, 5, 5, 5], beats: [1, 0.75, 0.25, 2] },
-      { id: 'amazing-grace', name: 'Amazing Grace', notes: [0, 5, 9, 5, 9], beats: [1, 2, 0.5, 0.5, 2] },
+      { id: 'amazing-grace', name: 'Amazing Grace', notes: [0, 5], beats: [1, 3] },
     ],
   },
   P8: {
     id: 'P8', semitones: 12, name: 'octave', short: 'octave',
     songs: [
       { id: 'rainbow', name: 'Over the Rainbow', notes: [0, 12], beats: [2, 2] },
-      { id: 'ball-game', name: 'Take Me Out to the Ball Game', notes: [0, 12, 9, 7, 4, 7], beats: [2, 1, 1, 1, 1, 3] },
+      { id: 'ball-game', name: 'Take Me Out to the Ball Game', notes: [0, 12], beats: [2, 3] },
     ],
   },
 };

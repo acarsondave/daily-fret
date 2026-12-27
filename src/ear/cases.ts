@@ -42,6 +42,7 @@ export function simulate(days: number, skill: (sets: number, kind: string) => nu
       if (part.kind === 'note') Object.assign(run, { lo: 45, hi: 60 });
       if (part.kind === 'learn') run.song = songFor(standing(log, at), part.on!);
       if (part.kind === 'tell') Object.assign(run, { gut: Math.round(right * 0.7), mixed: Math.round((asked - right) * 0.7) });
+      if (part.kind === 'test') Object.assign(run, { mixed: Math.round((asked - right) * 0.7) });
       if (part.kind !== 'tune' && part.kind !== 'about') sets++;
       log = addRuns(log, [run]);
       diary.push({ day, what: `${part.kind}${part.on ?? ''}${part.kind === 'learn' || part.kind === 'tell' ? part.level : ''}${part.tune ?? ''}${part.place ?? ''}`, share: right / asked });
@@ -211,7 +212,24 @@ export const cases: readonly (readonly [string, () => void])[] = [
   ['a guitar that sounds a little like a voice does not replace what was sung', () => {
     const t = turn(C3, voice(48), voice(55), { midi: 50, sec: 0.6, voice: 0.6 });
     same([t.phase, t.verdict().right], ['play-root', true]);
-    t.hear(voice(53, 0.6)); same(t.verdict().right, false, 'a clear voice may think again');
+    t.hear(voice(53, 0.6)); same(t.verdict().right, true, 'nor does singing on after a right one');
+    const wrong = turn(C3, voice(48), voice(53), voice(55, 0.6));
+    same(wrong.verdict().right, true, 'a wrong one may be put right');
+  }],
+  ['a song sung through to its end is right, whichever one it is', () => {
+    for (const on of ORDER) for (const song of INTERVALS[on].songs) {
+      same(song.notes.at(-1), INTERVALS[on].semitones, `${song.id} stops on the interval`);
+      const t = new Turn(questionAt(on, { string: 5, fret: 3 }));
+      t.hear(voice(48));
+      for (const n of [...song.notes, INTERVALS[on].semitones + 4]) t.hear(voice(48 + n));
+      same([on, t.verdict().right], [on, true], song.id);
+    }
+  }],
+  ['an octave after skipping the first note still has to go up', () => {
+    const q = questionAt('P8', { string: 5, fret: 3 }), t = new Turn(q);
+    t.skip(); t.hear(voice(48));
+    same([t.phase, t.hint], ['sing-next', 'same-note']);
+    t.hear(voice(60)); same(t.verdict().right, true);
   }],
   ['a first guitar note that went unheard is not held against him', () => {
     const t = turn(C3, voice(48), voice(55), string(55));
@@ -329,7 +347,29 @@ export const cases: readonly (readonly [string, () => void])[] = [
     const [first] = today(log, MONDAY + DAY, 600);
     same([first!.kind, first!.on], ['learn', 'P4']);
     const after = addRuns(log, [{ at: MONDAY + DAY, kind: 'learn', on: 'P4', level: 3, right: 7, asked: 8 }]);
-    same(today(after, MONDAY + 2 * DAY, 600)[0]!.kind, 'tell');
+    same([today(after, MONDAY + 2 * DAY, 600)[0]!.kind, today(after, MONDAY + 2 * DAY, 600)[0]!.on], ['learn', 'P5']);
+    const both = addRuns(after, [{ at: MONDAY + 2 * DAY, kind: 'learn', on: 'P5', level: 3, right: 7, asked: 8 }]);
+    same(today(both, MONDAY + 3 * DAY, 600)[0]!.kind, 'tell');
+  }],
+  ['a test that went badly is followed by practice, not by another test', () => {
+    const go: EarRun = { at: MONDAY, kind: 'go', to: 7 };
+    const test: EarRun = { at: MONDAY + 1, kind: 'test', right: 11, asked: 20, per: { P5: [8, 9], P4: [2, 8], P8: [1, 3] }, mixed: 1 };
+    const parts = today(addRuns({}, [...START, go, test]), MONDAY + DAY, 600);
+    same(parts.map((p) => [p.kind, p.on]), [['learn', 'P4'], ['tune', undefined]]);
+    for (const p of [0.5, 0.6, 0.7]) {
+      const r = simulate(140, () => p, 2), days = new Set(r.diary.map((d) => d.day)).size, tests = r.diary.filter((d) => d.what === 'test').length;
+      ok(tests < days / 3 && r.diary.filter((d) => d.what.startsWith('tune')).length > days / 2, `at ${p}: ${tests} tests in ${days} days`);
+    }
+  }],
+  ['an exercise broken off leaves what was answered, and nothing when nothing was', () => {
+    const r = room(), find = new FindNote(r.io);
+    r.sing(47); r.wait(3); same(find.run(1), null, 'one hum is not a range');
+    const tune: Part = { kind: 'tune', tune: 'mary', place: 0, level: 0, seconds: 300, why: '' };
+    same(new TuneHunt(room(false).io, tune).run(1), null);
+    const tell = new TellSet(r.io, { kind: 'tell', on: 'P4', level: 0, seconds: 300, why: '' });
+    tell.start(); r.wait(3); tell.pick('P5'); r.wait(4); tell.pick(tell.state.question.interval);
+    same(tell.run(1)!.asked, 1);
+    r.wait(4.6); const before = tell.state.n; tell.pick('P5'); same([before, tell.state.gut === null || tell.state.plays > 0], [2, true]);
   }],
   ['after a week away the first day is one level easier', () => {
     const log = addRuns({}, [...START, ...learned('P5', 2)]);

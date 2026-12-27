@@ -103,10 +103,15 @@ export class Turn {
     else this.to('done', null);
   }
 
+  /** Somebody who sings the song on is still right: a right answer stays, a wrong one may be put right. */
+  private get sungRight(): boolean {
+    return this.sungNext !== null && Math.abs(judgeSung(this.question.interval, this.question.rootMidi, this.sungRoot, this.sungNext)) <= VOICE_OK;
+  }
+
   verdict(): Verdict {
     const { interval, rootMidi } = this.question;
     const off = this.sungNext === null ? null : judgeSung(interval, rootMidi, this.sungRoot, this.sungNext);
-    const right = off !== null && Math.abs(off) <= VOICE_OK;
+    const right = this.sungRight;
     const sang = right || off === null ? null : (ORDER.find((o) => o !== interval && o !== 'P8' && Math.abs(judgeSung(o, rootMidi, this.sungRoot, this.sungNext!)) <= VOICE_OK) ?? null);
     return { right, off, sang, rootRight: this.rootRight, guitar: this.played ? !this.missedOnGuitar : null };
   }
@@ -145,6 +150,8 @@ export class Turn {
       this.hint = 'sing-first';
       return;
     }
+    // The first note was skipped and is sung now: an octave can only be judged from there.
+    if (this.sungRoot === null && this.question.interval === 'P8' && Math.abs(offBy(note.midi, this.question.rootMidi)) <= VOICE_OK) this.sungRoot = note.midi;
     if (this.sungRoot !== null && Math.abs(note.midi - this.sungRoot) < 0.8) {
       this.hint = 'same-note';
       return;
@@ -155,9 +162,9 @@ export class Turn {
 
   private play(note: Held): void {
     const { question: q } = this;
-    // Until the guitar starts, a better second go at the sung note replaces the first.
+    // Until the guitar starts, a second go at the sung note replaces a wrong one.
     if (this.phase === 'play-root' && note.voice >= SURE_VOICE && note.sec >= SUNG_SEC) {
-      if (this.sungRoot === null || Math.abs(note.midi - this.sungRoot) >= 0.8) this.sungNext = note.midi;
+      if (!this.sungRight && (this.sungRoot === null || Math.abs(note.midi - this.sungRoot) >= 0.8)) this.sungNext = note.midi;
       return;
     }
     if (!isPlayed(note)) return;

@@ -487,7 +487,7 @@ export function CoachedSession({ routine: fullRoutine, taskIds, onClose }: Props
       commit: () => {
         if (run.worked) recordEar(today, taskId, run.results, run.runs, seconds, false);
       },
-      row: { title, value: run.percent ?? 0, unit: run.percent === null ? '' : '% right', done: run.worked },
+      row: { title, value: run.percent, unit: run.percent === null ? '' : '% right', done: run.worked },
       value: run.percent ?? 0,
     });
     void speak('done');
@@ -1236,6 +1236,7 @@ export function CoachedSession({ routine: fullRoutine, taskIds, onClose }: Props
             autoStart
             autoAdvance
             nextLabel={isLastSegment ? 'Finishing' : 'Rest'}
+            onKeep={(run) => recordEar(today, seg.taskId, [], [run], 0, false)}
             onResult={finishEar}
             onNext={advance}
             onAgain={runAgain}

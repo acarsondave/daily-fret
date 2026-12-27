@@ -51,8 +51,8 @@ const LEAST = 60;
 interface Props {
   seconds: number;
   log: EarLog | undefined;
-  /** A step chosen by hand is kept at once, whatever happens to the run. */
-  onGo?: (run: EarRun) => void;
+  /** Every finished or broken-off part, and a step chosen by hand, kept at once: leaving halfway loses nothing. */
+  onKeep?: (run: EarRun) => void;
   onResult?: (result: EarResult) => void;
   onClose?: () => void;
   onSessionStart?: () => void;
@@ -113,9 +113,16 @@ export function EarPath(p: Props) {
     onResult?.(out);
   }, [closeMic, onResult]);
 
+  const { onKeep } = p;
+  const keep = useCallback((run: EarRun | null) => {
+    if (!run) return;
+    runs.current = [...runs.current, run];
+    onKeep?.(run);
+  }, [onKeep]);
+
   const partOver = useCallback((run: EarRun | null) => {
     const part = parts[i]!;
-    if (run) runs.current = [...runs.current, run];
+    keep(run);
     const all = addRuns(log, runs.current);
     if (i + 1 < parts.length) return setI(i + 1);
     const spare = Math.round((deadline.current - nowMs()) / 1000);
@@ -126,7 +133,7 @@ export function EarPath(p: Props) {
     if (!more.length) return finish(all);
     setParts([...parts, ...more]);
     setI(i + 1);
-  }, [finish, i, log, parts]);
+  }, [finish, i, keep, log, parts]);
 
   if (view === 'home') {
     return (
@@ -137,7 +144,7 @@ export function EarPath(p: Props) {
         onGo={(to) => {
           const run: EarRun = { at: nowMs(), kind: 'go', to };
           setLog(addRuns(log, [run]));
-          p.onGo?.(run);
+          p.onKeep?.(run);
         }}
         onStart={start}
       />
@@ -155,7 +162,7 @@ export function EarPath(p: Props) {
   const part = parts[i];
   if (!part) return null;
   if (part.kind === 'about') return <About doneLabel="Start" onDone={() => { unlockOutputAudio(); partOver({ at: nowMs(), kind: 'about' }); }} />;
-  return <PartRun key={`${i}-${quiet}`} part={part} log={log} quiet={quiet} setup={setup} onQuiet={() => setQuiet(true)} onOver={partOver} />;
+  return <PartRun key={`${i}-${quiet}`} part={part} log={log} quiet={quiet} setup={setup} onQuiet={() => setQuiet(true)} onOver={partOver} onLeft={keep} />;
 }
 
 function Home({ log, now, plan, quiet, seconds, onQuiet, onAbout, onGo, onStart }: {
@@ -201,15 +208,19 @@ type Stage = FindNote | LearnSet | TellSet | TuneHunt;
 /** Somebody who has put the guitar down is not kept in a question for ever, seconds. */
 const GRACE = 25;
 
-function PartRun({ part, log, quiet, setup, onQuiet, onOver }: {
+function PartRun({ part, log, quiet, setup, onQuiet, onOver, onLeft }: {
   part: Part; log: EarLog; quiet: boolean; setup: EarSetup; onQuiet: () => void; onOver: (run: EarRun | null) => void;
+  /** Broken off: closed, or the microphone went away. */
+  onLeft: (run: EarRun | null) => void;
 }) {
   const [stage, setStage] = useState<Stage | null>(null);
   const [clock, setClock] = useState(part.seconds);
   const [take, setTake] = useState(0);
   const [here] = useState(() => standing(log, nowMs()));
   const over = useRef(onOver);
-  useEffect(() => { over.current = onOver; }, [onOver]);
+  const leftOff = useRef(onLeft);
+  useEffect(() => { over.current = onOver; leftOff.current = onLeft; }, [onOver, onLeft]);
+  const until = useRef(0);
   const running = useRef<Stage | null>(null);
   const mic = needsMic(part.kind) && !quiet;
 
@@ -220,6 +231,17 @@ function PartRun({ part, log, quiet, setup, onQuiet, onOver }: {
     now.end();
     over.current(now.run(nowMs()));
   }, []);
+
+  const breakOff = useCallback(() => {
+    const was = running.current;
+    running.current = null;
+    if (!was) return;
+    was.end();
+    leftOff.current(was.run(nowMs()));
+  }, []);
+  // Without its microphone an exercise would go on asking a player it can't hear.
+  const lost = mic && setup.mic.is === 'failed';
+  useEffect(() => { if (lost) breakOff(); }, [lost, breakOff]);
 
   useEffect(() => {
     let gone = false, ticking: ReturnType<typeof setInterval> | undefined, last: ReturnType<typeof setTimeout> | undefined, off = () => {};
@@ -232,7 +254,8 @@ function PartRun({ part, log, quiet, setup, onQuiet, onOver }: {
         : part.kind === 'learn' ? new LearnSet(io, part, here.range ?? FIRST_RANGE, songFor(here, part.on!))
           : part.kind === 'tune' ? new TuneHunt(io, part) : new TellSet(io, part);
       running.current = made;
-      const until = nowMs() + part.seconds * 1000;
+      // After a microphone that went away, the rest of the time and not all of it again.
+      until.current ||= nowMs() + part.seconds * 1000;
       const watch = () => {
         const s = made.get() as { full?: boolean; phase?: string; verdict?: unknown };
         const ended = made instanceof FindNote ? s.phase === 'done' : s.full;
@@ -243,11 +266,11 @@ function PartRun({ part, log, quiet, setup, onQuiet, onOver }: {
       off = made.subscribe(watch);
       if (!(made instanceof TellSet) || part.kind !== 'test') {
         ticking = setInterval(() => {
-          const remaining = Math.ceil((until - nowMs()) / 1000);
+          const remaining = Math.ceil((until.current - nowMs()) / 1000);
           setClock(Math.max(0, remaining));
           if (remaining > 0) return;
-          if (made instanceof TuneHunt || made instanceof FindNote || remaining < -GRACE) return end();
           made.timeUp();
+          if (made instanceof TuneHunt || made instanceof FindNote || remaining < -GRACE) end();
         }, 250);
       }
       setStage(made);
@@ -258,16 +281,14 @@ function PartRun({ part, log, quiet, setup, onQuiet, onOver }: {
       off();
       clearInterval(ticking);
       clearTimeout(last);
-      const was = running.current;
-      running.current = null;
-      was?.end();
+      breakOff();
     };
     // One stage per part and try; the parts themselves never change under it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [take, mic]);
 
-  if (mic && setup.mic.is === 'failed') {
-    return <MicGate error={setup.mic.why} onRetry={() => { setStage(null); setTake((n) => n + 1); }} onTimer={onQuiet} timerLabel="Go on without it" timerIcon={<PlayIcon size={18} />} />;
+  if (lost) {
+    return <MicGate error={setup.mic.is === 'failed' ? setup.mic.why : ''} onRetry={() => { setStage(null); setTake((n) => n + 1); }} onTimer={onQuiet} timerLabel="Go on without it" timerIcon={<PlayIcon size={18} />} />;
   }
   if (part.kind === 'note' && quiet) {
     return (

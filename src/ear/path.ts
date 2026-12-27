@@ -46,7 +46,7 @@ export const STEPS: readonly Step[] = [
 export const LEARN_LEVELS = 4, TELL_LEVELS = 2;
 export const PASS = 0.8;
 /** Good enough to go on after `TRIES` sets on one level: being stuck teaches nothing. */
-const CLOSE = 0.6, TRIES = 3, ENOUGH_SETS = 10, LEAST_ASKED = 4;
+const CLOSE = 0.6, TRIES = 3, ENOUGH_SETS = 10, LEAST_ASKED = 3;
 const DAY = 86_400_000;
 const RUSTY_DAYS = 6;
 /** Mixing up 4ths and 5ths this often in one set goes back to singing them. */
@@ -76,8 +76,9 @@ export function mergeLogs(mine: EarLog | undefined, theirs: unknown): EarLog {
 }
 /** Fields without a value are left out: a cloud copy may refuse them. */
 const tidy = (r: EarRun): EarRun => Object.fromEntries(Object.entries(r).filter(([, v]) => v !== undefined)) as unknown as EarRun;
+/** Adding a run twice is harmless: its time and kind are its key. */
 export const addRuns = (log: EarLog | undefined, runs: readonly EarRun[]): EarLog =>
-  ({ ...log, ...Object.fromEntries(runs.map((r, i) => [`${r.at.toString(36)}-${r.kind}${i || ''}`, tidy(r)])) });
+  ({ ...log, ...Object.fromEntries(runs.map((r) => [`${r.at.toString(36)}-${r.kind}`, tidy(r)])) });
 
 export interface Standing {
   /** Index in STEPS; STEPS.length when the grade is done. */
@@ -87,14 +88,23 @@ export interface Standing {
   /** The song last used for each interval, and whether it is time for another. */
   song: Partial<Record<IntervalId, string>>;
   tryAnother: Partial<Record<IntervalId, boolean>>;
-  /** Mixed up 4ths and 5ths last time: sing this one first. */
-  singFirst: IntervalId | null;
+  /** What to do again before the questions go on, and why. */
+  again: { kind: 'learn' | 'tell'; on: IntervalId; why: string }[];
   /** Days since the last time, or null. */
   away: number | null;
   /** First answers right in the latest set of telling apart, as a share. */
   gut: number | null;
   testsPassed: number;
   runs: EarRun[];
+}
+
+const MIXED: Standing['again'] = (['P4', 'P5'] as const).map((on) => ({ kind: 'learn', on, why: `Sing the ${INTERVALS[on].short} again: the 4th and 5th got mixed up` }));
+/** A test that went badly says what to work on. Another test the next day would teach nothing. */
+function afterTest(r: EarRun): Standing['again'] {
+  const went = (on: IntervalId) => { const [right, asked] = r.per?.[on] ?? [0, 0]; return asked ? right / asked : 1; };
+  const weakest = [...ORDER].sort((a, b) => went(a) - went(b))[0]!;
+  const sing = (r.mixed ?? 0) >= MIXED_UP ? MIXED : [{ kind: 'learn' as const, on: weakest, why: `Sing the ${INTERVALS[weakest].short} again: the test found it hardest` }];
+  return [...sing, { kind: 'tell', on: 'P8', why: 'Tell them apart once more, then the test again' }];
 }
 
 const dayOf = (at: number): number => {
@@ -105,25 +115,26 @@ const share = (r: EarRun): number => (r.asked ? (r.right ?? 0) / r.asked : 0);
 
 export function standing(log: EarLog | undefined, now: number): Standing {
   const runs = Object.values(log ?? {}).map(readRun).filter((r): r is EarRun => r !== null && r.at <= now + DAY).sort((a, b) => a.at - b.at);
-  const s: Standing = { step: 0, level: 0, range: null, song: {}, tryAnother: {}, singFirst: null, away: null, gut: null, testsPassed: 0, runs };
+  const s: Standing = { step: 0, level: 0, range: null, song: {}, tryAnother: {}, again: [], away: null, gut: null, testsPassed: 0, runs };
   let here: EarRun[] = [], sets = 0;
-  const enter = (step: number) => { s.step = step; s.level = 0; here = []; sets = 0; s.singFirst = null; };
+  const enter = (step: number) => { s.step = step; s.level = 0; here = []; sets = 0; s.again = []; };
   const testDays = new Set<number>();
   const weak: Partial<Record<IntervalId, number>> = {};
   for (const r of runs) {
     if (r.kind === 'go') { enter(r.to!); continue; }
     if (r.kind === 'note' && r.lo !== undefined && r.hi !== undefined && r.hi - r.lo >= 3) s.range = { lo: r.lo, hi: r.hi };
     const counts = (r.asked ?? 0) >= LEAST_ASKED;
+    if (counts && s.again[0]?.kind === r.kind && s.again[0].on === r.on) s.again.shift();
     if (r.kind === 'learn' && counts) {
       if (r.song && r.song !== s.song[r.on!]) { s.song[r.on!] = r.song; weak[r.on!] = 0; s.tryAnother[r.on!] = false; }
       weak[r.on!] = share(r) < CLOSE ? (weak[r.on!] ?? 0) + 1 : 0;
       s.tryAnother[r.on!] = weak[r.on!]! >= 2;
-      if (s.singFirst === r.on) s.singFirst = r.on === 'P4' && share(r) < CLOSE ? 'P5' : null;
     }
     if (r.kind === 'tell' && counts) {
       s.gut = (r.gut ?? 0) / r.asked!;
-      if ((r.mixed ?? 0) >= MIXED_UP) s.singFirst = 'P4';
+      if ((r.mixed ?? 0) >= MIXED_UP) s.again = [...MIXED];
     }
+    if (r.kind === 'test' && r.asked === 20) s.again = share(r) >= PASS ? [] : afterTest(r);
     if (r.kind === 'test' && share(r) >= PASS && r.asked === 20) testDays.add(dayOf(r.at));
     s.testsPassed = testDays.size;
     const step = STEPS[s.step];
@@ -172,9 +183,10 @@ function main(s: Standing, seconds: number): Part {
   }
   if (step.kind === 'about') return { kind: 'about', level: 0, seconds, why: 'What a root and a fifth are' };
   if (step.kind === 'note') return { kind: 'note', level: 0, seconds, why: 'Match a note with your voice' };
+  const again = s.again[0];
+  if (again && (step.kind === 'tell' || step.kind === 'test')) return { ...again, level: (again.kind === 'learn' ? LEARN_LEVELS : TELL_LEVELS) - 1, seconds };
   if (step.kind === 'test') return { kind: 'test', level: 0, seconds, why: 'A practice test, like the real one' };
   const rusty = (s.away ?? 0) >= RUSTY_DAYS && s.level > 0;
-  if (step.kind === 'tell' && s.singFirst) return { kind: 'learn', on: s.singFirst, level: LEARN_LEVELS - 1, seconds, why: `Sing the ${INTERVALS[s.singFirst].short} again: the 4th and 5th got mixed up` };
   const level = rusty ? s.level - 1 : s.level;
   const back = rusty ? 'Warm up again: ' : '';
   if (step.kind === 'tell') return { kind: 'tell', on: step.on!, level, seconds, why: `${back}${level === 0 ? 'Tell them apart from one note' : 'Same distances, new first notes'}` };
