@@ -11,7 +11,7 @@ export const VOICE_OK = 0.65;
 export const STRING_OK = 0.6;
 const SUNG_SEC = 0.45, PLAYED_SEC = 0.28;
 /** After this many different notes that were not the first one, go on: he will hear it on the guitar. */
-export const ROOT_TRIES = 4;
+const ROOT_TRIES = 4;
 
 /** How far `midi` is from `want` in the nearest octave, semitones: minus is low. */
 export function offBy(midi: number, want: number): number {

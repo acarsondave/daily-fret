@@ -1,6 +1,7 @@
 // The tests of this folder, run by both apps: Daily Fret through tests/ear.test.mjs, Arpely through ear.test.ts.
 import { INTERVALS, ORDER, TUNES, TuneFollower, learnQuestion, midiAt, questionAt, shape, shapeWords, tab, tellSet, testSet, type IntervalId, type Question } from './notes';
-import { LEARN_LEVELS, STEPS, addRuns, mergeLogs, readRun, songFor, standing, today, type EarLog, type EarRun } from './path';
+import { LEARN_LEVELS, STEPS, addRuns, mergeLogs, readRun, songFor, standing, today, type EarLog, type EarRun, type Part } from './path';
+import { FindNote, LearnSet, TellSet, TuneHunt, type EarIo, type Ears, type Sound } from './stages';
 import { Turn, judgeSung, offBy, type Held } from './turn';
 
 function same(got: unknown, want: unknown, what = ''): void {
@@ -56,6 +57,32 @@ const learned = (on: IntervalId, days: number, from = MONDAY, share = 1): EarRun
   Array.from({ length: days }, (_, d) => ({ at: from + d * DAY, kind: 'learn' as const, on, level: Math.min(d, LEARN_LEVELS - 1), right: Math.round(8 * share), asked: 8, song: 'twinkle' }));
 const START: EarRun[] = [{ at: MONDAY - 2000, kind: 'about' }, { at: MONDAY - 1000, kind: 'note', lo: 43, hi: 60 }];
 const at = (...runs: EarRun[]) => standing(addRuns({}, runs), runs.at(-1)!.at + 1000);
+
+/** The app's side, on a clock that only moves when told to. */
+function room(mic = true) {
+  let now = 0, ears: Ears = {}, due: { at: number; fn: () => void }[] = [];
+  const played: { at: number; notes: readonly Sound[] }[] = [];
+  const io: EarIo = {
+    play: (notes) => { played.push({ at: now, notes }); return Math.max(...notes.map((n) => n.at + n.sec)); },
+    stop: () => {},
+    listen: mic ? (e) => { ears = e; return () => { ears = {}; }; } : null,
+    rng: seeded(3),
+    later: (fn, sec) => { const t = { at: now + sec, fn }; due.push(t); return () => { due = due.filter((d) => d !== t); }; },
+  };
+  const wait = (sec: number) => {
+    const end = now + sec;
+    for (;;) {
+      const next = due.filter((d) => d.at <= end).sort((a, b) => a.at - b.at)[0];
+      if (!next) break;
+      due = due.filter((d) => d !== next);
+      now = next.at;
+      next.fn();
+    }
+    now = end;
+  };
+  return { io, wait, played, sing: (midi: number, sec = 0.9) => ears.held?.(voice(midi, sec)), play: (midi: number) => ears.held?.(string(midi)), pick: (midi: number) => ears.picked?.(midi) };
+}
+const LEARN: Part = { kind: 'learn', on: 'P5', level: 0, seconds: 300, why: '' };
 
 export const cases: readonly (readonly [string, () => void])[] = [
   ['C on string 5, fret 3 goes to G on string 4, fret 5', () => { same(C3.next, { string: 4, fret: 5 }); same([C3.rootMidi, C3.nextMidi], [48, 55]); }],
@@ -175,6 +202,79 @@ export const cases: readonly (readonly [string, () => void])[] = [
     same([t.phase, t.verdict().guitar, t.verdict().right], ['done', false, true]);
   }],
   ['nothing sung is not right', () => { const t = new Turn(C3); t.skip(); t.skip(); t.skip(); same([t.phase, t.verdict().right, t.verdict().guitar], ['done', false, null]); }],
+
+  ['a whole question: the song, the note, the voice, the guitar, then the next one', () => {
+    const r = room(), set = new LearnSet(r.io, LEARN, { lo: 43, hi: 62 }, 'twinkle'), seen: string[] = [];
+    set.subscribe(() => { if (seen.at(-1) !== set.state.phase) seen.push(set.state.phase); });
+    const { rootMidi: a, nextMidi: b } = set.state.question;
+    set.start();
+    same(r.played[0]!.notes.map((n) => n.midi - a), [0, 0, 7, 7]);
+    r.wait(4); same(r.played[1]!.notes.map((n) => n.midi), [a]);
+    r.wait(1.6); r.sing(a); r.sing(b); r.play(a); r.play(b);
+    same([set.state.phase, set.state.right, set.state.asked], ['verdict', 1, 1]);
+    r.wait(2);
+    same(seen, ['song', 'first', 'sing-root', 'sing-next', 'play-root', 'play-next', 'verdict', 'first']);
+    same(set.run(5), { at: 5, kind: 'learn', on: 'P5', level: 0, right: 1, asked: 1, song: 'twinkle' });
+  }],
+  ['nothing is heard while the app itself is sounding', () => {
+    const r = room(), set = new LearnSet(r.io, LEARN, { lo: 43, hi: 62 }, 'twinkle');
+    set.start(); r.sing(set.state.question.rootMidi); r.wait(4); r.sing(set.state.question.rootMidi);
+    same(set.state.phase, 'first');
+  }],
+  ['a wrong one is played back, and the set ends when time is up', () => {
+    const r = room(), set = new LearnSet(r.io, { ...LEARN, level: 3 }, { lo: 43, hi: 62 }, 'twinkle');
+    set.start(); r.wait(2);
+    const { rootMidi: a, nextMidi: b } = set.state.question;
+    set.timeUp(); r.sing(a); r.sing(b - 2); r.play(a); r.play(b);
+    same([set.state.verdict!.sang, set.state.full, r.played.at(-1)!.notes.map((n) => n.midi)], ['P4', true, [a, b]]);
+    r.wait(20); same(set.state.n, 1);
+  }],
+  ['without a microphone he marks it himself, and it is kept as less', () => {
+    const r = room(false), set = new LearnSet(r.io, LEARN, { lo: 43, hi: 62 }, 'twinkle');
+    set.start(); r.wait(6); set.skip(); set.skip(); set.mark(true);
+    same([set.state.right, set.run(1)!.quiet], [1, true]);
+  }],
+  ['telling apart: a first answer, two more plays, a final answer', () => {
+    const r = room(), set = new TellSet(r.io, { kind: 'tell', on: 'P4', level: 0, seconds: 300, why: '' });
+    set.start();
+    const { rootMidi, nextMidi, interval } = set.state.question, other: IntervalId = interval === 'P5' ? 'P4' : 'P5';
+    same(r.played[0]!.notes.map((n) => [n.midi, n.at]), [[rootMidi, 0], [nextMidi, 1.4]]);
+    set.pick(other); same(set.state.gut, null);
+    r.wait(3); set.pick(other); set.pick(interval);
+    same([set.state.gut, set.state.answer], [other, null]);
+    r.wait(1); same(set.state.plays, 2);
+    r.wait(6); same(set.state.plays, 3);
+    r.wait(20); same(set.state.plays, 3);
+    set.pick(interval);
+    same([set.state.verdict, set.state.right, set.state.gutRight], [true, 1, 0]);
+  }],
+  ['the test keeps the pace of the real one and says nothing until the end', () => {
+    const r = room(), set = new TellSet(r.io, { kind: 'test', level: 0, seconds: 600, why: '' });
+    set.start(); r.wait(12.5);
+    same(r.played.map((p) => p.at), [0, 6, 12]);
+    set.pick(set.state.question.interval); same(set.state.verdict, null);
+    r.wait(6); same([set.state.n, set.state.right], [2, 1]);
+    r.wait(400); same([set.state.full, set.state.asked, set.state.right], [true, 20, 1]);
+  }],
+  ['finding a note: hum any, then match the guitar around it', () => {
+    const r = room(), find = new FindNote(r.io);
+    r.sing(47); same([find.state.phase, find.state.there], ['hum', true]);
+    r.wait(3); same(r.played.at(-1)!.notes[0]!.midi, 47);
+    r.sing(45); same(find.state.hint, 'higher');
+    r.sing(47.3);
+    r.wait(3); r.sing(38); r.wait(3); r.sing(44); r.wait(3);
+    for (let i = 0; i < 3; i++) { find.skip(); r.wait(3); }
+    same(find.state.phase, 'done');
+    same([find.run(1)!.lo, find.run(1)!.hi], [37, 49]);
+  }],
+  ['finding a tune: done when its last note is, and opening the tab is remembered', () => {
+    const r = room(), hunt = new TuneHunt(r.io, { kind: 'tune', tune: 'mary', place: 0, level: 0, seconds: 300, why: '' });
+    hunt.start(); same(r.played[0]!.notes[0]!.midi, 60);
+    for (const n of TUNES[0]!.notes) r.pick(60 + n);
+    same([hunt.state.done, hunt.run(1)!.right, hunt.run(1)!.peeked], [true, 26, undefined]);
+    const peek = new TuneHunt(r.io, { kind: 'tune', tune: 'mary', place: 0, level: 0, seconds: 300, why: '' });
+    peek.peek(); r.pick(60); same(peek.run(1)!.peeked, true);
+  }],
 
   ['the first day explains the idea, then finds the voice', () => same(today({}, MONDAY, 600).map((p) => p.kind), ['about', 'note'])],
   ['ten minutes is half singing, half a tune; three minutes takes turns', () => {

@@ -26,6 +26,8 @@ export interface EarRun {
   hi?: number;
   tune?: string;
   place?: 0 | 1;
+  /** Tune: the tab was opened, so it was not found by ear. */
+  peeked?: boolean;
   /** Test: right and asked per interval. */
   per?: Partial<Record<IntervalId, [number, number]>>;
   /** Go: the step chosen by hand. */
@@ -153,7 +155,7 @@ const LEARN_WHY = ['with the shape on screen', 'without looking', 'on other stri
 
 /** The tune to look for: the first one not yet found in both places. After all of them, round again. */
 export function nextTune(runs: readonly EarRun[]): { tune: string; place: 0 | 1 } {
-  const found = runs.filter((r) => r.kind === 'tune' && r.asked && r.right === r.asked);
+  const found = runs.filter((r) => r.kind === 'tune' && !r.peeked && r.asked && r.right === r.asked);
   for (const place of [0, 1] as const)
     for (const t of TUNES) if (!found.some((r) => r.tune === t.id && (r.place ?? 0) === place)) return { tune: t.id, place };
   return { tune: TUNES[found.length % TUNES.length]!.id, place: (found.length % 2) as 0 | 1 };

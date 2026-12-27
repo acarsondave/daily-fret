@@ -1,0 +1,437 @@
+// The exercises themselves, without a screen: what sounds, what is listened for, and when to go on.
+// Shared word for word by Daily Fret and Arpely; each draws them its own way. Sound, microphone and randomness come in from outside.
+import {
+  INTERVALS, NOTE_GAP, ORDER, PLAYS, PLAY_EVERY, TUNES, TuneFollower, learnQuestion, midiAt, tab, tellSet, testSet,
+  type HeardPair, type IntervalId, type Question, type Range, type Song, type Spot, type Tune,
+} from './notes';
+import { knownWith, type EarRun, type Part } from './path';
+import { Turn, VOICE_OK, offBy, type Held, type Hint, type Phase, type Verdict } from './turn';
+
+export interface Sound { midi: number; at: number; sec: number }
+export interface Ears {
+  /** The note being held, on every frame of the microphone. */
+  held?: (note: Held | null) => void;
+  /** A note picked on the guitar, once. */
+  picked?: (midi: number) => void;
+}
+/** The app's side. While its own sound is in the room, and a little after, it must pass nothing on, and forget what it heard. */
+export interface EarIo {
+  /** Stops what was sounding and plays this. Seconds until it is over. */
+  play(notes: readonly Sound[]): number;
+  stop(): void;
+  /** Null without a microphone: the player marks it himself. */
+  listen: ((ears: Ears) => () => void) | null;
+  rng: () => number;
+  /** Calls back after so many seconds; returns how to cancel it. */
+  later: (fn: () => void, sec: number) => () => void;
+}
+
+abstract class Stage<S extends object> {
+  state: S;
+  private readonly watchers = new Set<() => void>();
+  private readonly timers = new Set<() => void>();
+  private unlisten: (() => void) | null = null;
+  protected over = false;
+  protected readonly io: EarIo;
+  constructor(io: EarIo, state: S) {
+    this.io = io;
+    this.state = state;
+  }
+
+  readonly subscribe = (fn: () => void): (() => void) => {
+    this.watchers.add(fn);
+    return () => this.watchers.delete(fn);
+  };
+  readonly get = (): S => this.state;
+
+  /** What it leaves behind, or null when nothing was done. */
+  abstract run(at: number): EarRun | null;
+
+  end(): void {
+    this.over = true;
+    this.clear();
+    this.unlisten?.();
+    this.unlisten = null;
+    this.io.stop();
+  }
+
+  protected set(next: Partial<S>): void {
+    this.state = { ...this.state, ...next };
+    for (const fn of this.watchers) fn();
+  }
+  protected after(sec: number, fn: () => void): void {
+    const cancel = this.io.later(() => {
+      this.timers.delete(cancel);
+      if (!this.over) fn();
+    }, sec);
+    this.timers.add(cancel);
+  }
+  protected clear(): void {
+    for (const cancel of this.timers) cancel();
+    this.timers.clear();
+  }
+  protected hear(ears: Ears): void {
+    this.unlisten?.();
+    this.unlisten = this.io.listen?.(ears) ?? null;
+  }
+}
+
+const RING = 1.3;
+const pairSound = (root: number, next: number): Sound[] => [{ midi: root, at: 0, sec: NOTE_GAP + 0.1 }, { midi: next, at: NOTE_GAP, sec: RING }];
+export function songSound(song: Song, root: number, beat = 0.55): Sound[] {
+  let at = 0;
+  return song.notes.map((n, i) => {
+    const sec = song.beats[i]! * beat, s = { midi: root + n, at, sec: sec + 0.08 };
+    at += sec;
+    return s;
+  });
+}
+
+// ---------------------------------------------------------------- find your note
+
+export interface FindState { phase: 'hum' | 'match' | 'done'; n: number; of: number; hint: Hint; there: boolean; playing: boolean }
+/** Around the note that was hummed: further out each time, low and high in turn. */
+const AROUND = [0, 3, -3, 6, -5, 9];
+export class FindNote extends Stage<FindState> {
+  private centre = 0;
+  private want = 0;
+  private spent: Held | null = null;
+  private readonly sung: number[] = [];
+  constructor(io: EarIo) {
+    super(io, { phase: 'hum', n: 0, of: AROUND.length, hint: null, there: false, playing: false });
+    this.hear({ held: (note) => this.take(note) });
+  }
+
+  again(): void {
+    if (this.state.phase !== 'match') return;
+    this.set({ playing: true, hint: null });
+    // The guitar plays it in its own octave: any octave of the voice counts.
+    let midi = Math.round(this.want);
+    while (midi < 45) midi += 12;
+    while (midi > 64) midi -= 12;
+    this.after(this.io.play([{ midi, at: 0, sec: 1.4 }]), () => this.set({ playing: false }));
+  }
+
+  /** Too high or too low to sing: that is what this step is for. */
+  skip(): void {
+    if (this.state.phase === 'match') this.go();
+  }
+
+  run(at: number): EarRun | null {
+    if (!this.sung.length) return this.io.listen ? null : { at, kind: 'note', quiet: true };
+    return { at, kind: 'note', lo: Math.round(Math.min(...this.sung)) - 1, hi: Math.round(Math.max(...this.sung)) + 2 };
+  }
+
+  private take(note: Held | null): void {
+    if (!note || note === this.spent || note.sec < 0.45 || this.state.there) return;
+    if (note.by === 'string') {
+      if (this.state.hint !== 'sing-first') this.set({ hint: 'sing-first' });
+      return;
+    }
+    if (this.state.phase === 'hum') {
+      if (note.sec < 0.7) return;
+      this.spent = note;
+      this.centre = note.midi;
+      this.sung.push(note.midi);
+      this.set({ there: true, hint: null });
+      this.after(0.9, () => { this.set({ phase: 'match', there: false }); this.next(); });
+      return;
+    }
+    if (this.state.phase !== 'match') return;
+    const off = offBy(note.midi, this.want);
+    if (Math.abs(off) <= VOICE_OK) {
+      this.spent = note;
+      this.sung.push(note.midi);
+      this.set({ there: true, hint: null });
+      this.after(0.9, () => this.go());
+    } else {
+      const hint: Hint = off < 0 ? 'higher' : 'lower';
+      if (hint !== this.state.hint) this.set({ hint });
+    }
+  }
+  private go(): void {
+    if (this.state.n + 1 >= AROUND.length) this.set({ phase: 'done', there: false });
+    else { this.set({ n: this.state.n + 1, there: false, hint: null }); this.next(); }
+  }
+  private next(): void {
+    this.want = Math.round(this.centre + AROUND[this.state.n]!);
+    this.again();
+  }
+}
+
+// ---------------------------------------------------------------- learn one interval
+
+export interface LearnState {
+  n: number;
+  right: number;
+  asked: number;
+  question: Question;
+  song: Song;
+  /** 'song' and 'first' are the app sounding; then the turn; 'verdict' ends the question. */
+  phase: 'song' | 'first' | Exclude<Phase, 'done'> | 'verdict';
+  hint: Hint;
+  fretsOff: number | null;
+  verdict: Verdict | null;
+  /** The second note may be drawn on the neck before it is found. */
+  shape: boolean;
+  quiet: boolean;
+  /** No more questions: time is up, or the set is full. */
+  full: boolean;
+}
+export const LEARN_MOST = 10;
+/** With no answer for this long the first note sounds again, seconds. */
+const REPEAT_AFTER = 9;
+export class LearnSet extends Stage<LearnState> {
+  private turn: Turn;
+  private stopping = false;
+  readonly part: Part;
+  private readonly range: Range;
+  constructor(io: EarIo, part: Part, range: Range, song: string) {
+    const on = part.on!, question = learnQuestion(on, part.level, range, null, io.rng);
+    super(io, {
+      n: 1, right: 0, asked: 0, question, song: INTERVALS[on].songs.find((s) => s.id === song) ?? INTERVALS[on].songs[0]!,
+      phase: 'song', hint: null, fretsOff: null, verdict: null, shape: part.level === 0, quiet: !io.listen, full: false,
+    });
+    this.part = part;
+    this.range = range;
+    this.turn = new Turn(question);
+    this.hear({ held: (note) => this.take(note) });
+  }
+
+  start(): void { this.open(this.part.level < 3); }
+  /** After this question there is no other one. */
+  timeUp(): void { this.stopping = true; }
+
+  again(): void {
+    const { phase } = this.state;
+    if (phase === 'song') return this.open(true);
+    if (phase === 'sing-root' || phase === 'sing-next' || phase === 'first') this.first();
+  }
+  /** Hear the song from this note; then the question starts over. */
+  hearSong(): void { if (this.state.phase !== 'verdict') this.open(true); }
+  useSong(id: string): void {
+    const song = INTERVALS[this.part.on!].songs.find((s) => s.id === id);
+    if (!song) return;
+    this.set({ song });
+    this.hearSong();
+  }
+
+  /** Go on without waiting for the microphone. */
+  skip(): void {
+    if (this.state.phase === 'song' || this.state.phase === 'first') return;
+    this.turn.skip();
+    this.follow();
+  }
+  /** Without a microphone the player says how it went. */
+  mark(right: boolean): void {
+    if (this.state.quiet && this.state.phase !== 'verdict') this.settle({ right, off: null, sang: null, rootRight: right, guitar: null });
+  }
+  next(): void {
+    if (this.state.phase !== 'verdict' || this.state.full) return;
+    this.clear();
+    const question = learnQuestion(this.part.on!, this.part.level, this.range, this.state.question, this.io.rng);
+    this.turn = new Turn(question);
+    this.set({ n: this.state.n + 1, question, verdict: null, hint: null, fretsOff: null, shape: this.part.level === 0 });
+    this.open(false);
+  }
+
+  run(at: number): EarRun | null {
+    const { asked, right, song, quiet } = this.state;
+    return asked ? { at, kind: 'learn', on: this.part.on, level: this.part.level, right, asked, song: song.id, ...(quiet ? { quiet } : {}) } : null;
+  }
+
+  private open(withSong: boolean): void {
+    this.clear();
+    if (!withSong) return this.first();
+    this.set({ phase: 'song' });
+    this.after(this.io.play(songSound(this.state.song, this.state.question.rootMidi)) + 0.9, () => this.first());
+  }
+  private first(): void {
+    this.clear();
+    if (this.turn.phase === 'sing-next') this.turn = new Turn(this.state.question);
+    this.set({ phase: 'first', hint: null });
+    this.after(this.io.play([{ midi: this.state.question.rootMidi, at: 0, sec: 1.5 }]), () => {
+      this.set({ phase: this.turn.phase as LearnState['phase'] });
+      if (!this.state.quiet) this.nudge();
+    });
+  }
+  private nudge(): void {
+    this.after(REPEAT_AFTER, () => { if (this.state.phase === 'sing-root') this.first(); });
+  }
+  private take(note: Held | null): void {
+    const { phase } = this.state;
+    if (phase === 'song' || phase === 'first' || phase === 'verdict') return;
+    if (this.turn.hear(note)) this.follow();
+  }
+  private follow(): void {
+    const { turn } = this;
+    if (turn.phase === 'done') return this.settle(turn.verdict());
+    if (turn.phase !== this.state.phase) this.clear();
+    this.set({ phase: turn.phase, hint: turn.hint, fretsOff: turn.fretsOff, shape: this.state.shape || (turn.phase === 'play-next' && turn.fretsOff !== null) });
+  }
+  private settle(verdict: Verdict): void {
+    this.clear();
+    const asked = this.state.asked + 1, full = this.stopping || asked >= LEARN_MOST;
+    this.set({ phase: 'verdict', verdict, asked, right: this.state.right + Number(verdict.right), shape: true, hint: null, fretsOff: null, full });
+    let wait = 1.8;
+    if (!verdict.right) wait = this.io.play(pairSound(this.state.question.rootMidi, this.state.question.nextMidi)) + 1.6;
+    if (!full) this.after(wait, () => this.next());
+  }
+}
+
+// ---------------------------------------------------------------- tell them apart, and the practice test
+
+export interface TellState {
+  n: number;
+  of: number;
+  question: HeardPair;
+  known: readonly IntervalId[];
+  /** How often it has sounded, 1 to 3. */
+  plays: number;
+  playing: boolean;
+  gut: IntervalId | null;
+  answer: IntervalId | null;
+  /** The final answer is in, and whether it was right. Always null in the test until the end. */
+  verdict: boolean | null;
+  right: number;
+  asked: number;
+  gutRight: number;
+  per: Partial<Record<IntervalId, [number, number]>>;
+  test: boolean;
+  full: boolean;
+}
+export const TELL_MOST = 12;
+export class TellSet extends Stage<TellState> {
+  private readonly questions: HeardPair[];
+  private stopping = false;
+  private mixed = 0;
+  readonly part: Part;
+  constructor(io: EarIo, part: Part) {
+    const test = part.kind === 'test';
+    const known = test ? ORDER : knownWith(part.on!);
+    const questions = test ? testSet(io.rng) : tellSet(known, part.level === 0, TELL_MOST, io.rng);
+    super(io, {
+      n: 1, of: questions.length, question: questions[0]!, known, plays: 0, playing: false, gut: null, answer: null, verdict: null,
+      right: 0, asked: 0, gutRight: 0, per: {}, test, full: false,
+    });
+    this.part = part;
+    this.questions = questions;
+  }
+  start(): void { this.play(); }
+  timeUp(): void { if (!this.state.test) this.stopping = true; }
+
+  /** Play it once more: at most three times, and only after the first answer. */
+  again(): void {
+    const { plays, gut, test, answer } = this.state;
+    if (plays < PLAYS && !test && gut && !answer) { this.clear(); this.play(); }
+  }
+  pick(id: IntervalId): void {
+    const { state: s } = this;
+    if (s.test) {
+      if (!s.full && s.plays > 0) this.set({ gut: s.gut ?? id, answer: id });
+      return;
+    }
+    if (s.answer || (s.plays === 1 && s.playing && !s.gut && !this.heardBoth)) return;
+    if (!s.gut) {
+      this.set({ gut: id });
+      this.clear();
+      this.after(0.7, () => this.play());
+      return;
+    }
+    if (s.plays < 2) return;
+    this.settle(id);
+  }
+  /** Test: on to the next one before its time is up. */
+  next(): void {
+    const { test, answer, verdict, full } = this.state;
+    if (full) return;
+    if (test ? answer : verdict !== null) { this.clear(); if (test) this.settle(answer!); else this.advance(); }
+  }
+
+  run(at: number): EarRun | null {
+    const { asked, right, gutRight, per, test } = this.state;
+    if (!asked) return null;
+    return test ? { at, kind: 'test', right, asked, per } : { at, kind: 'tell', on: this.part.on, level: this.part.level, right, asked, gut: gutRight, mixed: this.mixed };
+  }
+
+  private heardBoth = false;
+  private play(): void {
+    const { question: q, plays, test } = this.state;
+    this.heardBoth = false;
+    this.set({ plays: plays + 1, playing: true });
+    const sec = this.io.play(pairSound(q.rootMidi, q.nextMidi));
+    this.after(NOTE_GAP + 0.25, () => { this.heardBoth = true; });
+    this.after(sec, () => this.set({ playing: false }));
+    const more = plays + 1 < PLAYS;
+    if (test) this.after(PLAY_EVERY, () => (more ? this.play() : this.settle(this.state.answer)));
+    else if (more && plays >= 1) this.after(PLAY_EVERY, () => this.play());
+  }
+  private settle(answer: IntervalId | null): void {
+    const { state: s } = this, want = s.question.interval, right = answer === want;
+    this.clear();
+    if (!right && answer && answer !== 'P8' && want !== 'P8') this.mixed++;
+    const [r, a] = s.per[want] ?? [0, 0];
+    const asked = s.asked + 1, full = asked >= s.of || this.stopping;
+    this.set({
+      answer, verdict: s.test ? null : right, asked, right: s.right + Number(right), gutRight: s.gutRight + Number(s.gut === want),
+      per: { ...s.per, [want]: [r + Number(right), a + 1] }, full,
+    });
+    if (full) return;
+    if (s.test) return this.advance();
+    let wait = 1.3;
+    if (!right) wait = this.io.play(pairSound(s.question.rootMidi, s.question.nextMidi)) + 1.2;
+    this.after(wait, () => this.advance());
+  }
+  private advance(): void {
+    const n = this.state.n + 1;
+    this.io.stop();
+    this.set({ n, question: this.questions[n - 1]!, plays: 0, gut: null, answer: null, verdict: null });
+    this.after(0.5, () => this.play());
+  }
+}
+
+// ---------------------------------------------------------------- find a tune
+
+export interface TuneState { tune: Tune; place: 0 | 1; start: Spot; at: number; best: number; last: 'right' | 'wrong' | 'again' | null; tab: Spot[] | null; peeked: boolean; playing: boolean; done: boolean; quiet: boolean }
+export class TuneHunt extends Stage<TuneState> {
+  private readonly follower: TuneFollower;
+  constructor(io: EarIo, part: Part) {
+    const tune = TUNES.find((t) => t.id === part.tune) ?? TUNES[0]!, place = part.place ?? 0, start = tune.starts[place];
+    super(io, { tune, place, start, at: 0, best: 0, last: null, tab: null, peeked: false, playing: false, done: false, quiet: !io.listen });
+    this.follower = new TuneFollower(tune, midiAt(start));
+    this.hear({ picked: (midi) => this.take(midi) });
+  }
+  start(): void { this.again(); }
+  timeUp(): void {}
+
+  /** The first note, to start from. */
+  again(): void { this.sound([{ midi: midiAt(this.state.start), at: 0, sec: 1.4 }]); }
+  /** The whole tune, for somebody who doesn't have it in their head. */
+  hearTune(): void { this.sound(songSound(this.state.tune as unknown as Song, midiAt(this.state.start), 0.5)); }
+  restart(): void {
+    if (this.state.done) return;
+    this.follower.restart();
+    this.set({ at: 0, last: null });
+    this.again();
+  }
+  peek(): void { this.set({ tab: tab(this.state.tune, this.state.place), peeked: this.state.peeked || !this.state.done }); }
+  /** Without a microphone the player says he found it. */
+  mark(): void { if (this.state.quiet) this.set({ done: true, best: this.state.tune.notes.length, at: this.state.tune.notes.length }); }
+
+  run(at: number): EarRun | null {
+    const { tune, place, best, peeked, quiet } = this.state;
+    return best || quiet ? { at, kind: 'tune', tune: tune.id, place, right: best, asked: tune.notes.length, ...(peeked ? { peeked } : {}), ...(quiet ? { quiet } : {}) } : null;
+  }
+
+  private sound(notes: Sound[]): void {
+    this.clear();
+    this.set({ playing: true });
+    this.after(this.io.play(notes), () => this.set({ playing: false }));
+  }
+  private take(midi: number): void {
+    if (this.state.done) return;
+    const last = this.follower.hear(midi);
+    this.set({ at: this.follower.at, best: this.follower.best, last, done: this.follower.done });
+  }
+}
+
