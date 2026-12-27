@@ -156,6 +156,8 @@
   .ear-stage > .ear-sub ~ .ear-foot { grid-row: 4; }
   /* With three answers on the right, replaying goes under the dots. */
   .ear-stage:has(> .te-tray) > .ear-picture { grid-row: 2; align-self: end; }
+  .ear-stage:has(> .te-tray) > .ear-top { grid-column: 1; }
+  .ear-stage:has(> .te-tray) > .ear-words { grid-row: 1 / 3; }
   .ear-stage:has(> .te-tray) > .te-tray { grid-row: 3; }
   .ear-stage:has(> .te-tray) > .ear-foot { grid-column: 1; grid-row: 3; align-self: start; padding-top: var(--space-3); }
   .ear-stage .ear-say { font-size: 1.375rem; }

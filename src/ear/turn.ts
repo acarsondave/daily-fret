@@ -21,6 +21,7 @@ const SUNG_SEC = 0.45, PLAYED_SEC = 0.28, LIKELY_SEC = 0.55;
  */
 const SURE_STRING = 0.1, LIKELY_STRING = 0.3, SURE_VOICE = 0.9;
 export const isSung = (n: Held): boolean => n.voice >= LIKELY_STRING;
+export const isSurelyString = (n: Held): boolean => n.voice <= SURE_STRING;
 /** A likely string is given longer than a sure one: most voices show by then. */
 export const isPlayed = (n: Held): boolean => (n.voice <= SURE_STRING && n.sec >= PLAYED_SEC) || (n.voice < LIKELY_STRING && n.sec >= LIKELY_SEC);
 
@@ -178,7 +179,7 @@ export class Turn {
       return;
     }
     // Only a sure string is told it is wrong: it could be somebody talking.
-    if (note.voice > SURE_STRING) return;
+    if (!isSurelyString(note)) return;
     if (this.phase === 'play-next' && Math.abs(offBy(note.midi, q.rootMidi)) <= STRING_OK) return;
     this.played = true;
     this.missedOnGuitar = true;

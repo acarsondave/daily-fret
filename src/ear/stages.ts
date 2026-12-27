@@ -5,7 +5,7 @@ import {
   type HeardPair, type IntervalId, type Question, type Range, type Song, type Spot, type Tune,
 } from './notes';
 import { knownWith, type EarRun, type Part } from './path';
-import { Turn, VOICE_OK, isSung, offBy, type Held, type Hint, type Phase, type Verdict } from './turn';
+import { Turn, VOICE_OK, isSurelyString, offBy, type Held, type Hint, type Phase, type Verdict } from './turn';
 
 export interface Sound { midi: number; at: number; sec: number }
 export interface Ears {
@@ -124,7 +124,7 @@ export class FindNote extends Stage<FindState> {
 
   private take(note: Held | null): void {
     if (!note || note === this.spent || note.sec < 0.45 || this.state.there) return;
-    if (!isSung(note)) {
+    if (isSurelyString(note)) {
       if (this.state.hint !== 'sing-first') this.set({ hint: 'sing-first' });
       return;
     }

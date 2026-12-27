@@ -80,7 +80,7 @@ function room(mic = true) {
     }
     now = end;
   };
-  return { io, wait, played, sing: (midi: number, sec = 0.9) => ears.held?.(voice(midi, sec)), play: (midi: number) => ears.held?.(string(midi)), pick: (midi: number) => ears.picked?.(midi) };
+  return { io, wait, played, sing: (midi: number, sec = 0.9) => ears.held?.(voice(midi, sec)), play: (midi: number, sec?: number) => ears.held?.(string(midi, sec)), pick: (midi: number) => ears.picked?.(midi) };
 }
 const LEARN: Part = { kind: 'learn', on: 'P5', level: 0, seconds: 300, why: '' };
 
@@ -276,6 +276,7 @@ export const cases: readonly (readonly [string, () => void])[] = [
     const r = room(), find = new FindNote(r.io);
     r.sing(47); same([find.state.phase, find.state.there], ['hum', true]);
     r.wait(3); same(r.played.at(-1)!.notes[0]!.midi, 47);
+    r.play(47, 0.6); same([find.state.hint, find.state.there], ['sing-first', false], 'the guitar is no voice');
     r.sing(45); same(find.state.hint, 'higher');
     r.sing(47.3);
     r.wait(3); r.sing(38); r.wait(3); r.sing(44); r.wait(3);
