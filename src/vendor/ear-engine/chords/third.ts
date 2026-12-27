@@ -1,4 +1,4 @@
-// VENDORED from github.com/acarsondave/ear-engine @ 0555b047bd32. Do not edit: run scripts/sync-ear-engine.mjs.
+// VENDORED from github.com/acarsondave/ear-engine @ 118a620749f8. Do not edit: run scripts/sync-ear-engine.mjs.
 /**
  * Third tie-break: a detuned third must not turn a chord into its parallel major/minor.
  *

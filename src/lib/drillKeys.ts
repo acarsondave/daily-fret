@@ -22,7 +22,8 @@ import { RETIRED_SONGS, SONGS } from '../data/songs';
 import { songPatternName } from './songStrum';
 import { getRung } from './noteFinder';
 import { DEFAULT_THEORY_FAMILIES, THEORY_FAMILIES, THEORY_FAMILY_IDS } from './theoryQuestions';
-import { INTERVALS, playedEar } from './intervalEar';
+import { INTERVALS as PATH_INTERVALS, TUNES, type IntervalId } from '../ear/notes';
+import { INTERVALS } from './intervalEar';
 
 export const CHORD_PREFIX = 'chord:';
 export const POOL_PREFIX = 'pool:';
@@ -42,6 +43,8 @@ export const CIRCLE_PREFIX = 'circle:';
  * producing one are different skills with different histories.
  */
 export const EAR_PREFIX = 'ear:';
+/** The ear training path that replaced the quiz above: one number per part of it. */
+export const EAR_PATH_PREFIX = 'earpath:';
 /**
  * Alternate picking on one string, at a tempo: `pick:70`. A share of picks that
  * landed in time, like `timing:`, and kept apart from it because one pick on a
@@ -237,19 +240,6 @@ export function parseCircleKey(key: string): string[] | null {
   return list.length ? list : null;
 }
 
-export function earKey(
-  mode: 'name' | 'sing',
-  intervals: readonly string[] | undefined,
-  directions?: readonly string[] | undefined,
-): string {
-  // The played configuration, not the configured one (see playedEar). Deliberately NOT read from the engine flag:
-  // the same task would otherwise file its history under two keys depending on which detector ran, and flipping the
-  // flag back and forth would split it. It uses the in-house rule (no sung octave), which is also the rule every key
-  // written before the engine existed was built with, so existing history stays attached.
-  const played = playedEar(mode, intervals, directions, false);
-  return `${EAR_PREFIX}${played.mode}:${[...new Set(played.intervals)].join('+')}:${played.directions.join('+')}`;
-}
-
 export function parseEarKey(
   key: string,
 ): { mode: 'name' | 'sing'; intervals: string[]; directions: string[] } | null {
@@ -260,6 +250,21 @@ export function parseEarKey(
   const directions = (dirs ?? 'up').split('+').filter(Boolean);
   return intervals.length ? { mode, intervals, directions } : null;
 }
+
+/** One part of the ear training path: `learn:P5`, `tell:P4`, `test` or `tune:mary`. */
+export const earPathKey = (part: string): string => `${EAR_PATH_PREFIX}${part}`;
+export function describeEarPart(part: string): string | null {
+  const [kind, on] = part.split(':');
+  const short = PATH_INTERVALS[on as IntervalId]?.short;
+  if (kind === 'learn' && short) return `Sing the ${short}`;
+  if (kind === 'tell' && on === 'P4') return '5th or 4th';
+  if (kind === 'tell' && on === 'P8') return '5th, 4th or octave';
+  if (kind === 'test') return 'Ear practice test';
+  if (kind === 'tune') return TUNES.find((t) => t.id === on)?.name ?? null;
+  return null;
+}
+/** The numbers a task row shows: how the intervals went. A found tune is always 100%, so it would hide them. */
+export const earPathKeys = (): string[] => ['learn:P5', 'learn:P4', 'learn:P8', 'tell:P4', 'tell:P8', 'test'].map(earPathKey);
 
 /** The shapes a Chord Perfect block will drill, config first. */
 export function trainerPool(chords: readonly string[] | undefined): string[] {
@@ -374,6 +379,10 @@ export function describeDrillKey(key: string): DrillKeyDescription {
       unit: DRILL_UNIT['note-circle'],
     };
   }
+  if (key.startsWith(EAR_PATH_PREFIX)) {
+    const label = describeEarPart(baseKey(key).slice(EAR_PATH_PREFIX.length));
+    return label ? { kind: 'ear', label, unit: DRILL_UNIT['interval-ear'] } : RETIRED;
+  }
   const ear = parseEarKey(key);
   if (ear) {
     return {
@@ -397,6 +406,7 @@ export const isDrillKey = (key: string): boolean =>
     key.startsWith(CHORD_PREFIX) ||
     key.startsWith(POOL_PREFIX) ||
     key.startsWith(RING_PREFIX) ||
+    key.startsWith(EAR_PATH_PREFIX) ||
     key.startsWith(SWEEP_PREFIX) ||
     key.startsWith(TIMING_PREFIX) ||
     key.startsWith(PICK_PREFIX) ||
@@ -416,7 +426,8 @@ export const countedDrillKey = (key: string): boolean =>
   !key.startsWith(PICK_PREFIX) &&
   !key.startsWith(PATTERN_PREFIX) &&
   !key.startsWith(CIRCLE_PREFIX) &&
-  !key.startsWith(EAR_PREFIX);
+  !key.startsWith(EAR_PREFIX) &&
+  !key.startsWith(EAR_PATH_PREFIX);
 
 /**
  * One stored number, as the per-minute rate it stands for.

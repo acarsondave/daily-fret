@@ -1,6 +1,6 @@
 // Note-circle questions: every answer is right, spelled right, for all twelve notes.
 import { THEORY_FAMILIES, itemsOf, questionFor, poolOf, trayOptions, familyOfItem } from '../src/lib/theoryQuestions.ts';
-import { circleKey, parseCircleKey, circleFamilies, earKey, parseEarKey, describeDrillKey, isDrillKey, countedDrillKey } from '../src/lib/drillKeys.ts';
+import { circleKey, parseCircleKey, circleFamilies, earPathKey, parseEarKey, describeDrillKey, isDrillKey, countedDrillKey } from '../src/lib/drillKeys.ts';
 let bad = 0;
 const check = (l, ok, d) => { if (!ok) bad++; console.log(`  ${ok ? 'ok  ' : 'FAIL'}  ${l}${d ? ' - ' + d : ''}`); };
 const NAMES = ['A', 'A#', 'B', 'C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#'];
@@ -75,9 +75,10 @@ check('bad id throws', (() => { try { questionFor('wat:1'); return false; } catc
 console.log('\nDrill keys\n');
 check('circle key round-trips', JSON.stringify(parseCircleKey(circleKey(['tone', 'next']))) === JSON.stringify(['next', 'tone']));
 check('circle key default', circleFamilies(undefined).length === 8);
-check('ear key round-trips', parseEarKey(earKey('sing', ['P5', 'P4']))?.mode === 'sing');
-check('keys are drill keys with a label', isDrillKey(circleKey()) && isDrillKey(earKey('name')) && describeDrillKey(earKey('name')).kind === 'ear' && describeDrillKey(circleKey()).label === 'Note circle');
-check('scores are not divided by a window', countedDrillKey(circleKey()) === false && countedDrillKey(earKey('name')) === false);
+check('the old quiz still reads its history', parseEarKey('ear:sing:P5+P4:up')?.mode === 'sing' && describeDrillKey('ear:name:P5+P4+P8:up').kind === 'ear');
+check('each part of the ear path has a name', describeDrillKey(earPathKey('learn:P5')).label === 'Sing the 5th' && describeDrillKey(earPathKey('tune:mary')).label === 'Mary Had a Little Lamb' && describeDrillKey(earPathKey('learn:P9')).kind === 'retired');
+check('keys are drill keys with a label', isDrillKey(circleKey()) && isDrillKey(earPathKey('test')) && describeDrillKey(earPathKey('test')).kind === 'ear' && describeDrillKey(circleKey()).label === 'Note circle');
+check('scores are not divided by a window', countedDrillKey(circleKey()) === false && countedDrillKey(earPathKey('test')) === false);
 
 console.log(bad ? `\n${bad} FAILED\n` : '\nall passed\n');
 process.exit(bad ? 1 : 0);

@@ -37,7 +37,7 @@ import { AlternatePicking } from './AlternatePicking';
 import { StrumPatterns } from './StrumPatterns';
 import { NoteFinder } from './NoteFinder';
 import { NoteCircleDrill } from './NoteCircleDrill';
-import { IntervalEar } from './IntervalEar';
+import { EarPath, type EarResult } from './ear/EarPath';
 import { defaultLesson } from '../../lib/lessons';
 import type { RecallRun } from './recallParts';
 import { finderHistory } from '../../lib/finderHistory';
@@ -134,6 +134,8 @@ export function CoachedSession({ routine: fullRoutine, taskIds, onClose }: Props
   const clearCoachProgress = useStore((s) => s.clearCoachProgress);
   const recordNoteFinds = useStore((s) => s.recordNoteFinds);
   const recordRecallRun = useStore((s) => s.recordRecallRun);
+  const recordEar = useStore((s) => s.recordEar);
+  const earLog = useStore((s) => s.accounts[s.currentAccountId]?.earLog);
 
   const songs = useSongs();
   // The real catalogue, not the built-in one: a song the player wrote carries
@@ -265,7 +267,7 @@ export function CoachedSession({ routine: fullRoutine, taskIds, onClose }: Props
   // segment opens, before this run is recorded, so neither the ladder nor the
   // wear on the neck can move under the player mid-block.
   const recallSnapshot = useMemo(() => {
-    if (seg?.kind !== 'circle' && seg?.kind !== 'ear') return {};
+    if (seg?.kind !== 'circle') return {};
     const state = useStore.getState();
     return state.accounts[state.currentAccountId]?.recall ?? {};
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -478,10 +480,23 @@ export function CoachedSession({ routine: fullRoutine, taskIds, onClose }: Props
     return pending;
   };
 
-  // A finished note-circle or interval-ear run: one percentage, and the schedule
+  const finishEar = (run: EarResult) => {
+    if (seg?.kind !== 'ear') return;
+    const { taskId, title, seconds } = seg;
+    propose({
+      commit: () => {
+        if (run.worked) recordEar(today, taskId, run.results, run.runs, seconds, false);
+      },
+      row: { title, value: run.percent ?? 0, unit: run.percent === null ? '' : '% right', done: run.worked },
+      value: run.percent ?? 0,
+    });
+    void speak('done');
+  };
+
+  // A finished note-circle run: one percentage, and the schedule
   // moves only when the run is committed, so an Again leaves it untouched.
   const finishRecall = (run: RecallRun) => {
-    if (seg?.kind !== 'circle' && seg?.kind !== 'ear') return;
+    if (seg?.kind !== 'circle') return;
     const { taskId, title, seconds } = seg;
     propose({
       commit: () => {
@@ -815,7 +830,7 @@ export function CoachedSession({ routine: fullRoutine, taskIds, onClose }: Props
                   : seg.kind === 'circle'
                   ? 'Quick questions on the note circle'
                   : seg.kind === 'ear'
-                  ? 'Hear the interval, name it or sing it'
+                  ? 'Sing it, then check it on the guitar'
                   : blockLength(seg.seconds);
 
   // The notice holds the whole session, not only the camera. Filming is already
@@ -1214,21 +1229,14 @@ export function CoachedSession({ routine: fullRoutine, taskIds, onClose }: Props
         )}
 
         {view === 'segment' && seg.kind === 'ear' && (
-          <IntervalEar
+          <EarPath
             key={`seg-${index}-${take}`}
-            config={{
-              kind: 'interval-ear',
-              durationSec: seg.seconds,
-              mode: seg.mode,
-              intervals: seg.intervals,
-              directions: seg.directions,
-            }}
-            recall={recallSnapshot}
-            lesson={seg.lesson}
+            seconds={seg.seconds}
+            log={earLog}
             autoStart
             autoAdvance
             nextLabel={isLastSegment ? 'Finishing' : 'Rest'}
-            onResult={finishRecall}
+            onResult={finishEar}
             onNext={advance}
             onAgain={runAgain}
             onSkip={skipSegment}

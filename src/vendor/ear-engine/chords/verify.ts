@@ -1,4 +1,4 @@
-// VENDORED from github.com/acarsondave/ear-engine @ 0555b047bd32. Do not edit: run scripts/sync-ear-engine.mjs.
+// VENDORED from github.com/acarsondave/ear-engine @ 118a620749f8. Do not edit: run scripts/sync-ear-engine.mjs.
 /**
  * Real-time closed-set chord VERIFICATION: "is the player producing the expected chord, cleanly, and when did it land?"
  *

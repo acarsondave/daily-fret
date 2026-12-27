@@ -25,7 +25,7 @@ export const DRILL_LABEL: Record<DrillKind, string> = {
   'strum-pattern': 'Strum patterns',
   'note-finder': 'Note finder',
   'note-circle': 'Note circle quiz',
-  'interval-ear': 'Interval ear training',
+  'interval-ear': 'Ear training',
   'alternate-picking': 'Alternate picking',
   song: 'Song play-along',
 };

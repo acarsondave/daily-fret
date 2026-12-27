@@ -71,12 +71,4 @@ console.log('\nA phrase that plays out leaves nothing behind\n');
   check('natural end disconnects', !sources[0].connected && !gains[0].connected);
 }
 
-console.log('\nThe drill uses it\n');
-{
-  const src = readFileSync(new URL('../src/components/practice/IntervalEar.tsx', import.meta.url), 'utf8');
-  check('every sound() call goes through the drill\'s voice ref', !/[^.\w]sound\((q|\))/.test(src) && (src.match(/sound\(voice,/g) ?? []).length === 3);
-  check('the previous phrase is stopped before a new one starts', /voice\.current\?\.stop\(\);\s*voice\.current = null;\s*const \[root/.test(src));
-  check('finishing and unmounting stop the phrase', (src.match(/voice\.current\?\.stop\(\)/g) ?? []).length >= 3);
-}
-
 process.exit(failures ? 1 : 0);

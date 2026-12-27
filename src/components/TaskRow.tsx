@@ -18,7 +18,7 @@ import { motion } from 'framer-motion';
 import clsx from 'clsx';
 import { ContextMenu, ContextMenuItem } from './ContextMenu';
 import { chordPairs, pairKey } from '../lib/pairs';
-import { circleKey, earKey, findKey, pickKey, poolKey, ringKey, rotationRing, sweepKey, trainerPool } from '../lib/drillKeys';
+import { circleKey, earPathKeys, findKey, pickKey, poolKey, ringKey, rotationRing, sweepKey, trainerPool } from '../lib/drillKeys';
 import { bestAcrossDays, bestOnDay, runsOnDay } from '../lib/drillStats';
 import { finderHistory } from '../lib/finderHistory';
 import { currentRung } from '../lib/noteFinder';
@@ -182,13 +182,7 @@ export const TaskRow = memo(function TaskRow({ routineId, taskId, title, descrip
     }
     if (drill.kind === 'note-circle') return [circleKey(drill.families)];
     if (drill.kind === 'interval-ear') {
-      // The player can switch mode on the intro, so both modes' scores belong
-      // to this task. Each key is built from what that mode would really play
-      // (directions included), the same way a run files its score.
-      return [...new Set([
-        earKey(drill.mode === 'sing' ? 'sing' : 'name', drill.intervals, drill.directions),
-        earKey(drill.mode === 'sing' ? 'name' : 'sing', drill.intervals, drill.directions),
-      ])];
+      return earPathKeys();
     }
     if (drill.kind === 'song') return [] as string[];
     const chords = drill.chords?.length
@@ -260,6 +254,8 @@ export const TaskRow = memo(function TaskRow({ routineId, taskId, title, descrip
   const showBest =
     !!drill &&
     typeof bestResult === 'number' &&
+    // The ear path gets harder as it goes: an old best says nothing about today's step.
+    drill.kind !== 'interval-ear' &&
     !(record?.evidence === 'measured' && bestResult === todayResult);
 
   // The moment a task completes itself is worth marking once, then letting go.
@@ -368,7 +364,7 @@ export const TaskRow = memo(function TaskRow({ routineId, taskId, title, descrip
       nextDrill = {
         ...(drill?.kind === editDrillKind ? drill : {}),
         kind: editDrillKind,
-        durationSec: drill?.durationSec ?? 60,
+        durationSec: drill?.durationSec ?? (editDrillKind === 'interval-ear' ? 600 : 60),
       };
     } else if (editDrillKind === 'song') {
       nextDrill = { kind: 'song', songId: editSongId };

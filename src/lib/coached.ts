@@ -54,10 +54,6 @@ export type CoachSegment = SegmentMeta & (
       taskId: string;
       title: string;
       seconds: number;
-      mode?: 'name' | 'sing';
-      intervals?: string[];
-      directions?: string[];
-      lesson?: { title: string; url: string };
     }
   | { kind: 'timed'; taskId: string; title: string; description?: string; seconds: number; pattern?: string; bpm?: number });
 
@@ -296,10 +292,6 @@ export function buildSegments(
         announce: task.title,
         group,
         seconds: drillSeconds,
-        mode: task.drill?.mode,
-        intervals: task.drill?.intervals,
-        directions: task.drill?.directions,
-        lesson: task.lesson,
       });
     } else if (kind === 'song' && task.drill?.songId) {
       // The song's own strumming, drilled just before the song, so the player owns the strum first.

@@ -199,7 +199,7 @@ export function tab(tune: Tune, place: 0 | 1): Spot[] {
 
 /**
  * Follows somebody finding a tune. Hunting is the exercise, so a wrong note only waits; it never sends them back.
- * One missed note in a row is let through: a right note the microphone lost is worse than a gap.
+ * One missed note in a row is let through, and any number of repeats: a right note the microphone lost is worse than a gap.
  */
 export class TuneFollower {
   /** How many notes of the tune are right so far, from its start. */
@@ -231,6 +231,10 @@ export class TuneFollower {
     }
     const is = (i: number) => i < notes.length && from - this.shift! === notes[i];
     if (is(this.at)) return this.step(1);
+    // The same note picked again before the last one died can sound like one long note.
+    let after = this.at;
+    while (this.at > 0 && after < notes.length && notes[after] === notes[this.at - 1]) after++;
+    if (is(after)) return this.step(after - this.at + 1);
     if (is(this.at + 1) && notes[this.at + 1] !== notes[this.at]) return this.step(2);
     if (this.at >= 3 && this.recent.length === 3 && this.recent.every((n, i) => n - this.recent[0]! === notes[i]! - notes[0]! && (n - notes[i]!) % 12 === 0)) {
       this.shift = this.recent[0]!;

@@ -1,4 +1,4 @@
-// VENDORED from github.com/acarsondave/ear-engine @ 0555b047bd32. Do not edit: run scripts/sync-ear-engine.mjs.
+// VENDORED from github.com/acarsondave/ear-engine @ 118a620749f8. Do not edit: run scripts/sync-ear-engine.mjs.
 import type { PitchFrame } from './events';
 import { wrapCentsToPitchClass } from './music';
 import { median } from './pitch/segmenter';

@@ -74,8 +74,10 @@ export function mergeLogs(mine: EarLog | undefined, theirs: unknown): EarLog {
   const added = Object.entries(theirs as EarLog).filter(([k, r]) => !(k in own) && readRun(r));
   return added.length ? { ...own, ...Object.fromEntries(added) } : own;
 }
+/** Fields without a value are left out: a cloud copy may refuse them. */
+const tidy = (r: EarRun): EarRun => Object.fromEntries(Object.entries(r).filter(([, v]) => v !== undefined)) as unknown as EarRun;
 export const addRuns = (log: EarLog | undefined, runs: readonly EarRun[]): EarLog =>
-  ({ ...log, ...Object.fromEntries(runs.map((r, i) => [`${r.at.toString(36)}-${r.kind}${i || ''}`, r])) });
+  ({ ...log, ...Object.fromEntries(runs.map((r, i) => [`${r.at.toString(36)}-${r.kind}${i || ''}`, tidy(r)])) });
 
 export interface Standing {
   /** Index in STEPS; STEPS.length when the grade is done. */

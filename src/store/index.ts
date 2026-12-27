@@ -28,6 +28,7 @@ import type { ModulePlan, ModuleUpdateRecord } from '../lib/moduleRoutine';
 import { lessonOrder, planModuleUpdate, updateTarget } from '../lib/moduleRoutine';
 import type { ReminderSettings } from '../lib/reminders';
 import { mergeNoteMaps, recordFind, recordShown, type NoteMap } from '../lib/noteFinder';
+import { addRuns, mergeLogs, type EarLog, type EarRun } from '../ear/path';
 import { applyAnswers, mergeRecall, type Answer, type RecallState } from '../lib/recall';
 import {
   activeProfileOf,
@@ -199,6 +200,8 @@ export interface UserData {
    * routine keeps every schedule. Merged per item by last-answered.
    */
   recall?: RecallState;
+  /** Finished parts of the ear training path (src/ear/path.ts). Only ever added to, so two devices' logs are put together. */
+  earLog?: EarLog;
   // What a task id used to mean, for Chord Perfect and the anchor rotation, which once filed results
   // under it. Results are keyed by what was played now (src/lib/drillKeys.ts). Captured from the
   // routines on first load and append-only, since the task may be gone later.
@@ -351,6 +354,8 @@ interface AppState {
     answers: ReadonlyArray<{ id: string } & Answer>,
     complete: boolean,
   ) => void;
+  /** One finished ear training run as a single write: its parts, its numbers and (when `complete`) the task's tick. */
+  recordEar: (date: string, taskId: string, results: readonly DrillMeasurement[], runs: readonly EarRun[], elapsedSeconds: number, complete: boolean) => void;
   // Records that today's nudge has been shown, so a missed day is mentioned
   // once rather than on every visit.
   markNudged: (date: string) => void;
@@ -502,13 +507,16 @@ export const useStore = create<AppState>()(
             // answered items this one never saw, or answered shared ones later.
             const recall = mergeRecall(local.recall, data.recall);
             const recallChanged = recall !== (local.recall ?? recall) || (!local.recall && Object.keys(recall).length > 0);
-            if (incoming || recallChanged) return {
+            const earLog = mergeLogs(local.earLog, data.earLog);
+            const earChanged = earLog !== local.earLog && Object.keys(earLog).length > 0;
+            if (incoming || recallChanged || earChanged) return {
               accounts: {
                 ...state.accounts,
                 [uid]: {
                   ...local,
                   ...(incoming ? { moduleRoutineArchive: { ...data.moduleRoutineArchive, ...local.moduleRoutineArchive } } : {}),
                   ...(recallChanged ? { recall } : {}),
+                  ...(earChanged ? { earLog } : {}),
                 },
               },
             };
@@ -558,6 +566,7 @@ export const useStore = create<AppState>()(
             noteMap: mergeNoteMaps(local?.noteMap, data.noteMap),
             // Per item, the later answer wins: each device asks its own questions.
             recall: mergeRecall(local?.recall, data.recall),
+            earLog: mergeLogs(local?.earLog, data.earLog),
             // Unioned rather than picked, then topped up from whatever routines
             // won the merge. Each device captures its own aliases, so the cloud
             // copy and the local one can each hold task ids the other has never
@@ -997,6 +1006,20 @@ export const useStore = create<AppState>()(
               return complete ? settle(measured, taskId) : measured;
             });
             return answers.length ? { ...logged, recall: applyAnswers(logged.recall, answers, now()) } : logged;
+          })),
+
+        recordEar: (date, taskId, results, runs, elapsedSeconds, complete) =>
+          set((state) => mutate(state, (a) => {
+            const logged = elapsedSeconds > 0
+              ? writeLog(a, date, (log) => {
+                // Finding a note, or a first look at what a root is, has no number: the time is its evidence.
+                const measured = results.length
+                  ? applyMeasurements(log, taskId, results, now())
+                  : applyTime(log, taskId, { elapsedSeconds, reachedEnd: true, done: true }, now());
+                return complete ? settle(measured, taskId) : measured;
+              })
+              : a;
+            return { ...logged, earLog: addRuns(logged.earLog, runs) };
           })),
 
         recordNoteFinds: (finds) => set((state) => {

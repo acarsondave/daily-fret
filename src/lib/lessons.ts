@@ -19,9 +19,19 @@ const PERFECT_5TH: Lesson = {
   url: 'https://www.justinguitar.com/guitar-lessons/the-perfect-5th-interval-et-101',
 };
 
-/** The lesson for the interval a player missed. Only the 5th has its own lesson page; the rest go to the module. */
-export function earLesson(interval?: string): Lesson {
-  return interval === 'P5' ? PERFECT_5TH : EAR_GRADE_1;
+const ET = 'https://www.justinguitar.com/guitar-lessons/';
+/** The lesson behind one part of the ear path: an interval, a kind of part, or `real-test`. */
+export function earLessonFor(part: string): Lesson {
+  const lessons: Record<string, Lesson> = {
+    note: { title: 'Learning To Sing', url: `${ET}learning-to-sing-for-ear-training-et-003` },
+    tune: { title: 'Play What You Hear', url: `${ET}play-what-you-hear-exercise-et-002` },
+    tell: { title: 'How To Test Your Ears', url: `${ET}how-to-test-your-ears-et-104` },
+    P5: PERFECT_5TH,
+    P4: { title: 'The Perfect 4th Interval', url: `${ET}the-perfect-4th-interval-et-102` },
+    P8: { title: 'The Perfect Octave Interval', url: `${ET}the-perfect-octave-interval-et-103` },
+    'real-test': { title: 'Grade 1 Ear Training Test', url: `${ET}grade-1-ear-training-test-et-105` },
+  };
+  return lessons[part] ?? EAR_GRADE_1;
 }
 
 /** The default lesson for a kind of drill, or undefined where it has none. */

@@ -50,13 +50,6 @@ export interface DrillConfig {
   // note-circle: the families of question to ask (src/lib/theoryQuestions.ts).
   // Absent takes the default set.
   families?: string[];
-  // interval-ear: interval ids from src/lib/intervalEar.ts, the directions to
-  // play them in ('up' | 'down' | 'harmonic'), and whether the player names the
-  // interval ('name') or sings or plays it back ('sing'). Absent is the
-  // Grade 1 intervals, ascending, named.
-  intervals?: string[];
-  directions?: string[];
-  mode?: 'name' | 'sing';
 }
 
 // One labeled block inside a configurable timed task. Lets a single task (e.g.

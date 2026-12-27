@@ -27,7 +27,7 @@ import { StrumPatterns } from './StrumPatterns';
 import { NoteFinder } from './NoteFinder';
 import { defaultLesson } from '../../lib/lessons';
 import { NoteCircleDrill } from './NoteCircleDrill';
-import { IntervalEar } from './IntervalEar';
+import { EarPath } from './ear/EarPath';
 import type { RecallRun } from './recallParts';
 import { SongPlayer } from './SongPlayer';
 import { TimedSegment } from './TimedSegment';
@@ -47,6 +47,8 @@ export function PracticeOverlay({ task, onClose }: Props) {
   const recordMeasurements = useStore((s) => s.recordMeasurements);
   const recordNoteFinds = useStore((s) => s.recordNoteFinds);
   const recordRecallRun = useStore((s) => s.recordRecallRun);
+  const recordEar = useStore((s) => s.recordEar);
+  const earLog = useStore((s) => s.accounts[s.currentAccountId]?.earLog);
   const recordTime = useStore((s) => s.recordTime);
   const settleTask = useStore((s) => s.settleTask);
   const setLastPair = useStore((s) => s.setLastPair);
@@ -111,7 +113,7 @@ export function PracticeOverlay({ task, onClose }: Props) {
   // What the account remembers, taken when the drill opens so a run cannot
   // reorder its own questions halfway through.
   const recallSnapshot = useMemo(() => {
-    if (drill?.kind !== 'note-circle' && drill?.kind !== 'interval-ear') return {};
+    if (drill?.kind !== 'note-circle') return {};
     const state = useStore.getState();
     return state.accounts[state.currentAccountId]?.recall ?? {};
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -600,19 +602,13 @@ export function PracticeOverlay({ task, onClose }: Props) {
               onClose={leave}
             />
           ) : (
-            <IntervalEar
-              config={drill}
-              recall={recallSnapshot}
-              lesson={task.lesson}
+            <EarPath
+              seconds={duration}
+              log={earLog}
               onSessionStart={beginDrill}
-              onResult={(run: RecallRun) => {
-                // One write for the whole run. An answered quiz is a real run
-                // even at 0%; one nothing was answered in is not.
-                recordRecallRun(
-                  today, task.id,
-                  [{ key: run.key, value: run.percent, durationSec: duration, scored: run.asked > 0 }],
-                  run.updates, run.asked > 0,
-                );
+              onGo={(run) => recordEar(today, task.id, [], [run], 0, false)}
+              onResult={(run) => {
+                if (run.worked) recordEar(today, task.id, run.results, run.runs, duration, true);
                 setDrillLive(false);
               }}
               onClose={leave}

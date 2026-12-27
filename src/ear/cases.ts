@@ -134,6 +134,9 @@ export const cases: readonly (readonly [string, () => void])[] = [
     f.restart();
     for (const n of t.notes) f.hear(60 + n);
     ok(f.done, 'done');
+    const blurred = new TuneFollower(TUNES[0]!, 60);
+    TUNES[0]!.notes.forEach((n, i, all) => { if (n !== all[i - 1]) blurred.hear(60 + n); });
+    ok(blurred.done, 'repeats heard as one long note');
     const other = new TuneFollower(t, 60);
     for (const n of t.notes) other.hear(48 + n);
     ok(other.done, 'an octave lower is the same tune');

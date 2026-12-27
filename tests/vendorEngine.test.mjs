@@ -12,7 +12,7 @@ check('LICENSE is vendored and is Apache 2.0', existsSync(new URL('LICENSE', V))
 check('NOTICE is vendored', existsSync(new URL('NOTICE', V)) && readFileSync(new URL('NOTICE', V), 'utf8').length > 20);
 check('VENDOR.json lists LICENSE-bearing browser pieces only (no transcribe/, wav, resample, index)', !vendor.files.some((f) => /^transcribe\/|^audio\/|^index\.ts$/.test(f)) && vendor.files.includes('pitch/tracker.ts') && vendor.files.includes('checks.ts'));
 check('no transcribe/ directory on disk', !existsSync(new URL('transcribe', V)) && !readdirSync(V).includes('index.ts'));
-const lock = readFileSync(new URL('../src/audio/enginePitch.ts', import.meta.url), 'utf8') + readFileSync(new URL('../src/lib/intervalEar.ts', import.meta.url), 'utf8');
+const lock = readFileSync(new URL('../src/audio/enginePitch.ts', import.meta.url), 'utf8') + readFileSync(new URL('../src/audio/earListener.ts', import.meta.url), 'utf8');
 check('src imports vendor modules directly, never the index (it would drag the whole engine into the eager chunk)', !/vendor\/ear-engine'/.test(lock));
 
 const dir = process.env.EAR_ENGINE_DIR ?? fileURLToPath(new URL('../../ear-engine', import.meta.url));

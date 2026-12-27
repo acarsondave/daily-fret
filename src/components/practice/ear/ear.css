@@ -1,0 +1,145 @@
+/* The ear path. A picture, one line that says what to do, one quieter line, and the buttons at the thumb.
+   It sits on the shared question-drill layout (theoryEar.css). */
+
+.ear-stage { gap: var(--space-4); }
+.ear-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  width: 100%;
+  text-align: left;
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+}
+.ear-top .te-clock { font-size: var(--text-md); font-variant-numeric: tabular-nums; flex: none; align-self: center; }
+
+.ear-picture {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 0;
+}
+.ear-words { width: 100%; }
+.ear-say {
+  margin: 0;
+  font-family: var(--font-primary);
+  font-weight: 600;
+  font-size: clamp(1.5rem, 6.6vw, 2.1rem);
+  line-height: 1.15;
+  letter-spacing: var(--tracking-tight);
+  text-wrap: balance;
+  color: var(--text-primary);
+}
+.ear-sub {
+  margin: var(--space-2) auto 0;
+  max-width: 36ch;
+  min-height: 1.5em;
+  font-size: var(--text-base);
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+.ear-words.is-right .ear-say { color: var(--success-color); }
+.ear-words.is-wrong .ear-say { color: var(--danger-color); }
+.ear-words.is-nudge .ear-say { color: var(--warning-color); }
+
+.ear-hearing { min-height: 28px; transition: opacity var(--dur-base) ease; }
+.ear-hearing.is-off { opacity: 0; }
+.ear-quiet { margin: 0; font-size: var(--text-sm); color: var(--text-secondary); }
+
+.ear-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  width: 100%;
+}
+.ear-foot .te-aux:disabled { opacity: 0.35; }
+.ear-foot .te-aux.is-on { box-shadow: inset 0 0 0 1px var(--accent-primary); }
+
+.ear-key { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+.ear-key small { font-family: var(--font-secondary); font-weight: 400; font-size: var(--text-sm); color: var(--text-secondary); }
+
+.ear-pips { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; max-width: 320px; }
+.ear-pips span { width: 10px; height: 10px; border-radius: 50%; background: var(--border-strong); transition: background var(--dur-fast) var(--ease-out); }
+.ear-pips .is-done { background: var(--accent-primary); }
+
+/* Counting names: the root is 1. */
+.ear-count { display: flex; gap: var(--space-2); width: 100%; margin: 0; padding: 0; list-style: none; }
+.ear-count li {
+  flex: 1;
+  display: grid;
+  justify-items: center;
+  gap: var(--space-1);
+  padding: var(--space-4) 0;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-default);
+  font-family: var(--font-primary);
+  font-weight: 600;
+  font-size: var(--text-lg);
+}
+.ear-count small { font-size: var(--text-base); font-weight: 500; color: var(--text-secondary); }
+.ear-count .is-root { background: var(--accent-primary); border-color: var(--accent-primary); color: var(--bg-color); }
+.ear-count .is-root small { color: inherit; }
+.ear-count .is-next { border: 2px solid var(--accent-primary); color: var(--accent-primary); }
+
+/* --- Today, and what came of it -------------------------------------------- */
+.ear-today, .ear-done > .ear-plan { width: min(400px, 100%); }
+.ear-today { display: grid; gap: var(--space-5); }
+.ear-home .te-intro, .ear-done .te-intro { margin: 0; text-wrap: balance; }
+.ear-plan { list-style: none; margin: 0; padding: 0; }
+.ear-plan li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--border-default);
+  text-align: left;
+  font-size: var(--text-md);
+}
+.ear-plan li > :last-child { flex: none; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.ear-plan .is-part { padding-left: var(--space-4); font-size: var(--text-base); color: var(--text-secondary); }
+.ear-next { margin: 0; max-width: 34ch; color: var(--text-secondary); font-size: var(--text-base); }
+
+.ear-steps { width: min(400px, 100%); }
+.ear-steps summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 44px;
+  cursor: pointer;
+  list-style: none;
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+}
+.ear-steps summary::-webkit-details-marker { display: none; }
+.ear-bar { flex: 1; display: flex; gap: 4px; }
+.ear-bar span { flex: 1; height: 5px; border-radius: 3px; background: var(--border-strong); }
+.ear-bar .is-done { background: var(--success-color); }
+.ear-bar .is-here { background: var(--accent-primary); }
+.ear-steps ol { list-style: none; margin: 0; padding: 0; }
+.ear-steps li button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
+  font-size: var(--text-base);
+  text-align: left;
+}
+.ear-steps li button.is-here { background: var(--accent-glow); }
+
+@media (max-height: 480px) {
+  .ear-stage { gap: var(--space-2); }
+  .ear-picture .ear-neck { max-width: 300px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ear-hearing, .ear-pips span { transition: none; }
+}

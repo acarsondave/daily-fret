@@ -35,13 +35,20 @@ const show = (p) => git('show', `${sha}:${PKG}/${p}`);
 
 // Closure of files reachable from the modules Daily Fret imports (the browser pieces only, incl. the chord verifier: no index.ts, so no
 // transcribe/ model code, no wav/resample, no node.ts, no cli.ts). Add an entry here when src/ starts using another module.
-const ENTRIES = ['pitch/tracker.ts', 'checks.ts', 'chords/verify.ts'];
+const ENTRIES = ['pitch/tracker.ts', 'pitch/held.ts', 'checks.ts', 'chords/verify.ts'];
 const files = new Map();
 const queue = [...ENTRIES];
 while (queue.length) {
   const f = queue.pop();
   if (files.has(f)) continue;
-  const src = show(f);
+  let src;
+  try {
+    src = show(f);
+  } catch (error) {
+    if (!check) throw error;
+    console.log(`DRIFT: ${f} is not in ${sha.slice(0, 12)}`);
+    process.exit(1);
+  }
   files.set(f, src);
   for (const m of src.matchAll(/from '(\.[^']+?)\.js'/g)) queue.push(posix.normalize(posix.join(posix.dirname(f), m[1])) + '.ts');
 }

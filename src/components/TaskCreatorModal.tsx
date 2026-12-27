@@ -100,7 +100,7 @@ export function TaskCreatorModal({ isOpen, onClose, routineId }: TaskCreatorModa
     } else if (drillKind === 'note-circle') {
       drill = { kind: 'note-circle', durationSec: 60 };
     } else if (drillKind === 'interval-ear') {
-      drill = { kind: 'interval-ear', durationSec: 60, mode: 'name' };
+      drill = { kind: 'interval-ear', durationSec: 600 };
     } else if (drillKind === 'song') {
       drill = { kind: 'song', songId };
     }
@@ -297,7 +297,7 @@ export function TaskCreatorModal({ isOpen, onClose, routineId }: TaskCreatorModa
             )}
             {drillKind === 'interval-ear' && (
               <span className="drill-hint">
-                Hear two notes and name the interval, or sing it back. Fifths, fourths and octaves.
+                Sing an interval, then check it on the guitar. It knows which step you are on.
               </span>
             )}
             {drillKind === 'song' && (
