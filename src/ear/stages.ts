@@ -245,7 +245,7 @@ export class LearnSet extends Stage<LearnState> {
     const song = INTERVALS[this.part.on!].songs.find((s) => s.id === id);
     if (!song) return;
     this.set({ song });
-    if (this.state.phase !== 'verdict') this.open(true);
+    this.hearSong();
   }
 
   /** Go on without waiting for the microphone. */

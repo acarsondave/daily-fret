@@ -325,6 +325,16 @@ export const cases: readonly (readonly [string, () => void])[] = [
     set.again(); r.wait(1); same([set.state.phase, r.played.at(-1)!.notes.map((n) => n.midi)], ['verdict', [a, b]]);
     r.wait(4); same([set.state.n, set.run(1)!.replays], [2, 22]);
   }],
+  ['learning: picking a song, the same one too, stops the clock and is counted', () => {
+    const r = room(), set = new LearnSet(r.io, { ...LEARN, level: 3 }, { lo: 43, hi: 62 }, 'twinkle');
+    set.start(); r.wait(2); r.sing(set.state.question.rootMidi);
+    const [first, second] = INTERVALS.P5.songs;
+    for (const song of [first!, second!]) {
+      set.useSong(song.id); same([set.state.replaying, set.state.song.id], [true, song.id]);
+      r.wait(8); same([set.state.replaying, set.state.phase], [false, 'sing-next']);
+    }
+    same(set.state.replays, 2);
+  }],
   ['a tune: the first note and the whole tune again without losing the place', () => {
     const r = room(), hunt = new TuneHunt(r.io, { kind: 'tune', tune: 'mary', place: 0, level: 0, seconds: 300, why: '' });
     hunt.start(); r.wait(2);

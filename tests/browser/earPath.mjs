@@ -211,6 +211,21 @@ for (const [width, height] of [[390, 844], [1440, 900]]) {
   await learn.browser.close();
 }
 {
+  console.log('\nThree answers on small screens\n');
+  const { browser, page, errors } = await open({ log: go(6), seconds: 60 });
+  await start(page);
+  await until(page, 'Which one is it');
+  check('three answers', await page.locator('.ear-key').count() === 3);
+  for (const [w, h] of [[320, 568], [568, 320], [667, 375], [844, 390]]) {
+    await page.setViewportSize({ width: w, height: h });
+    await page.waitForTimeout(300);
+    const cut = await page.evaluate(() => [...document.querySelectorAll('.ear-stage button')].filter((b) => { const r = b.getBoundingClientRect(); return r.top < 0 || r.bottom > innerHeight; }).map((b) => b.textContent));
+    check(`every button is on the screen at ${w}x${h}`, !cut.length, cut.join());
+  }
+  check('no page errors', !errors.length, errors.join());
+  await browser.close();
+}
+{
   console.log('\nFinding a tune\n');
   const log = { ...START, l1: { at: T0 + 3000, kind: 'learn', on: 'P5', level: 0, right: 7, asked: 8 }, l2: { at: T0 + 4000, kind: 'learn', on: 'P5', level: 1, right: 7, asked: 8 } };
   const { browser, page, errors } = await open({ log, seconds: 50 });

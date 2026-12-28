@@ -189,12 +189,12 @@
   .ear-stage > .ear-words, .ear-stage > .ear-say { grid-row: 2; align-self: end; }
   .ear-stage > .ear-sub { grid-row: 3; }
   .ear-stage > .ear-sub ~ .ear-foot { grid-row: 4; }
-  /* With three answers on the right, replaying goes under the dots. */
-  .ear-stage:has(> .te-tray) { grid-template-rows: auto minmax(min-content, 1fr) auto; }
+  /* Three answers need the whole right side: the question sits beside the top line, the answers beside everything else. */
+  .ear-stage:has(> .te-tray) { grid-template-rows: auto auto auto; align-content: safe center; }
   .ear-stage:has(> .te-tray) > .ear-picture { grid-row: 2; align-self: center; min-height: min-content; }
   .ear-stage:has(> .te-tray) > .ear-top { grid-column: 1; }
-  .ear-stage:has(> .te-tray) > .ear-words { grid-row: 1 / 3; }
-  .ear-stage:has(> .te-tray) > .te-tray { grid-row: 3; }
+  .ear-stage:has(> .te-tray) > .ear-words { grid-row: 1; }
+  .ear-stage:has(> .te-tray) > .te-tray { grid-row: 2 / 4; align-self: start; }
   .ear-stage:has(> .te-tray) > .ear-foot { grid-column: 1; grid-row: 3; align-self: start; padding-top: var(--space-3); }
   .ear-stage:has(.tab-staff) { grid-template-rows: auto auto auto auto auto 1fr; }
   /* A tune already shows it is heard: a dot for every note. */
