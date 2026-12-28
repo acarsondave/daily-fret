@@ -136,7 +136,7 @@ export function standing(log: EarLog | undefined, now: number): Standing {
       if (few && few.kind === r.kind && few.on === r.on && few.level === r.level) r = together(few, r);
       few = r.asked! < LEAST_ASKED ? r : null;
     }
-    if (r.kind === 'go') { enter(r.to!); continue; }
+    if (r.kind === 'go') { few = null; enter(r.to!); continue; }
     if (r.kind === 'note' && r.lo !== undefined && r.hi !== undefined && r.hi - r.lo >= 3) s.range = { lo: r.lo, hi: r.hi };
     const counts = (r.asked ?? 0) >= LEAST_ASKED;
     if (counts && s.again[0]?.kind === r.kind && s.again[0].on === r.on) s.again.shift();

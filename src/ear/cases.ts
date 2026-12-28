@@ -430,8 +430,8 @@ export const cases: readonly (readonly [string, () => void])[] = [
       }
       ok(standing(log, MONDAY + 60 * DAY).step >= 3, `${asked} a day: step ${standing(log, MONDAY + 60 * DAY).step}`);
     }
-    const two: EarRun = { at: MONDAY, kind: 'learn', on: 'P5', level: 0, right: 0, asked: 2 };
-    same(standing(addRuns({}, [...START, two, { ...two, at: MONDAY + DAY, right: 2 }]), MONDAY + DAY).level, 0, 'half right is not good');
+    const level = (...sets: Partial<EarRun>[]) => standing(addRuns({}, [...START, ...sets.map((r, n): EarRun => ({ at: MONDAY + n * DAY, kind: 'learn', on: 'P5', level: 0, asked: 2, ...r }))]), MONDAY + 3 * DAY).level;
+    same([level({ right: 0 }, { right: 2 }), level({ right: 2 }, { right: 2 }), level({ right: 2 }, { kind: 'go', to: 2 }, { right: 1, asked: 1 })], [0, 1, 0], 'half right is not good, and a step picked by hand starts afresh');
   }],
   ['a test that went badly is followed by practice, not by another test', () => {
     const go: EarRun = { at: MONDAY, kind: 'go', to: 7 };
