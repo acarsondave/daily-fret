@@ -25,6 +25,8 @@
 /* The tab is taller than the space a picture gets: the page grows instead, and scrolls. */
 .ear-stage:has(.tab-staff) { flex: 1 0 auto; }
 .ear-picture:has(.tab-staff) { flex: 0 0 auto; }
+/* The sound and the question about it belong together. */
+.ear-picture:has(.ear-replay) { flex: 1 0 auto; align-items: flex-end; }
 .ear-words { width: 100%; }
 .ear-say {
   margin: 0;
@@ -66,6 +68,29 @@
 .ear-key { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
 .ear-key[aria-pressed='true']:not(.is-right, .is-wrong) { box-shadow: inset 0 0 0 2px var(--accent-primary); }
 .ear-key small { font-family: var(--font-secondary); font-weight: 400; font-size: var(--text-sm); color: var(--text-secondary); }
+
+.ear-replay {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  font-family: var(--font-primary);
+  font-weight: 600;
+  font-size: var(--text-base);
+  color: var(--text-primary);
+}
+.ear-replay span {
+  display: grid;
+  place-items: center;
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  border: 2px solid var(--accent-primary);
+  color: var(--accent-primary);
+  transition: background var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
+}
+.ear-replay.is-playing span { background: var(--accent-glow); }
+.ear-replay:active span { transform: scale(0.96); }
 
 .ear-pips { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; max-width: 320px; }
 .ear-pips span { width: 10px; height: 10px; border-radius: 50%; background: var(--border-strong); transition: background var(--dur-fast) var(--ease-out); }
@@ -141,6 +166,13 @@
 }
 .ear-steps li button.is-here { background: var(--accent-glow); }
 
+/* A short screen has no room for a big round button above three answers. */
+@media (max-height: 640px) {
+  .ear-replay { grid-auto-flow: column; align-items: center; gap: var(--space-3); min-height: 48px; padding: 0 var(--space-4); }
+  .ear-replay span { width: 48px; height: 48px; }
+  .ear-replay svg { width: 22px; height: 22px; }
+}
+
 /* A phone on its side: the picture on the left, everything to read and press on the right. */
 @media (max-height: 480px) and (min-width: 520px) {
   .ear-stage {
@@ -158,7 +190,8 @@
   .ear-stage > .ear-sub { grid-row: 3; }
   .ear-stage > .ear-sub ~ .ear-foot { grid-row: 4; }
   /* With three answers on the right, replaying goes under the dots. */
-  .ear-stage:has(> .te-tray) > .ear-picture { grid-row: 2; align-self: end; }
+  .ear-stage:has(> .te-tray) { grid-template-rows: auto minmax(min-content, 1fr) auto; }
+  .ear-stage:has(> .te-tray) > .ear-picture { grid-row: 2; align-self: center; min-height: min-content; }
   .ear-stage:has(> .te-tray) > .ear-top { grid-column: 1; }
   .ear-stage:has(> .te-tray) > .ear-words { grid-row: 1 / 3; }
   .ear-stage:has(> .te-tray) > .te-tray { grid-row: 3; }
@@ -186,8 +219,8 @@
   .ear-home > :last-child { margin: 0; }
   .practice-body:has(.ear-home) { padding-bottom: var(--space-3); }
 }
-.ear-stage .practice-btn, .ear-home .practice-btn { min-height: 44px; }
+.ear-stage .practice-btn, .ear-home .practice-btn, .mic-gate .practice-btn { min-height: 44px; }
 
 @media (prefers-reduced-motion: reduce) {
-  .ear-hearing, .ear-pips span { transition: none; }
+  .ear-hearing, .ear-pips span, .ear-replay span { transition: none; }
 }

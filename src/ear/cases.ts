@@ -260,7 +260,7 @@ export const cases: readonly (readonly [string, () => void])[] = [
     same([set.state.phase, set.state.right, set.state.asked], ['verdict', 1, 1]);
     r.wait(2);
     same(seen, ['song', 'first', 'sing-root', 'sing-next', 'play-root', 'play-next', 'verdict', 'first']);
-    same(set.run(5), { at: 5, kind: 'learn', on: 'P5', level: 0, right: 1, asked: 1, song: 'twinkle' });
+    same(set.run(5), { at: 5, kind: 'learn', on: 'P5', level: 0, right: 1, asked: 1, replays: 0, song: 'twinkle' });
   }],
   ['nothing is heard while the app itself is sounding', () => {
     const r = room(), set = new LearnSet(r.io, LEARN, { lo: 43, hi: 62 }, 'twinkle');
@@ -280,7 +280,7 @@ export const cases: readonly (readonly [string, () => void])[] = [
     set.start(); r.wait(6); set.skip(); set.skip(); set.mark(true);
     same([set.state.right, set.run(1)!.quiet], [1, true]);
   }],
-  ['telling apart: a first answer, two more plays, a final answer', () => {
+  ['telling apart: a first answer, the sound once more, a final answer', () => {
     const r = room(), set = new TellSet(r.io, { kind: 'tell', on: 'P4', level: 0, seconds: 300, why: '' });
     set.start();
     const { rootMidi, nextMidi, interval } = set.state.question, other: IntervalId = interval === 'P5' ? 'P4' : 'P5';
@@ -289,10 +289,57 @@ export const cases: readonly (readonly [string, () => void])[] = [
     r.wait(3); set.pick(other); set.pick(interval);
     same([set.state.gut, set.state.answer], [other, null]);
     r.wait(1); same(set.state.plays, 2);
-    r.wait(6); same(set.state.plays, 3);
-    r.wait(20); same(set.state.plays, 3);
+    r.wait(20); same(set.state.plays, 2, 'it waits, however long he thinks');
     set.pick(interval);
     same([set.state.verdict, set.state.right, set.state.gutRight], [true, 1, 0]);
+  }],
+  ['telling apart: heard again five times before the first answer, after it, and after the verdict', () => {
+    const r = room(), set = new TellSet(r.io, { kind: 'tell', on: 'P4', level: 0, seconds: 300, why: '' });
+    set.start(); r.wait(3);
+    const { rootMidi, nextMidi, interval } = set.state.question, sounded = () => r.played.at(-1)!.notes.map((n) => n.midi);
+    for (let i = 1; i <= 5; i++) {
+      set.again(); same([set.state.replaying, sounded(), r.played.length], [true, [rootMidi, nextMidi], i + 1]);
+      r.wait(4); same([set.state.replaying, set.state.gut, set.state.n], [false, null, 1]);
+    }
+    set.again(); set.pick(interval); same(set.state.gut, interval, 'who knows it need not wait for the end');
+    r.wait(4); set.again(); r.wait(4); set.pick(interval);
+    same([set.state.verdict, set.state.gutRight, set.state.right], [true, 1, 1], 'and it costs nothing');
+    set.again(); r.wait(2); same([set.state.n, sounded()], [1, [rootMidi, nextMidi]], 'the next one waits for it');
+    r.wait(3); same([set.state.n, set.run(1)!.replays], [2, 8]);
+    const test = new TellSet(r.io, { kind: 'test', level: 0, seconds: 600, why: '' });
+    test.start(); const before = r.played.length; test.again(); same([r.played.length, test.state.replays], [before, 0], 'the test has its own three');
+  }],
+  ['learning: heard again at every moment, and nothing done so far is lost', () => {
+    const r = room(), set = new LearnSet(r.io, { ...LEARN, level: 3 }, { lo: 43, hi: 62 }, 'twinkle');
+    set.start(); r.wait(2);
+    const { rootMidi: a, nextMidi: b } = set.state.question;
+    const again = (phase: string) => {
+      for (let i = 0; i < 5; i++) { set.again(); same(set.state.replaying, true); r.wait(2); }
+      same([set.state.phase, set.state.n, r.played.at(-1)!.notes[0]!.midi], [phase, 1, a]);
+    };
+    again('sing-root'); r.sing(a);
+    again('sing-next'); r.sing(b);
+    again('play-root'); r.play(a);
+    again('play-next'); set.hearSong(); r.wait(8); same(set.state.phase, 'play-next'); r.play(b);
+    same([set.state.phase, set.state.verdict!.right], ['verdict', true]);
+    set.again(); r.wait(1); same([set.state.phase, r.played.at(-1)!.notes.map((n) => n.midi)], ['verdict', [a, b]]);
+    r.wait(4); same([set.state.n, set.run(1)!.replays], [2, 22]);
+  }],
+  ['a tune: the first note and the whole tune again without losing the place', () => {
+    const r = room(), hunt = new TuneHunt(r.io, { kind: 'tune', tune: 'mary', place: 0, level: 0, seconds: 300, why: '' });
+    hunt.start(); r.wait(2);
+    for (const n of TUNES[0]!.notes.slice(0, 5)) r.pick(60 + n);
+    for (let i = 0; i < 5; i++) { hunt.again(); r.wait(2); }
+    hunt.hearTune(); same(hunt.state.replaying, true); r.wait(20);
+    same([hunt.state.at, hunt.state.replaying, hunt.run(1)!.replays], [5, false, 6]);
+    hunt.restart(); same(hunt.state.at, 0);
+  }],
+  ['finding a note: heard again without skipping one', () => {
+    const r = room(), find = new FindNote(r.io);
+    r.sing(47); r.wait(3);
+    for (let i = 0; i < 5; i++) { find.again(); r.wait(2); }
+    same([find.state.n, find.state.phase, find.state.playing, find.state.replays], [0, 'match', false, 5]);
+    r.sing(47); find.again(); r.wait(3); same(find.state.n, 1, 'the next one still comes');
   }],
   ['the test keeps the pace of the real one and says nothing until the end', () => {
     const r = room(), set = new TellSet(r.io, { kind: 'test', level: 0, seconds: 600, why: '' });

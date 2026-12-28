@@ -76,9 +76,10 @@ export function EarPath(p: Props) {
   const runs = useRef<EarRun[]>([]);
   const deadline = useRef(opened + seconds * 1000);
   const until = useRef<{ part: Part; at: number } | null>(null);
-  const endOf = useCallback((part: Part) => {
+  const endOf = useCallback((part: Part, paused = 0) => {
     if (until.current?.part !== part) until.current = { part, at: nowMs() + part.seconds * 1000 };
-    return until.current.at;
+    deadline.current += paused;
+    return until.current.at += paused;
   }, []);
   const setup = useEarIo();
   const plan = useMemo(() => today(log, opened, seconds), [log, opened, seconds]);
@@ -216,7 +217,7 @@ const GRACE = 25;
 function PartRun({ part, log, quiet, setup, endOf, onQuiet, onOver, onLeft }: {
   part: Part; log: EarLog; quiet: boolean; setup: EarSetup; onQuiet: () => void; onOver: (run: EarRun | null) => void;
   /** When this part ends. Kept by the host, so going on without the microphone doesn't start the clock again. */
-  endOf: (part: Part) => number;
+  endOf: (part: Part, paused?: number) => number;
   /** Broken off: closed, or the microphone went away. */
   onLeft: (run: EarRun | null) => void;
 }) {
@@ -261,18 +262,22 @@ function PartRun({ part, log, quiet, setup, endOf, onQuiet, onOver, onLeft }: {
           : part.kind === 'tune' ? new TuneHunt(io, part) : new TellSet(io, part);
       running.current = made;
       // After a microphone that went away, the rest of the time and not all of it again.
-      const endsAt = endOf(part);
+      endOf(part);
+      let before = nowMs();
       const watch = () => {
-        const s = made.get() as { full?: boolean; phase?: string; verdict?: unknown };
+        const s = made.get() as { full?: boolean; phase?: string; replaying: boolean };
         const ended = made instanceof FindNote ? s.phase === 'done' : s.full;
         // The last answer stays up long enough to be read, and heard when it was wrong.
         const wrong = made instanceof TellSet ? made.state.verdict === false : made instanceof LearnSet && made.state.verdict?.right === false;
-        if (ended && !last) last = setTimeout(end, wrong ? 4500 : 1600);
+        if (s.replaying) { clearTimeout(last); last = undefined; } else if (ended && !last) last = setTimeout(end, wrong ? 4500 : 1600);
       };
       off = made.subscribe(watch);
       if (!(made instanceof TellSet) || part.kind !== 'test') {
         ticking = setInterval(() => {
-          const remaining = Math.ceil((endsAt - nowMs()) / 1000);
+          // Hearing it again costs no time.
+          const now = nowMs(), endsAt = endOf(part, made.get().replaying ? now - before : 0);
+          before = now;
+          const remaining = Math.ceil((endsAt - now) / 1000);
           setClock(Math.max(0, remaining));
           if (remaining > 0) return;
           made.timeUp();

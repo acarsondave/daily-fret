@@ -42,6 +42,13 @@ export function roomScript({ echo, refuse }) {
     }
     return connect.call(this, to, ...rest);
   };
+  // Every guitar note the app itself starts.
+  window.__plays = [];
+  const begin = AudioBufferSourceNode.prototype.start;
+  AudioBufferSourceNode.prototype.start = function (...when) {
+    if (!(mic && this.context === mic.ctx) && this.buffer?.duration > 1) window.__plays.push(this.context.currentTime);
+    return begin.apply(this, when);
+  };
   navigator.mediaDevices ??= {};
   Object.defineProperty(navigator.mediaDevices, 'getUserMedia', {
     configurable: true,

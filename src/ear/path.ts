@@ -18,6 +18,8 @@ export interface EarRun {
   gut?: number;
   /** Tell apart: 4ths taken for 5ths and the other way round. */
   mixed?: number;
+  /** How often it was asked to sound again. It never counts against anyone; needing fewer is progress. */
+  replays?: number;
   /** Done without the microphone, marked by the player. */
   quiet?: boolean;
   /** The song that carried the interval. */

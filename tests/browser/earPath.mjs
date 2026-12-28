@@ -48,6 +48,14 @@ const say = (page) => page.locator('[data-testid=ear-words] .ear-say').innerText
 const until = (page, text, timeout = 15000) => page.waitForFunction((t) => new RegExp(t).test(document.querySelector('[data-testid=ear-words]')?.textContent ?? ''), text, { timeout }).then(() => true).catch(() => false);
 const start = (page) => page.locator('[data-testid=ear-home] .practice-btn').click();
 const account = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('daily-fret-storage')).state.accounts.anonymous);
+/** What an exercise left in the log. It is written as the screen closes, which takes a moment. */
+async function keptRun(page, kind) {
+  for (let i = 0; i < 30; i++) {
+    const run = Object.values((await account(page)).earLog).find((r) => r.kind === kind);
+    if (run) return run;
+    await page.waitForTimeout(100);
+  }
+}
 const shot = (page, name) => page.screenshot({ path: join(OUT, `ear-${name}.png`) });
 const voice = (page, midi, sec = 0.9) => page.evaluate(([m, s]) => window.__voice(m, s), [midi, sec]);
 const string = (page, midi, sec = 0.7) => page.evaluate(([m, s]) => window.__string(m, s), [midi, sec]);
@@ -131,7 +139,7 @@ async function rootOf(page) {
   console.log('\nTelling apart, and the practice test\n');
   const { browser, page, errors } = await open({ log: go(4), seconds: 60 });
   await start(page);
-  await until(page, 'Listen');
+  await until(page, 'Which one is it');
   await page.waitForTimeout(3200);
   check('two buttons for two intervals', (await page.locator('.ear-key').count()) === 2);
   await page.locator('.ear-key').first().click();
@@ -152,6 +160,55 @@ async function rootOf(page) {
   check('on to the second', await until(t.page, '2 of 20'));
   check('no page errors', !errors.length && !t.errors.length, [...errors, ...t.errors].join());
   await t.browser.close();
+}
+for (const [width, height] of [[390, 844], [1440, 900]]) {
+  console.log(`\nHearing it again five times before answering, ${width} wide\n`);
+  const seconds = (page) => page.locator('.te-clock').innerText().then((t) => { const [m, s] = t.trim().split(':').map(Number); return m * 60 + s; });
+  const five = async (page, name, sounds) => {
+    const button = page.getByRole('button', { name, exact: true }), from = await page.evaluate(() => window.__plays.length), clock = await seconds(page);
+    for (let i = 0; i < 5; i++) { check(`${name}, ${i + 1}: it can be pressed`, await button.isVisible() && await button.isEnabled()); await button.click(); await page.waitForTimeout(sounds * 1000 + 200); }
+    const plays = await page.evaluate((n) => window.__plays.slice(n).length, from), spent = clock - await seconds(page);
+    return { plays, spent };
+  };
+  const tell = await open({ log: go(4), seconds: 60 });
+  await tell.page.setViewportSize({ width, height });
+  await start(tell.page);
+  check('it says what to do', await until(tell.page, 'Which one is it'));
+  await tell.page.waitForTimeout(3200);
+  const a = await five(tell.page, 'Hear again', 2.7);
+  check('five times two notes sounded', a.plays === 10, a.plays);
+  check('for next to no time off the clock', a.spent <= 3, `${a.spent} s`);
+  check('and it is still the first question, not answered', (await until(tell.page, 'Which one is it')) && (await tell.page.locator('.ear-key[aria-pressed=true]').count()) === 0);
+  await shot(tell.page, `replay-${width}`);
+  for (const [w, h] of [[320, 568], [568, 320], [844, 390], [width, height]]) {
+    await tell.page.setViewportSize({ width: w, height: h });
+    await tell.page.waitForTimeout(300);
+    const clash = await tell.page.evaluate(() => {
+      const box = (q) => document.querySelector(q).getBoundingClientRect(), r = box('.ear-replay span'), body = box('.practice-body');
+      const over = (b) => Math.min(r.bottom, b.bottom) - Math.max(r.top, b.top) > 1 && Math.min(r.right, b.right) - Math.max(r.left, b.left) > 1;
+      const next = box('.ear-foot button');
+      return ['.ear-top > :first-child', '.ear-top .te-clock', '.ear-words', '.te-tray', '.ear-foot'].filter((q) => over(box(q))).concat(r.top < body.top ? ['cut at the top'] : [], Math.max(next.bottom, box('.te-tray').bottom) > innerHeight ? ['a button is below the screen'] : []);
+    });
+    check(`the replay button keeps clear at ${w}x${h}`, !clash.length, clash.join());
+  }
+  await tell.page.locator('.ear-key').first().click();
+  await until(tell.page, 'Check with the song');
+  await tell.page.waitForTimeout(3500);
+  await tell.page.locator('.ear-key').first().click();
+  await until(tell.page, 'Right|It was');
+  await tell.page.keyboard.press('Escape');
+  const kept = await keptRun(tell.page, 'tell');
+  check('five are written down', kept?.replays === 5, JSON.stringify(kept));
+  await tell.browser.close();
+  const learn = await open({ seconds: 60 });
+  await learn.page.setViewportSize({ width, height });
+  await start(learn.page);
+  await until(learn.page, 'Humming is fine');
+  const b = await five(learn.page, 'Hear again', 1.5);
+  check('singing: the first note sounded five times', b.plays === 5, b.plays);
+  check('for next to no time off the clock', b.spent <= 3, `${b.spent} s`);
+  check('no page errors', !tell.errors.length && !learn.errors.length, [...tell.errors, ...learn.errors].join());
+  await learn.browser.close();
 }
 {
   console.log('\nFinding a tune\n');
@@ -190,15 +247,14 @@ async function rootOf(page) {
   console.log('\nLeaving halfway\n');
   const { browser, page, errors } = await open({ log: go(4), seconds: 60 });
   await start(page);
-  await until(page, 'Listen');
+  await until(page, 'Which one is it');
   await page.waitForTimeout(3200);
   await page.locator('.ear-key').first().click();
   await page.waitForTimeout(3500);
   await page.locator('.ear-key').first().click();
   await until(page, 'Right|It was a');
   await page.keyboard.press('Escape');
-  await page.waitForTimeout(500);
-  const kept = Object.values((await account(page)).earLog).find((r) => r.kind === 'tell');
+  const kept = await keptRun(page, 'tell');
   check('what was answered is kept', kept?.asked === 1, JSON.stringify(kept));
   check('no page errors', !errors.length, errors.join());
   await browser.close();
