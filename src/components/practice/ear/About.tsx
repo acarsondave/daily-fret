@@ -38,7 +38,7 @@ export function About({ onDone, doneLabel }: { onDone: () => void; doneLabel: st
         {[
           `Here it is ${noteName(C.rootMidi)}: string 5, fret 3. Any note can be one.`,
           'The root is 1. From C, the 5th is G. It has nothing to do with fret 5.',
-          'C to G, D to A: next string, 2 frets up. The same distance every time.',
+          'C to G, D to A: next string, 2 frets up. It moves along the neck.',
         ][page]}
       </p>
       <div className="ear-foot">

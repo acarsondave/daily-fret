@@ -420,6 +420,19 @@ export const cases: readonly (readonly [string, () => void])[] = [
     const both = addRuns(after, [{ at: MONDAY + 2 * DAY, kind: 'learn', on: 'P5', level: 3, right: 7, asked: 8 }]);
     same(today(both, MONDAY + 3 * DAY, 600)[0]!.kind, 'tell');
   }],
+  ['one or two answers a day still get somewhere', () => {
+    for (const asked of [1, 2]) {
+      let log = addRuns({}, START);
+      for (let day = 1; day <= 60; day++) {
+        const part = today(log, MONDAY + day * DAY, 60)[0]!;
+        const run = { at: MONDAY + day * DAY, level: part.level, right: asked, asked };
+        log = addRuns(log, [part.kind === 'tune' ? { ...run, kind: 'tune', tune: part.tune!, place: part.place! } : { ...run, kind: part.kind as 'learn', on: part.on!, gut: asked, mixed: 0 }]);
+      }
+      ok(standing(log, MONDAY + 60 * DAY).step >= 3, `${asked} a day: step ${standing(log, MONDAY + 60 * DAY).step}`);
+    }
+    const two: EarRun = { at: MONDAY, kind: 'learn', on: 'P5', level: 0, right: 0, asked: 2 };
+    same(standing(addRuns({}, [...START, two, { ...two, at: MONDAY + DAY, right: 2 }]), MONDAY + DAY).level, 0, 'half right is not good');
+  }],
   ['a test that went badly is followed by practice, not by another test', () => {
     const go: EarRun = { at: MONDAY, kind: 'go', to: 7 };
     const test: EarRun = { at: MONDAY + 1, kind: 'test', right: 11, asked: 20, per: { P5: [8, 9], P4: [2, 8], P8: [1, 3] }, mixed: 1 };

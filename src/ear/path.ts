@@ -109,6 +109,12 @@ function afterTest(r: EarRun): Standing['again'] {
   return [...sing, { kind: 'tell', on: 'P8', why: 'Tell them apart once more, then the test again' }];
 }
 
+/** Two short sets of the same exercise, as one. */
+const together = (a: EarRun, b: EarRun): EarRun => {
+  const sum = (f: 'right' | 'asked' | 'gut' | 'mixed') => (a[f] ?? 0) + (b[f] ?? 0);
+  return { ...b, right: sum('right'), asked: sum('asked'), gut: sum('gut'), mixed: sum('mixed'), ...((a.quiet || b.quiet) && { quiet: true }) };
+};
+
 const dayOf = (at: number): number => {
   const d = new Date(at);
   return Math.round((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())) / DAY);
@@ -122,7 +128,14 @@ export function standing(log: EarLog | undefined, now: number): Standing {
   const enter = (step: number) => { s.step = step; s.level = 0; here = []; sets = 0; s.again = []; };
   const testDays = new Set<number>();
   const weak: Partial<Record<IntervalId, number>> = {};
-  for (const r of runs) {
+  // A minute is over after two or three answers. Too few to judge by, so they wait for the next ones.
+  let few: EarRun | null = null;
+  for (const run of runs) {
+    let r = run;
+    if ((r.kind === 'learn' || r.kind === 'tell') && r.asked && r.asked < LEAST_ASKED) {
+      if (few && few.kind === r.kind && few.on === r.on && few.level === r.level) r = together(few, r);
+      few = r.asked! < LEAST_ASKED ? r : null;
+    }
     if (r.kind === 'go') { enter(r.to!); continue; }
     if (r.kind === 'note' && r.lo !== undefined && r.hi !== undefined && r.hi - r.lo >= 3) s.range = { lo: r.lo, hi: r.hi };
     const counts = (r.asked ?? 0) >= LEAST_ASKED;
